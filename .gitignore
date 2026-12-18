@@ -1,0 +1,46 @@
+# deps and builds
+node_modules/
+.next/
+out/
+dist/
+build/
+target/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+__pycache__/
+.venv/
+
+# secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+wallet*.dat
+*.wallet
+zingo-wallet.dat
+
+# chain and wallet data
+*.db
+*.sqlite
+*.sqlite3
+.zcash/
+zebra-cache/
+lwd-cache/
+
+# local tools and private notes
+.orchestra/private/
+# local notes
+.orchestra/local/
+.orchestra/codex-runs/
+.vercel/
+.DS_Store
+*.log
+
+# zecd wallet data and identity files
+zecd-data/
+identity.txt
+*.age
+/local-notes.zip

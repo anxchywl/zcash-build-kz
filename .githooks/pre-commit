@@ -1,0 +1,19 @@
+#!/bin/bash
+# blocks a commit that stages a secret; installed by .orchestra/setup.sh (git config core.hooksPath .githooks)
+root=$(git rev-parse --show-toplevel)
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed, so secrets are not checked. install: brew install gitleaks" >&2
+  exit 1
+fi
+if git diff --cached --name-only | grep -E '(^|/)\.env($|\.)' | grep -vq '\.env\.example$'; then
+  echo "pre-commit: an .env file is staged. unstage it: git restore --staged <file>" >&2
+  exit 1
+fi
+if git diff --cached --name-only --diff-filter=ACMR | grep -qE '^(\.orchestra/(local|private)/|local-notes\.zip$)'; then
+  echo "pre-commit: team notes are staged; they never go to GitHub. unstage: git restore --staged .orchestra/local local-notes.zip" >&2
+  exit 1
+fi
+gitleaks git --pre-commit --staged --redact --no-banner -c "$root/.gitleaks.toml" "$root" >/dev/null 2>&1 && exit 0
+gitleaks git --pre-commit --staged --redact -v --no-banner -c "$root/.gitleaks.toml" "$root" 2>&1 | grep -E 'RuleID|File|Line' >&2
+echo "pre-commit: possible secret staged. remove it, put it in .env, and tell the moderator if it was ever pushed" >&2
+exit 1

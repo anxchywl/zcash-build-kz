@@ -1,0 +1,32 @@
+title = "zcash build weekend"
+
+# default rules cover api keys and tokens (anthropic, openai, github, aws and more)
+[extend]
+useDefault = true
+
+[[rules]]
+id = "zcash-spending-key"
+description = "Zcash Sapling extended spending key"
+regex = '''secret-extended-key-(?:main|test)1[02-9ac-hj-np-z]{100,}'''
+keywords = ["secret-extended-key"]
+
+[[rules]]
+id = "zcash-viewing-key"
+description = "Zcash viewing key (Sapling or unified, full or incoming); it reveals every transaction of the wallet"
+regex = '''\b(?:zxviews|zxviewtestsapling|zivks|zivktestsapling|uview|uviewtest|uivk|uivktest)1[02-9ac-hj-np-z]{60,}'''
+keywords = ["zxview", "zivk", "uview", "uivk"]
+
+[[rules]]
+id = "seed-phrase-assignment"
+description = "Wallet seed phrase assigned to a variable"
+regex = '''(?i)(?:seed|mnemonic|phrase|recovery)[\w-]*["']?\s*[:=]\s*["']?(?:[a-z]{3,8} ){11,23}[a-z]{3,8}'''
+keywords = ["seed", "mnemonic", "phrase", "recovery"]
+
+[[rules]]
+id = "seed-phrase-line"
+description = "A line that is only 12 or 24 lowercase words, the shape of a wallet seed phrase"
+regex = '''(?m)^\s*["'`]?(?:[a-z]{3,8} ){11}(?:(?:[a-z]{3,8} ){12})?[a-z]{3,8}["'`]?,?\s*$'''
+
+[[allowlists]]
+description = "placeholders in the example env file and lockfiles"
+paths = ['''(^|/)\.env\.example$''', '''package-lock\.json$''', '''Cargo\.lock$''', '''yarn\.lock$''']

@@ -1,0 +1,77 @@
+name: ci
+
+# the stop-hook gate, then lint, test and build per app folder in parallel jobs
+on:
+  push:
+    branches: [main, 'pkg/**']
+    paths-ignore: ['**/*.md', '.orchestra/**', '.claude/**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "list=$(grep -v '^$' .orchestra/app_dir | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: apps
+    if: needs.apps.outputs.list != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.apps.outputs.list) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: hashFiles(format('{0}/package-lock.json', matrix.app)) != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        if: hashFiles(format('{0}/Cargo.toml', matrix.app)) != ''
+      - uses: Swatinem/rust-cache@v2
+        if: hashFiles(format('{0}/Cargo.toml', matrix.app)) != ''
+        with:
+          workspaces: ${{ matrix.app }}
+      - name: node
+        if: hashFiles(format('{0}/package-lock.json', matrix.app)) != ''
+        run: |
+          npm ci --prefer-offline --no-audit --no-fund
+          npm run lint --if-present
+          npm run typecheck --if-present
+          npm test --if-present
+          npm run build --if-present
+      - name: e2e of the demo path, against fixtures
+        if: hashFiles(format('{0}/playwright.config.ts', matrix.app)) != ''
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: rust
+        if: hashFiles(format('{0}/Cargo.toml', matrix.app)) != ''
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+      - name: copy rules
+        working-directory: .
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar xz -C /usr/local/bin gitleaks
+          bash .orchestra/check.sh
+      - name: dependency audit
+        if: hashFiles(format('{0}/package-lock.json', matrix.app)) != ''
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high

@@ -1,0 +1,35 @@
+name: board
+
+# publishes the live board from git to the board branch, so main gets no bot commits
+on:
+  push:
+    branches: [main, 'pkg/**']
+  delete:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: board
+  cancel-in-progress: true
+
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: publish
+        run: |
+          bash .orchestra/board.sh > "$RUNNER_TEMP/BOARD.md"
+          git config user.name "board-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q --orphan board
+          git rm -rqf --cached --ignore-unmatch . && git clean -fdqx
+          cp "$RUNNER_TEMP/BOARD.md" BOARD.md
+          git add BOARD.md
+          git commit -qm "chore: update board"
+          git push -qf origin HEAD:board
