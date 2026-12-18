@@ -1,0 +1,19 @@
+# copy to <datadir>/zecd.toml; the datadir stays outside the repo
+network = "test"
+default_wallet = "notary"
+
+[backend]
+server = "https://testnet.zec.rocks:443"
+
+[wallets.notary]
+[wallets.watch]
+
+[rpc]
+bind = "0.0.0.0"          # inside the container only; compose publishes it on 127.0.0.1
+port = 18232
+user = "spike"
+password_file = "/var/lib/zecd/rpcpass.txt"   # openssl rand -hex 24 > <datadir>/rpcpass.txt
+
+[health]
+bind = "0.0.0.0"
+port = 9233

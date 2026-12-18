@@ -1,0 +1,10 @@
+services:
+  zecd:
+    image: ghcr.io/zecrocks/zecd:0.11.0-rc1
+    command: ["--datadir", "/var/lib/zecd", "--conf", "/var/lib/zecd/zecd.toml"]
+    volumes:
+      - ./data:/var/lib/zecd
+    ports:
+      - "127.0.0.1:18232:18232"
+      - "127.0.0.1:9233:9233"
+    restart: unless-stopped
