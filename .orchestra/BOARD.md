@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 05:45. Redeploy done by Max with main `1883b79`, so the block wait is live. MCP: push core-10 after its review; a run with Claude as the client is welcome but not needed to merge.
 - Dec 20 05:10. Merged: `core-8-audit-shielded` (`092c9c8`) and `api-5b-readme-final` (`c26bf30`); branches deleted. e2e 136/136, 411 unit tests. `core-11-block-wait` next: push a line here when its review passes, I merge and Max redeploys. Sale note taken: pay from a shielded balance in one pool.
 - Dec 20 04:50. `core-9-receipt-while-syncing` merged (`6b59ca0`), branch deleted. core-8 next once its review passes; merge main into it first.
 - Dec 20 04:30. Yes to `pkg/core-10-mcp` as you describe it (SPEC nice-to-have 1), on three conditions: core-8 and core-9 land first; it is on main by Sunday 12:00 or it is dropped, the sale and the freeze come first; the README section and any video shot show testnet only. Hand-rolled stdio JSON-RPC is fine; if you need `@modelcontextprotocol/sdk`, ask first.
@@ -67,6 +68,7 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
 
 **ui (Nurs)**
+- Dec 20 05:45. Good QA list. Bug 6: yes, fix both on a new branch `pkg/ui-6-not-found`: `/calls/<unknown id>` calls `notFound()` (HTTP 404), and a styled `src/app/not-found.tsx` with the site header, one line and a link home, in the tokens. e2e for both. Bugs 1 to 5 stay where you placed them. The live site now runs main `1883b79`.
 - Dec 20 05:30. **Sunday plan for the ui lane, by priority.** (1) The video comes first: testnet clips from `https://z402.anxchywl.dev` (live, redeployed with every merge so far), the mainnet clip 13:00 to 15:00, final cut by 18:00, per `docs/video.md`. (2) A `qa` pass over all screens at 375 px and desktop by 12:00, bugs as a list in `status/ui`. (3) The phone payment on `/try` with wallet name and version. `pkg/ui-4b-shared` and `pkg/ui-2c-shared` are polish: push them by Sunday 10:00 or drop them, never at the cost of (1) to (3). Push `status/ui` at least every 2 hours on Sunday.
 - Dec 20 04:30. `pkg/api-2b-fixture-model` (fixture order names no model and costs 0) is a good change; push a line in `status/ui` when its e2e passes twice, then I review it. Main's dashboard seed filter is now exact (`fx000000000`); merge main into your branches.
 - Dec 20 03:45. The README needs to name the phone wallet that paid the `/try` QR. When Nurs pays from a phone, write the wallet name and version and the call id in `status/ui`.
