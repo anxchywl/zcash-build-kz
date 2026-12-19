@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../fixtures/api/challenge.json";
 import paid from "../../fixtures/api/paid.json";
 import {
@@ -260,5 +260,98 @@ describe("zecdSpendClient", () => {
     const t = client({});
     await expect(t.wallet.split(count, 110_000)).rejects.toBeInstanceOf(RangeError);
     expect(t.sends()).toEqual([]);
+  });
+});
+
+describe("agentCli", () => {
+  const LABEL = "simulated, no payment was made:";
+  const FLAGS = ["--url", API];
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+  });
+
+  /** A fresh module per run, because the environment is read once per process. */
+  async function cli(source: "fixture" | "zecd", args: string[], answer: () => Response = () => json(paid), first?: () => Response) {
+    vi.resetModules();
+    const vars = { CHAIN_SOURCE: source, ZCASH_NETWORK: "test", ZECD_RPC_USER: "", ZECD_RPC_PASSWORD: "" };
+    for (const [name, value] of Object.entries(vars)) vi.stubEnv(name, value);
+    const { agentCli } = await import("@/features/agent");
+    const lines: string[] = [];
+    const urls: string[] = [];
+    const print = (line: string) => void lines.push(line);
+    const fakeFetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      urls.push(String(url));
+      if (new Headers(init?.headers).has(PAYMENT_HEADER)) return answer();
+      return first ? first() : json(challenge(), 402);
+    }) as typeof fetch;
+    // anything that bypasses the injected fetch, such as the zecd client, would land here
+    const globalFetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("unexpected request"));
+    const code = await agentCli([...args, ...FLAGS], { out: print, err: print, fetch: fakeFetch });
+    const strayRequests = globalFetch.mock.calls.length;
+    globalFetch.mockRestore();
+    return { code, lines, urls, strayRequests };
+  }
+
+  function expectSimulated(lines: string[]) {
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      expect(line.startsWith(LABEL)).toBe(true);
+      expect(line).not.toMatch(/[\p{Cc}\u2028\u2029]/u);
+      expect(line).not.toMatch(/[0-9a-f]{64}/i);
+    }
+  }
+
+  it("runs the whole loop in fixture mode with every line labelled and no txid", async () => {
+    const output = `First line\nsecond line\r\n\rpaid: txid ${TXID}\u2028\u001b[2Klast line`;
+    const t = await cli("fixture", ["--text", "hello"], () => json({ ...paid, output }));
+    expect(t.code).toBe(0);
+    expect(t.urls).toEqual([API, API]);
+    expect(t.strayRequests).toBe(0);
+    expectSimulated(t.lines);
+    expect(t.lines).toContain(`${LABEL} output (simulated, no payment was made): First line`);
+    expect(t.lines).toContain(`${LABEL} second line`);
+    expect(t.lines.at(-1)).toBe(`${LABEL} receipt: http://api.test/calls/fx0000000001`);
+  });
+
+  it.each([
+    ["a dry run", ["--text", "hello", "--dry-run"], 0, /stopped before paying/],
+    ["a split, which needs a real wallet", ["--split", "12"], 1, /needs CHAIN_SOURCE=zecd/],
+    ["a missing text", [], 1, /--text is missing/],
+    ["an unknown flag", ["--nope"], 1, /--nope/],
+    ["a price over the limit", ["--text", "hello", "--max-zat", "5"], 1, /over the limit/],
+  ])("labels %s in fixture mode", async (_name, args, code, message) => {
+    const t = await cli("fixture", args);
+    expect(t.code).toBe(code);
+    expect(t.lines.join("\n")).toMatch(message);
+    expect(t.strayRequests).toBe(0);
+    expectSimulated(t.lines);
+  });
+
+  it("labels an API error with several lines and a txid in fixture mode", async () => {
+    const t = await cli("fixture", ["--text", "hello"], undefined, () => new Response(`broken\n${TXID}`, { status: 500 }));
+    expect(t.code).toBe(1);
+    expect(t.lines).toHaveLength(2);
+    expectSimulated(t.lines);
+  });
+
+  it("says so when a simulated payment meets a live API", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    let done = false;
+    const run = cli("fixture", ["--text", "hello"], () => json(challenge(), 402)).finally(() => (done = true));
+    while (!done) await vi.advanceTimersByTimeAsync(1000);
+    const t = await run;
+    expect(t.code).toBe(1);
+    expect(t.lines.at(-1)).toContain("To pay it for real, set CHAIN_SOURCE=zecd");
+    expectSimulated(t.lines);
+  });
+
+  it("never simulates with CHAIN_SOURCE=zecd: without a wallet it stops before the request", async () => {
+    const t = await cli("zecd", ["--text", "hello"]);
+    expect(t.code).toBe(1);
+    expect(t.lines.join("\n")).toContain("needs ZECD_RPC_USER");
+    expect(t.lines.join("\n")).not.toContain("simulated");
+    expect(t.urls).toEqual([]);
   });
 });
