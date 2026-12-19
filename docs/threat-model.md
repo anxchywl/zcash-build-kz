@@ -97,8 +97,8 @@ It stays on the server. A thief could spend Overpay credits up to the limit set 
 
 ## Limits on abuse
 
-- A caller may create 10 calls a minute per IP address. The address comes from the first `x-forwarded-for` entry, which a caller can set, so this can be bypassed. The counters live in memory.
-- The body may be 64 KB, but the server reads it before it checks the size. Put a limit in the proxy in front of it.
+- A caller may create 10 calls a minute per IP address. The address is the last `x-forwarded-for` entry, the one our single proxy adds, so entries a caller sends are ignored. This holds only while the app port is not public. A caller with many IPv6 addresses can still get around it. The counters live in memory, for at most 10000 addresses.
+- The body may be 64 KB. The server refuses a larger one by its stated length before reading it, and stops reading when a false or missing length hides the size. The operator sign-in route has no such limit, so set one in the proxy too.
 - Reading a receipt is not limited, and it can start a read of the chain.
 
 ## Other services that learn something

@@ -31,6 +31,7 @@ The first command answers `200` with `"source":"fixture"`. The second runs the w
 If port 3000 is taken, start with `PORT=3017 npm run dev`, use 3017 in the links below and add `--url http://localhost:3017/api/summarize` to the agent command.
 
 Then open:
+- [/](http://localhost:3000/): what z402 is, on one page.
 - [/try](http://localhost:3000/try): pay as a person, by QR. In fixture mode the payment appears by itself after about 4 seconds. Do not pay this QR.
 - [/dashboard](http://localhost:3000/dashboard): the operator view, with five made-up calls next to your own.
 - [/calls/fx0000000001](http://localhost:3000/calls/fx0000000001): a public receipt.
@@ -231,7 +232,7 @@ npm run test:e2e
 - **No refunds.** A late payment is still served. An underpaid call waits for the rest. If the service never recovers, the seller has to return the money by hand.
 - **One process, one file.** Calls live in `web/.data/z402.json` with no database, and the locks and rate limits live in memory. Do not run two copies on one store.
 - **Records are kept.** The store holds each call's address, memo, txids and amount with no end date. Only the model output is deleted.
-- **The rate limit can be bypassed.** It trusts the first `x-forwarded-for` entry, which a caller can set.
+- **The rate limit needs one proxy in front.** It reads the address that the proxy adds last to `x-forwarded-for`, so the app port must not be public. A caller with many IPv6 addresses can still get around it.
 - **Text answers only.** A paid route returns one text output with a model name and a cost.
 - **Early software.** zecd is a release candidate. z402 has had no outside security audit.
 - **Simulated parts.** In fixture mode the payments, the summaries, the five dashboard calls and the Overpay balance are not real.

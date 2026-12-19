@@ -5,4 +5,4 @@
 3. The repository looks private. Judges cannot clone it until it is public.
 4. SPEC says more than the code does: there is no 0.01 ZEC limit for serving at zero confirmations, the receipt does not show the memo received, and no one creates a wallet named `audit` (for `--decrypt` set `ZECD_AUDIT_WALLET=watch`). The README follows the code.
 5. I need: team names and roles, the AI tools each of you used, the video link.
-6. The README still says that the rate limit can be bypassed. I remove that after core-7 is merged.
+6. Landing page, `src/features/landing/content.ts`, last line: "3 to 4 calls a minute" does not follow from 12 notes. Change can be spent after 3 or 4 blocks, about 2 minutes, so it is about 6 a minute. The README says 12 payments every 2 minutes. Please have the ui lane match it.
