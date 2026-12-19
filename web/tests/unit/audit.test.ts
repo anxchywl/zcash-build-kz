@@ -94,9 +94,11 @@ describe("buildEvidence", () => {
     expect(JSON.stringify(evidence)).not.toMatch(/utest1|secret model output|aaaa/);
   });
 
-  it("never presents the Overpay fixture order as a real one", () => {
-    const result = { model: "m", costCents: 0.1, output: "", overpayOrderId: sampleOrder.data.id };
-    expect(buildEvidence([call(ID, { result })], [], 5000).evidence.entries[0].overpayOrderId).toBeNull();
+  it.each([["the fixture order", sampleOrder.data.id], ["no order", undefined]])("refuses a call answered by %s", (_, overpayOrderId) => {
+    const result = { model: "m", costCents: 0.1, output: "", overpayOrderId };
+    const { evidence, skipped } = buildEvidence([call(ID, { result })], [], 5000);
+    expect(evidence.entries).toEqual([]);
+    expect(skipped).toEqual([{ kind: "call", id: ID, reason: "answered by Overpay fixture data, not by a real order" }]);
   });
 
   it("skips unserved, unconfirmed and split payments with a reason", () => {
@@ -133,6 +135,7 @@ describe("EvidenceSchema", () => {
   it.each([
     ["an unplanned field", [{ ...entry(), address: ADDRESS }]],
     ["a foreign memo", [entry({ memo: "hello" })]],
+    ["a call without an Overpay order", [entry({ overpayOrderId: null })]],
     ["a height of -1", [entry({ height: -1 })]],
     ["the same payment twice", [entry(), entry()]],
   ])("refuses %s", (_, entries) => {
@@ -267,16 +270,18 @@ describe("command line", () => {
     writeFile(path.join(root, "web/.data/z402.json"), JSON.stringify({ calls, topups }));
   const evidenceFile = () => path.join(root, "docs/evidence.json");
   /** env is cached per module load, so the live mode needs a fresh copy */
-  async function liveCli(transactions: object[] | "down" = []) {
+  async function liveCli(transactions: object[] | "down" = [], network: "test" | "main" = "test") {
     vi.stubGlobal("fetch", async (url: string) => {
       if (transactions === "down") throw new TypeError("fetch failed");
-      const ready = { ready: true, wallets: { watch: { ready: true, chain_tip: HEIGHT + 5 } } };
+      const synced = { ready: true, chain_tip: HEIGHT + 5 };
+      const ready = { ready: true, wallets: { [network === "test" ? "watch" : "treasury_watch"]: synced } };
       return Response.json(url.endsWith("/readyz") ? ready : { result: transactions, error: null });
     });
     vi.stubEnv("CHAIN_SOURCE", "zecd");
-    vi.stubEnv("ZCASH_NETWORK", "test");
-    vi.stubEnv("ZECD_RPC_USER", "test");
-    vi.stubEnv("ZECD_RPC_PASSWORD", "test");
+    vi.stubEnv("ZCASH_NETWORK", network);
+    const prefix = network === "test" ? "ZECD_RPC" : "ZECD_MAIN_WATCH_RPC";
+    vi.stubEnv(`${prefix}_USER`, "test");
+    vi.stubEnv(`${prefix}_PASSWORD`, "test");
     vi.resetModules();
     return (await import("@/features/audit")).evidenceCli;
   }
@@ -297,16 +302,6 @@ describe("command line", () => {
     await expect(evidenceCli(["--calls", "NOPE"], capture().io)).rejects.toThrow(/not a call id/);
   });
 
-  it("evidence writes only the named calls, with the top-up height from the explorer", async () => {
-    await save([call(), call("stranger0001"), call(MAIN_ID, { network: "main" })], [topup]);
-    const { io } = capture(explorer({ [OTHER]: mined({ txid: OTHER, blockHeight: 3_000_000 }, "mainnet") }).fetchImpl);
-    expect(await (await liveCli())(["--calls", `${ID},${MAIN_ID}`], io)).toBe(0);
-    const { entries } = EvidenceSchema.parse(JSON.parse(await readFile(evidenceFile(), "utf8")));
-    expect(entries.map((e) => [e.kind, e.callId, e.height])).toEqual([
-      ["call", ID, HEIGHT], ["call", MAIN_ID, HEIGHT], ["topup", null, 3_000_000],
-    ]);
-  });
-
   const now = Math.floor(Date.now() / 1000);
   /** Served at zero confirmations a moment ago: the store does not know its height yet. */
   const justServed = (id = ID, over: Partial<Call> = {}) =>
@@ -316,12 +311,61 @@ describe("command line", () => {
     txid: TXID, category: "receive", address: ADDRESS, pool: "orchard", amount: 0.0012, confirmations: 2,
     blockheight: HEIGHT, memoStr: `z402:${ID}`, time: now - 40,
   };
+  const paidMain = { ...paid, memoStr: `z402:${MAIN_ID}` };
+  const written = async () => EvidenceSchema.parse(JSON.parse(await readFile(evidenceFile(), "utf8"))).entries;
+  const saveEvidence = async (entries: EvidenceEntry[]) => {
+    await mkdir(path.dirname(evidenceFile()), { recursive: true });
+    await writeFile(evidenceFile(), JSON.stringify({ generatedAt: 1, entries }));
+  };
+
+  it("evidence adds each network in its own run and keeps the other, rechecked on the explorer", async () => {
+    const answers = { "testnet.zecblock.com": mined(), [OTHER]: mined({ txid: OTHER, blockHeight: 3_000_000 }, "mainnet") };
+    const { io, text } = capture(explorer(answers).fetchImpl);
+    await save([call(), call("stranger0001"), call(MAIN_ID, { network: "main" })], [topup]);
+    expect(await (await liveCli([paid]))(["--calls", ID], io)).toBe(0);
+    expect((await written()).map((e) => e.callId)).toEqual([ID]);
+    expect(await (await liveCli([paidMain], "main"))(["--calls", MAIN_ID], io)).toBe(0);
+    expect((await written()).map((e) => [e.kind, e.network, e.callId, e.height])).toEqual([
+      ["call", "test", ID, HEIGHT], ["call", "main", MAIN_ID, HEIGHT], ["topup", "main", null, 3_000_000],
+    ]);
+    expect(text()).toContain("other network: 1 kept from the old file, only their height was checked again");
+  });
+
+  it.each([
+    ["is no longer mined", {}, /cannot keep the entry 1{64} .*no such transaction.*; nothing was written/],
+    ["cannot be checked", { [TXID]: new TypeError("fetch failed") }, /not reachable; nothing was written/],
+  ])("evidence changes nothing when a kept entry %s", async (_, answers: Record<string, Answer>, message) => {
+    const old = [entry({ network: "main", callId: MAIN_ID, memo: `z402:${MAIN_ID}` })];
+    await saveEvidence(old);
+    await save([call()]);
+    const { io } = capture(explorer(answers).fetchImpl);
+    await expect((await liveCli([paid]))(["--calls", ID], io)).rejects.toThrow(message);
+    expect(await written()).toEqual(old);
+  });
+
+  // call() was confirmed and served long ago, so refreshCall answers from the store alone
+  it.each<[string, object[] | "down", RegExp]>([
+    ["zecd is unreachable", "down", /wallet cannot be read: zecd is not reachable/],
+    ["the txid is missing", [{ ...paid, txid: OTHER }], /sees no payment/],
+    ["the txid pays another address", [{ ...paid, address: "utest1other" }], /sees no payment/],
+    ["the height differs", [{ ...paid, blockheight: 7 }], /at height 7, the evidence says 4000000/],
+    ["it is not mined", [{ ...paid, confirmations: 0 }], /unmined/],
+    ["the amount differs", [{ ...paid, amount: 0.001 }], /paid 100000 zat, the evidence says 120000 zat/],
+    ["the memo differs", [{ ...paid, memoStr: "" }], /no output carries the memo/],
+  ])("evidence does not trust a stored confirmed call when %s", async (_, transactions, message) => {
+    await save([call()]);
+    await saveEvidence([entry({ amountZat: 1 })]);
+    const { io, text } = capture();
+    expect(await (await liveCli(transactions))(["--calls", ID], io)).toBe(1);
+    expect(text()).toMatch(message);
+    expect(text()).toContain("nothing was written");
+    expect((await written())[0].amountZat).toBe(1);
+  });
 
   it("evidence reads the chain first, so a call served at zero confirmations gets its height", async () => {
     await save([justServed()]);
     expect(await (await liveCli([paid]))(["--calls", ID], capture().io)).toBe(0);
-    const { entries } = EvidenceSchema.parse(JSON.parse(await readFile(evidenceFile(), "utf8")));
-    expect(entries).toMatchObject([{ callId: ID, height: HEIGHT, amountZat: 120_000, seenAfterSeconds: 20 }]);
+    expect(await written()).toMatchObject([{ callId: ID, height: HEIGHT, amountZat: 120_000, seenAfterSeconds: 20 }]);
   });
 
   it("evidence stops and keeps the old file when the chain is unavailable", async () => {
@@ -341,13 +385,13 @@ describe("command line", () => {
     expect(await (await liveCli([unmined]))(["--calls", `${ID},seenonly0001,${MAIN_ID},unknown00001`], io)).toBe(1);
     expect(text()).toMatch(/unknown00001: not in the call store/);
     expect(text()).toMatch(/seenonly0001: payment is "seen"/);
-    expect(text()).toMatch(/maincall0001 was not refreshed; run once with ZCASH_NETWORK=main/);
+    expect(text()).toMatch(/maincall0001: on the other network, export it in its own run with ZCASH_NETWORK=main/);
     await expect(readFile(evidenceFile())).rejects.toThrow();
   });
 
   it("evidence stops when the explorer cannot give the top-up height", async () => {
-    await save([call()], [topup]);
+    await save([call(MAIN_ID, { network: "main" })], [topup]);
     const { io } = capture(explorer({ [OTHER]: new TypeError("fetch failed") }).fetchImpl);
-    await expect((await liveCli())(["--calls", ID], io)).rejects.toThrow(/not reachable; nothing was written/);
+    await expect((await liveCli([paidMain], "main"))(["--calls", MAIN_ID], io)).rejects.toThrow(/not reachable; nothing was written/);
   });
 });
