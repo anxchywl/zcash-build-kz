@@ -7,7 +7,7 @@ const ROWS = [
   { what: "Memo", chain: "Hidden", seenBy: "The API operator" },
   { what: "Link between calls", chain: "Hidden", seenBy: "The API operator can link calls by IP address and timing" },
   { what: "Fee, number of actions, block time", chain: "Public", seenBy: "Everyone" },
-  { what: "IP address and request time", chain: "Not on chain", seenBy: "The API operator" },
+  { what: "IP address and request time", chain: "Not on chain", seenBy: "The API operator. The request time is also on this receipt." },
   { what: "Text sent to the API", chain: "Not on chain", seenBy: "The API operator, Overpay and the model provider" },
 ];
 
