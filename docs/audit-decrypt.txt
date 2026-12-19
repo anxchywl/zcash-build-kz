@@ -1,7 +1,10 @@
-call   test  16239733864d  height 4762847  zg01rk1t4vpk  level 1: pass, mined at this height, confirmations 73  level 2: pass, amount 100000 zat and memo z402:zg01rk1t4vpk match
-call   test  4232dc908826  height 4762873  58det2xqj7in  level 1: pass, mined at this height, confirmations 47  level 2: pass, amount 100000 zat and memo z402:58det2xqj7in match
-call   test  0517524609a1  height 4762873  jw72ntg3mg5b  level 1: pass, mined at this height, confirmations 47  level 2: pass, amount 100000 zat and memo z402:jw72ntg3mg5b match
-level 1: 3 of 3 entries are mined at the stated height, as reported by api.testnet.zecblock.com
-level 1 does not show that a transaction is shielded or that it belongs to z402
-level 2: 3 of 3 testnet calls have the stated amount and memo, read with our viewing key
+call   test  16239733864d  height 4762847  zg01rk1t4vpk  level 1: pass, mined at this height, confirmations 324, fully shielded: 0 transparent inputs, 0 transparent outputs, 2 shielded actions  level 2: pass, amount 100000 zat and memo z402:zg01rk1t4vpk match
+call   test  4232dc908826  height 4762873  58det2xqj7in  level 1: pass, mined at this height, confirmations 298, fully shielded: 0 transparent inputs, 0 transparent outputs, 2 shielded actions  level 2: pass, amount 100000 zat and memo z402:58det2xqj7in match
+call   test  0517524609a1  height 4762873  jw72ntg3mg5b  level 1: pass, mined at this height, confirmations 298, fully shielded: 0 transparent inputs, 0 transparent outputs, 2 shielded actions  level 2: pass, amount 100000 zat and memo z402:jw72ntg3mg5b match
+call   test  9fd89dca8672  height 4763003  l14dhho1bfbd  level 1: pass, mined at this height, confirmations 168, fully shielded: 0 transparent inputs, 0 transparent outputs, 2 shielded actions  level 2: pass, amount 100000 zat and memo z402:l14dhho1bfbd match
+call   test  fea068c6a554  height 4763012  fznxrgnvs5dh  level 1: pass, mined at this height, confirmations 159, fully shielded: 0 transparent inputs, 0 transparent outputs, 2 shielded actions  level 2: pass, amount 100000 zat and memo z402:fznxrgnvs5dh match
+level 1: 5 of 5 entries are mined at the stated height, as reported by api.testnet.zecblock.com
+level 1: 5 of 5 are fully shielded, in one pool with no transparent input or output, as reported by the same explorer
+level 1 does not show the amount or that a transaction belongs to Zatoll
+level 2: 5 of 5 testnet calls have the stated amount and memo, read with our viewing key
 result: every check that ran passed
