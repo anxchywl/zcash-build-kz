@@ -55,9 +55,12 @@ function explorer(answers: Record<string, Answer>) {
   return { fetchImpl, urls };
 }
 const notFound = { status: 404, body: { status: 404, detail: "Transaction not found" } };
+const shieldedParts = {
+  inputCount: 0, outputCount: 0, orchardActions: 0, ironwoodActions: 2, saplingSpendCount: 0, saplingOutputCount: 0, hasSprout: false,
+};
 const mined = (data: object = {}, network = "testnet") => ({
   body: {
-    data: { txid: TXID, blockHeight: String(HEIGHT), confirmations: 5, isCanonical: true, status: "confirmed", ...data },
+    data: { txid: TXID, blockHeight: String(HEIGHT), confirmations: 5, isCanonical: true, status: "confirmed", ...shieldedParts, ...data },
     meta: { network },
   },
 });
@@ -165,7 +168,22 @@ describe("checkMined", () => {
     checkMined(entry(over), explorer(answers).fetchImpl);
 
   it("passes a transaction mined at the stated height", async () => {
-    expect(await check({ [TXID]: mined() })).toEqual({ status: "pass", detail: "mined at this height, confirmations 5" });
+    expect(await check({ [TXID]: mined() })).toEqual({
+      status: "pass", shielded: true,
+      detail: "mined at this height, confirmations 5, fully shielded: 0 transparent inputs, 0 transparent outputs, 2 shielded actions",
+    });
+  });
+
+  it.each<[string, object, RegExp]>([
+    ["a transparent input", { inputCount: 1 }, /NOT fully shielded: 1 transparent inputs, 0 transparent outputs/],
+    ["a transparent output", { outputCount: 2 }, /NOT fully shielded: 0 transparent inputs, 2 transparent outputs/],
+    ["no shielded action", { ironwoodActions: 0 }, /NOT fully shielded: .* 0 shielded actions/],
+    ["a sprout part", { hasSprout: true }, /does not say whether it is shielded/],
+    ["no counts from the explorer", { inputCount: undefined }, /does not say whether it is shielded/],
+  ])("passes the height but never calls it shielded with %s", async (_, data, detail) => {
+    const result = await check({ [TXID]: mined(data) });
+    expect(result).toMatchObject({ status: "pass", shielded: false });
+    expect(result.detail).toMatch(detail);
   });
 
   it("asks each network's own explorer", async () => {
@@ -271,9 +289,17 @@ describe("runAudit", () => {
     const { io, text } = capture(explorer(allMined).fetchImpl);
     expect(await runAudit(both, null, io)).toBe(true);
     expect(text()).toContain("level 1: 2 of 2 entries are mined");
-    expect(text()).toContain("does not show that a transaction is shielded or that it belongs to Zatoll");
+    expect(text()).toContain("level 1: 2 of 2 are fully shielded, with no transparent input or output");
+    expect(text()).toContain("level 1 does not show the amount or that a transaction belongs to Zatoll");
     expect(text()).toContain("amounts, memos and recipients are shielded and were NOT checked");
     expect(text()).not.toContain(ADDRESS);
+  });
+
+  it("counts only the fully shielded entries as shielded", async () => {
+    const answers = { ...allMined, "//api.zecblock.com": mined({ inputCount: 1 }, "mainnet") };
+    const { io, text } = capture(explorer(answers).fetchImpl);
+    await runAudit(both, null, io);
+    expect(text()).toContain("level 1: 1 of 2 are fully shielded");
   });
 
   it("fails when one entry could not be checked", async () => {

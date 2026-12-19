@@ -4,11 +4,13 @@ import { parseArgs } from "node:util";
 import { zecdAuditConfig } from "@/lib/env";
 import type { ChainClient } from "@/lib/zcash";
 import { zecdClient } from "@/lib/zcash/zecd-client";
-import { checkDecrypted, checkMined, explorerHost, type CheckResult } from "./check";
+import { checkDecrypted, checkMined, type CheckResult, type MinedResult } from "./check";
+import { explorerHost } from "./explorer";
 import { readEvidence, type Evidence, type EvidenceEntry } from "./schema";
 
 export * from "./schema";
-export { checkDecrypted, checkMined, lookupTx, type CheckResult, type TxLookup } from "./check";
+export { checkDecrypted, checkMined, type CheckResult } from "./check";
+export { lookupTx, type TxLookup } from "./explorer";
 export { buildEvidence, evidenceCli, type Skipped, type TopupWithHeight } from "./export";
 
 type Print = (text: string) => void;
@@ -38,7 +40,7 @@ const count = (results: CheckResult[], status: CheckResult["status"]) =>
  */
 export async function runAudit({ entries }: Evidence, chain: ChainClient | null, io: CliIo): Promise<boolean> {
   if (entries.length === 0) throw new Error("the evidence has no entries; nothing was checked");
-  const level1: CheckResult[] = [];
+  const level1: MinedResult[] = [];
   const level2: CheckResult[] = [];
   for (const entry of entries) {
     const mined = await checkMined(entry, io.fetch);
@@ -52,7 +54,9 @@ export async function runAudit({ entries }: Evidence, chain: ChainClient | null,
   const mined = count(level1, "pass");
   let passed = mined === entries.length;
   io.out(`level 1: ${mined} of ${entries.length} entries are mined at the stated height, as reported by ${hosts}`);
-  io.out("level 1 does not show that a transaction is shielded or that it belongs to Zatoll");
+  const shielded = level1.filter((result) => result.shielded).length;
+  io.out(`level 1: ${shielded} of ${entries.length} are fully shielded, with no transparent input or output, as reported by the same explorer`);
+  io.out("level 1 does not show the amount or that a transaction belongs to Zatoll");
   if (chain) {
     const skipped = count(level2, "skipped");
     const due = entries.length - skipped;
