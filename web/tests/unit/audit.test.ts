@@ -145,6 +145,15 @@ describe("EvidenceSchema", () => {
     expect(EvidenceSchema.safeParse({ generatedAt: 1, entries }).success).toBe(false);
   });
 
+  it("rejects one transaction as a call and a top-up, in any order, and one call with two transactions", () => {
+    const asTopup = entry({ kind: "topup", callId: null, memo: null, overpayOrderId: null, seenAfterSeconds: null });
+    const reason = (entries: EvidenceEntry[]) => EvidenceSchema.safeParse({ generatedAt: 1, entries }).error?.issues[0].message;
+    expect(reason([entry(), asTopup])).toMatch(/as a call and as a top-up/);
+    expect(reason([asTopup, entry()])).toMatch(/as a call and as a top-up/);
+    expect(reason([entry(), entry({ txid: OTHER })])).toBe("one call is listed twice");
+    expect(reason([entry(), { ...asTopup, txid: OTHER }])).toBeUndefined();
+  });
+
   it("accepts one transaction that pays two calls, each with its own memo", () => {
     const entries = [entry(), entry({ callId: "testcall0002", memo: "z402:testcall0002" })];
     expect(EvidenceSchema.safeParse({ generatedAt: 1, entries }).success).toBe(true);
@@ -480,6 +489,13 @@ describe("command line", () => {
     expect(text()).toMatch(/unknown00001: not in the call store/);
     expect(text()).toMatch(/seenonly0001: payment is "seen"/);
     expect(text()).toMatch(/maincall0001: on the other network, export it in its own run with ZCASH_NETWORK=main/);
+    await expect(readFile(evidenceFile())).rejects.toThrow();
+  });
+
+  it("evidence writes nothing when the sale itself was recorded as the top-up", async () => {
+    await save([call(MAIN_ID, { network: "main" })], [{ ...topup, txid: TXID }]);
+    const { io } = capture(explorer({ [TXID]: mined({}, "mainnet") }).fetchImpl);
+    await expect((await liveCli([paidMain], "main"))(["--calls", MAIN_ID], io)).rejects.toThrow(/as a call and as a top-up.*nothing was written/);
     await expect(readFile(evidenceFile())).rejects.toThrow();
   });
 

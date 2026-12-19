@@ -48,6 +48,8 @@ export const EvidenceSchema = z
   .superRefine(({ entries }, ctx) => {
     const seen = new Set<string>();
     const memos = new Map<string, (string | null)[]>();
+    const callIds = new Set<string | null>();
+    const topups = new Set(entries.filter((e) => e.kind === "topup").map((e) => `${e.network} ${e.txid}`));
     entries.forEach(({ kind, network, txid, callId, memo }, i) => {
       // one transaction may pay two calls, but the same payment must not count twice
       const key = `${network} ${txid} ${callId}`;
@@ -56,6 +58,14 @@ export const EvidenceSchema = z
       }
       seen.add(key);
       if (kind !== "call") return;
+      if (topups.has(`${network} ${txid}`)) {
+        const message = "one transaction is listed as a call and as a top-up, so one of them is wrong";
+        ctx.addIssue({ code: "custom", path: ["entries", i], message });
+      }
+      if (callIds.has(callId)) {
+        ctx.addIssue({ code: "custom", path: ["entries", i], message: "one call is listed twice" });
+      }
+      callIds.add(callId);
       const earlier = memos.get(`${network} ${txid}`) ?? [];
       if (earlier.length > 0 && [...earlier, memo].includes(null)) {
         const message = "two calls share a transaction and one has no memo, so one payment could count twice";
