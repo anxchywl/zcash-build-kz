@@ -14,6 +14,7 @@ import {
   parseZec,
 } from "@/lib/zcash";
 import { fixtureClient } from "@/lib/zcash/fixture-client";
+import recorded from "../../fixtures/chain/default.json";
 
 const UA = "utest1fixtureaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -90,9 +91,23 @@ describe("fixture client", () => {
     expect((await chain.status()).source).toBe("fixture");
     const all = await chain.listIncoming();
     expect(all.length).toBeGreaterThan(0);
-    expect(await chain.listIncoming({ address: UA })).toHaveLength(1);
+    expect(await chain.listIncoming({ address: all[0].address })).toEqual([all[0]]);
     expect(await chain.getIncoming("0".repeat(64))).toBeNull();
     expect(await chain.newAddress()).not.toBe(await chain.newAddress());
+  });
+  it("serves a testnet recording: two paid calls, one underpaid, and new addresses nobody paid", async () => {
+    expect(recorded.recordedFrom).toBe("testnet");
+    const chain = fixtureClient("test");
+    expect((await chain.listIncoming()).map(({ amountZat, height }) => ({ amountZat, height }))).toEqual([
+      { amountZat: 100_000, height: 4762754 },
+      { amountZat: 100_000, height: 4762781 },
+      { amountZat: 40_000, height: null },
+    ]);
+    for (let i = 0; i < recorded.addresses.length; i++) {
+      const address = await chain.newAddress();
+      expect(checkAddress(address, "test")).toMatchObject({ ok: true });
+      expect(await chain.listIncoming({ address })).toEqual([]);
+    }
   });
   it("rejects malformed fixture files", () => {
     expect(() => fixtureClient("test", { recordedFrom: "synthetic" })).toThrow();

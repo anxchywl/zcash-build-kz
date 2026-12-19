@@ -3,10 +3,12 @@ import { env } from "@/lib/env";
 import { ChainUnavailableError, getChainClient, type ChainClient, type IncomingTx } from "@/lib/zcash";
 import { getCall } from "./calls";
 import { applyIncoming } from "./match";
-import type { Call } from "./schema";
+import type { Call, Payment } from "./schema";
 import { writeStore } from "./store";
 
 const SETTLED_AFTER_SECONDS = 60 * 60;
+/** Fixture mode: how long a new call waits for its simulated payment, so screens show both states. */
+const SIMULATED_AFTER_SECONDS = 4;
 
 // On globalThis for the same reason as the store queue: routes may load this module separately.
 const shared = globalThis as typeof globalThis & { z402Refreshes?: Map<string, Promise<Call | null>> };
@@ -24,22 +26,39 @@ async function readIncoming(client: ChainClient, address: string): Promise<Incom
   }
 }
 
+/**
+ * Fixture mode has no chain, so nobody could ever pay a new call. This stands in for the wallet: it
+ * has no txid and never confirms. Only the fixture client leads here, and the UI labels its data.
+ */
+function simulatePayment(call: Call, found: Payment, at: number): Payment {
+  if (call.payment.status === "seen") return call.payment;
+  const seenAt = call.createdAt + SIMULATED_AFTER_SECONDS;
+  if (found.status !== "requested" || at < seenAt) return found;
+  return { ...found, status: "seen", paidZat: call.amountZat, seenAt };
+}
+
 async function refresh(id: string): Promise<Call | null> {
   const call = await getCall(id);
   if (!call) return null;
-  if (call.servedAt !== null && now() - call.servedAt > SETTLED_AFTER_SECONDS) return call;
+  const servedLongAgo = call.servedAt !== null && now() - call.servedAt > SETTLED_AFTER_SECONDS;
+  if (servedLongAgo && call.payment.status === "confirmed") return call;
   // a testnet call in the store means nothing to the mainnet wallet, and the other way round
   if (call.network !== env().ZCASH_NETWORK) return call;
-  const txs = await readIncoming(getChainClient(), call.address);
+  const client = getChainClient();
+  const txs = await readIncoming(client, call.address);
   const at = now();
+  const update = (current: Call) => {
+    const payment = applyIncoming(current, txs, at);
+    return client.source === "fixture" ? simulatePayment(current, payment, at) : payment;
+  };
 
   // the call may have been served during the chain read, so work from the stored one, not `call`
   const stored = await getCall(id);
-  if (!stored || isDeepStrictEqual(applyIncoming(stored, txs, at), stored.payment)) return stored;
+  if (!stored || isDeepStrictEqual(update(stored), stored.payment)) return stored;
   return writeStore((store) => {
     const current = store.calls.find((c) => c.id === id);
     if (!current) return null;
-    current.payment = applyIncoming(current, txs, at);
+    current.payment = update(current);
     return current;
   });
 }

@@ -1,0 +1,54 @@
+import { z } from "zod";
+import { CallSchema } from "@/features/payments";
+import { NetworkSchema } from "@/lib/zcash";
+
+const CallId = CallSchema.shape.id;
+const UnixSeconds = z.number().int().positive();
+
+// Strict on purpose: evidence is published, so a field nobody planned for (an address, a prompt)
+// is refused instead of passed along.
+export const EvidenceEntrySchema = z
+  .strictObject({
+    kind: z.enum(["call", "topup"]),
+    network: NetworkSchema,
+    txid: z.string().regex(/^[0-9a-f]{64}$/),
+    height: z.number().int().positive(),
+    amountZat: z.number().int().positive(),
+    /** the demo memo z402:<callId>; null for a top-up */
+    memo: z.string().nullable(),
+    callId: CallId.nullable(),
+    overpayOrderId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).nullable(),
+    /** seconds from issuing the 402 to first seeing the payment, both from the call store */
+    seenAfterSeconds: z.number().int().nonnegative().nullable(),
+    /** mainnet calls whose earnings a top-up spent; empty for a call */
+    fundedByCallIds: z.array(CallId),
+    /** unix seconds: when the call was served, or when the top-up was recorded */
+    at: UnixSeconds,
+  })
+  .superRefine((entry, ctx) => {
+    const fail = (message: string) => ctx.addIssue({ code: "custom", message });
+    if (entry.kind === "topup") {
+      if (entry.callId !== null || entry.memo !== null) fail("a top-up has no callId and no memo");
+      return;
+    }
+    if (entry.callId === null || entry.memo !== `z402:${entry.callId}`) {
+      fail("a call needs a callId and the memo z402:<callId>");
+    }
+    if (entry.fundedByCallIds.length > 0) fail("only a top-up can list fundedByCallIds");
+  });
+export type EvidenceEntry = z.infer<typeof EvidenceEntrySchema>;
+
+export const EvidenceSchema = z
+  .strictObject({ generatedAt: UnixSeconds, entries: z.array(EvidenceEntrySchema) })
+  .superRefine(({ entries }, ctx) => {
+    const seen = new Set<string>();
+    entries.forEach(({ network, txid, callId }, i) => {
+      // one transaction may pay two calls, but the same payment must not count twice
+      const key = `${network} ${txid} ${callId}`;
+      if (seen.has(key)) {
+        ctx.addIssue({ code: "custom", path: ["entries", i], message: "the same payment is listed twice" });
+      }
+      seen.add(key);
+    });
+  });
+export type Evidence = z.infer<typeof EvidenceSchema>;
