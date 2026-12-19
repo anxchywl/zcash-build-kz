@@ -18,6 +18,7 @@ A developer tool that reads like a well made terminal and a clean bank statement
 - **Type.** Inter with Cyrillic subsets through `next/font/google` for text; `ui-monospace` stack for addresses, txids, amounts, URIs and code. Sizes 13, 15, 17, 22, 32 px; weights 400 and 600. Tabular figures for every number.
 - **Spacing.** 4 px grid: 4, 8, 12, 16, 24, 32, 48, 64. Content max width 1120 px; reading measure 68ch.
 - **Radii.** 6 px controls, 10 px panels. No third radius.
+- **Payment QR** (`features/try/qr.tsx`). Error correction H, connected modules with round corners, finder squares as round frames, the keeper's shield in at most 20 percent of the width, always dark on a light tile. Once the payment is seen it fades and loses its finder squares, so it cannot be scanned and paid again.
 - **Icons.** Lucide, stroke 1.5, sizes 16 and 20, `currentColor`. Used only for copy, external link, back, check and alert.
 - **Motion.** 180 ms ease-out on state changes in the call timeline; none with `prefers-reduced-motion`.
 - **Breakpoints.** 375 one column; 768 two columns where a screen has a side panel; 1280 and 1600 the same layout with the max width, never stretched.
