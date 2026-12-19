@@ -1,0 +1,78 @@
+import type { CallPublic } from "@/features/payments";
+
+export type Tone = "ok" | "current" | "danger" | "muted";
+export type Outcome = { label: string; tone: Tone; detail: string };
+
+export function describeOutcome({ payment, servedAt, minConfirmations }: CallPublic): Outcome {
+  const { status, late } = payment;
+  const paid = status === "confirmed" || (status === "seen" && minConfirmations === 0);
+
+  if (servedAt !== null) {
+    if (status !== "seen" && status !== "confirmed") {
+      return {
+        label: "Served, payment no longer on chain",
+        tone: "danger",
+        detail: "The call was served when its payment was seen. The chain no longer shows the full payment.",
+      };
+    }
+    return {
+      label: "Paid and served",
+      tone: "ok",
+      detail: late
+        ? "The payment arrived late, after the request expired. The call was still served."
+        : "The payment arrived and the API returned its result.",
+    };
+  }
+  if (paid) {
+    return {
+      label: "Paid, not served yet",
+      tone: "current",
+      detail: late
+        ? "The payment arrived late, after the request expired. The payer can still retry the call to get the result."
+        : "The payment arrived. The payer retries the call to get the result.",
+    };
+  }
+  switch (status) {
+    case "underpaid":
+      return {
+        label: "Underpaid, not served",
+        tone: "danger",
+        detail: "A payment arrived but it is below the price. The call is served once the missing amount is paid.",
+      };
+    case "expired":
+      return {
+        label: "Expired, not paid",
+        tone: "danger",
+        detail: "No payment arrived before the request expired. Nothing was served.",
+      };
+    case "requested":
+      return { label: "Not paid yet", tone: "muted", detail: "The API asked for payment and none has arrived." };
+    default:
+      return {
+        label: "Payment seen, not confirmed yet",
+        tone: "current",
+        detail: `This call needs ${minConfirmations} ${minConfirmations === 1 ? "confirmation" : "confirmations"} before it is served.`,
+      };
+  }
+}
+
+export function describeBlock({ payment }: CallPublic): string {
+  if (payment.height !== null) return String(payment.height);
+  return payment.seenAt !== null ? "Not in a block yet. Reload to check again." : "None";
+}
+
+const utc = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  timeZone: "UTC",
+});
+
+export const formatTime = (unixSeconds: number) => `${utc.format(unixSeconds * 1000)} UTC`;
+
+/** Cents to dollars. A call costs a fraction of a cent, so two decimals would round it to zero. */
+export const formatCost = (cents: number) =>
+  `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`;
