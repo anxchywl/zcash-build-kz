@@ -156,7 +156,7 @@ test("live sources are labelled with their network and no fixture banner", async
       route.fulfill({ json: { ok: true, chain: { source: "zecd", network, tipHeight: 1, ready: true } } }),
     );
     await page.goto("/calls/fx0000000001");
-    await expect(page.getByText(label)).toBeVisible();
+    await expect(page.getByRole("main").getByText(label)).toBeVisible();
     await expect(page.getByText("Fixture data, no payment was made")).toHaveCount(0);
   }
 });

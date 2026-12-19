@@ -17,6 +17,8 @@ const rows = (page: Page) => page.getByTestId("call-row").filter({ has: page.loc
 test("fixtures show totals and five rows, one per status", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (msg) => msg.type() === "error" && errors.push(msg.text()));
+  // Totals from the fixture: other specs serve calls from the shared store during the run.
+  await page.route("**/api/stats", (route) => route.fulfill({ json: statsFixture }));
   await page.goto("/dashboard");
   await expect(page.getByText(BANNER, { exact: true })).toBeVisible();
   await expect(page.getByText(/^Live,/)).toHaveCount(0);
@@ -53,10 +55,10 @@ test("live data shows the network and no fixture banner", async ({ page }) => {
   let network = "test";
   await stub(page, { stats: () => ({ json: { ...live, network } }) });
   await page.goto("/dashboard");
-  await expect(page.getByText("Live, testnet", { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText("Live, testnet", { exact: true })).toBeVisible();
   await expect(page.getByText(BANNER)).toHaveCount(0);
   network = "main";
-  await expect(page.getByText("Live, mainnet", { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText("Live, mainnet", { exact: true })).toBeVisible();
   await expect(page.getByText("Margin", { exact: true }).first()).toBeAttached();
   await expect(page.getByText("Margin (testnet, nominal)")).toHaveCount(0);
 });
