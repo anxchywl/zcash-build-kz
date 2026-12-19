@@ -31,7 +31,8 @@ export function toChallenge(call: Call, description: string): PaymentChallenge {
         extra: {
           callId: call.id,
           network: call.network,
-          uri: buildPaymentUri({ address: call.address, amountZat: call.amountZat, memo: call.memo }, call.network),
+          // Underpaid: the URI asks only for the remainder, so the wallet pays exactly what is missing.
+          uri: buildPaymentUri({ address: call.address, amountZat: missingZat(call) || call.amountZat, memo: call.memo }, call.network),
           memo: call.memo,
           feeHintZat: FEE_HINT_ZAT,
           minConfirmations: call.minConfirmations,
