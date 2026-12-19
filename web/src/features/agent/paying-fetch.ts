@@ -1,16 +1,30 @@
-import { CALL_HEADER, PaymentChallengeSchema, type PaymentChallenge } from "@/features/paywall";
+import {
+  PAYMENT_HEADER,
+  PaymentChallengeSchema,
+  SCHEME,
+  X402_VERSION,
+  type PaymentPayload,
+  type PaymentRequirements,
+} from "@/features/paywall";
 import { env } from "@/lib/env";
-import { ChainRpcError, ChainUnavailableError, checkAddress, type Network } from "@/lib/zcash";
+import {
+  ChainRpcError,
+  ChainUnavailableError,
+  checkAddress,
+  MEMO_MAX_BYTES,
+  memoByteLength,
+  type Network,
+} from "@/lib/zcash";
 import type { SpendClient } from "./spend";
 
 export type PayingEvent =
-  | { type: "challenge"; challenge: PaymentChallenge }
+  | { type: "challenge"; challenge: PaymentRequirements }
   | { type: "paid"; callId: string; txid: string }
   | { type: "seen"; afterMs: number };
 
 export type PayingFetchOptions = {
   spend: SpendClient;
-  /** The most this call may cost, in zatoshi. */
+  /** The most this call may cost, network fee included, in zatoshi. */
   maxZat: number;
   pollMs?: number;
   /** How long to wait for the answer once the payment is sent. */
@@ -24,19 +38,35 @@ export type PayingFetchOptions = {
 /** The challenge broke one of our rules. Nothing was paid. */
 export class PaymentRefusedError extends Error {}
 
+const ZCASH_NETWORKS = { test: "zcash-testnet", main: "zcash-mainnet" } as const;
+
+/** The X-PAYMENT value that names a paid call. */
+export function paymentHeader(callId: string, network: Network): string {
+  const payment: PaymentPayload = {
+    x402Version: X402_VERSION,
+    scheme: SCHEME,
+    network: ZCASH_NETWORKS[network],
+    payload: { callId },
+  };
+  return Buffer.from(JSON.stringify(payment)).toString("base64url");
+}
+
 /** Money left the wallet, or may have (txid is null), and there is no answer yet. Never pay again. */
 export class PaidCallError extends Error {
+  readonly callId: string;
+
   constructor(
-    readonly callId: string,
+    { callId, network }: PaymentRequirements["extra"],
     readonly txid: string | null,
     reason: string,
     options?: ErrorOptions,
   ) {
     super(
       `${reason}. Call ${callId}, txid ${txid ?? "unknown"}. Do not pay again: ` +
-        `repeat the same request with header ${CALL_HEADER}: ${callId}`,
+        `repeat the same request with header ${PAYMENT_HEADER}: ${paymentHeader(callId, network)}`,
       options,
     );
+    this.callId = callId;
   }
 }
 
@@ -44,38 +74,43 @@ const ANSWERED = new Set([200, 409, 410]);
 const attempted = new Set<string>();
 
 /** Reads a 402 answer and applies every rule that must hold before we pay it. */
-export async function readChallenge(res: Response, maxZat: number, network: Network): Promise<PaymentChallenge> {
+export async function readChallenge(res: Response, maxZat: number, network: Network): Promise<PaymentRequirements> {
   const parsed = PaymentChallengeSchema.safeParse(await res.json().catch(() => null));
   if (!parsed.success) throw new PaymentRefusedError("the 402 answer is not a z402 payment challenge");
-  const challenge = parsed.data;
-  if (challenge.network !== network) {
-    throw new PaymentRefusedError(`the challenge is for network ${challenge.network}, the wallet is on ${network}`);
+  const challenge = parsed.data.accepts[0];
+  const { extra } = challenge;
+  if (challenge.network !== ZCASH_NETWORKS[network] || extra.network !== network) {
+    throw new PaymentRefusedError(
+      `the challenge is for ${challenge.network} (${extra.network}), the wallet is on ${ZCASH_NETWORKS[network]}`,
+    );
   }
-  const address = checkAddress(challenge.address, network);
+  const address = checkAddress(challenge.payTo, network);
   if (!address.ok) throw new PaymentRefusedError(`the challenge address was refused: ${address.reason}`);
+  if (memoByteLength(extra.memo) > MEMO_MAX_BYTES) throw new PaymentRefusedError("the challenge memo is over 512 bytes");
+  const costZat = Number(challenge.maxAmountRequired) + extra.feeHintZat;
   // written so that a NaN limit refuses too
-  if (!(challenge.amountZat <= maxZat)) {
-    throw new PaymentRefusedError(`the call costs ${challenge.amountZat} zat, over the limit of ${maxZat} zat`);
+  if (!Number.isSafeInteger(costZat) || !(costZat <= maxZat)) {
+    throw new PaymentRefusedError(`the call costs ${costZat} zat with the fee, over the limit of ${maxZat} zat`);
   }
   return challenge;
 }
 
-async function payOnce(challenge: PaymentChallenge, spend: SpendClient): Promise<string> {
-  const { callId, address, amountZat, memo } = challenge;
+async function payOnce({ payTo, maxAmountRequired, extra }: PaymentRequirements, spend: SpendClient): Promise<string> {
+  const { callId, memo } = extra;
   if (attempted.has(callId)) throw new PaymentRefusedError(`call ${callId} was already paid or tried, not paying twice`);
   attempted.add(callId);
   try {
-    return (await spend.send({ address, amountZat, memo })).txid;
+    return (await spend.send({ address: payTo, amountZat: Number(maxAmountRequired), memo })).txid;
   } catch (err) {
     if (err instanceof ChainRpcError || err instanceof ChainUnavailableError) throw err;
     const reason = err instanceof Error ? err.message : "the payment may have gone out";
-    throw new PaidCallError(callId, null, reason, { cause: err });
+    throw new PaidCallError(extra, null, reason, { cause: err });
   }
 }
 
 /**
  * fetch that pays a z402 challenge once and retries until the call is answered. A request that
- * already carries the call header is never paid for: its answer is returned as it is.
+ * already carries the payment header is never paid for: its answer is returned as it is.
  */
 export async function payingFetch(url: string | URL, init: RequestInit, opts: PayingFetchOptions): Promise<Response> {
   const { spend, maxZat, pollMs = 2000, timeoutMs = 120_000, fetch: fetchImpl = fetch, onEvent } = opts;
@@ -87,16 +122,16 @@ export async function payingFetch(url: string | URL, init: RequestInit, opts: Pa
   const request: RequestInit = { ...init, headers, body };
 
   const first = await fetchImpl(url, request);
-  if (first.status !== 402 || headers.has(CALL_HEADER)) return first;
+  if (first.status !== 402 || headers.has(PAYMENT_HEADER)) return first;
 
   const challenge = await readChallenge(first, maxZat, opts.network ?? env().ZCASH_NETWORK);
   onEvent?.({ type: "challenge", challenge });
   init.signal?.throwIfAborted();
-  const { callId } = challenge;
+  const { extra } = challenge;
   const txid = await payOnce(challenge, spend);
-  onEvent?.({ type: "paid", callId, txid });
+  onEvent?.({ type: "paid", callId: extra.callId, txid });
 
-  headers.set(CALL_HEADER, callId);
+  headers.set(PAYMENT_HEADER, paymentHeader(extra.callId, extra.network));
   const paidAt = Date.now();
   const deadline = paidAt + timeoutMs;
   let last = "no answer";
@@ -118,9 +153,9 @@ export async function payingFetch(url: string | URL, init: RequestInit, opts: Pa
     } finally {
       clearTimeout(timer);
     }
-    if (init.signal?.aborted) throw new PaidCallError(callId, txid, "the request was aborted after paying");
+    if (init.signal?.aborted) throw new PaidCallError(extra, txid, "the request was aborted after paying");
     if (Date.now() + pollMs > deadline) {
-      throw new PaidCallError(callId, txid, `paid, but not served within ${timeoutMs} ms (${last})`);
+      throw new PaidCallError(extra, txid, `paid, but not served within ${timeoutMs} ms (${last})`);
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
