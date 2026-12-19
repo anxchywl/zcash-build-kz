@@ -171,7 +171,7 @@ From each project's own documentation, read on December 19, 2026. We have not ru
 | [Kage](https://github.com/nickthelegend/zec-shielded-x402) | no, shielded ZEC | no | none for the payer | a facilitator, with the seller's incoming viewing key |
 | [oynozan/z402](https://github.com/oynozan/z402), a separate project that uses our working name | no, shielded deposits | deposits hidden; calls are not on chain | the seller registers with the facilitator | a facilitator, by signed vouchers |
 
-Other projects also charge for HTTP calls in shielded ZEC. What differs here is who has to be trusted: in the projects above, a service run by someone else holds the seller's viewing key or checks the vouchers. With Zatoll the seller keeps the key and needs nobody to get paid. The cost of that choice is an on-chain payment for every call, which voucher designs such as oynozan/z402 avoid.
+Other projects also charge for HTTP calls in shielded ZEC. What differs here is who has to be trusted: in the three Zcash projects above, a facilitator or a payment service holds the seller's viewing key or checks the vouchers. With Zatoll the seller's own server does that. It still trusts a light server for chain data, which never gets the key. The cost of that choice is an on-chain payment for every call, which voucher designs such as oynozan/z402 avoid.
 
 ### Cost and speed
 
