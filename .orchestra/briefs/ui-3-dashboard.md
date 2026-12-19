@@ -12,9 +12,10 @@ Do not read the rest of the repository unless a file below points you there.
 The operator sees what the API sold and what the AI cost: earned ZEC, served calls, AI cost, Overpay balance and the last top-up, then a live list of calls. Demo steps 2 and 5.
 
 ## Context
-- `GET /api/stats` (`StatsSchema`) and `GET /api/calls?limit=50` (`CallsListSchema`), polled every 3 s while the tab is visible.
+- Operator only. Without a valid cookie both routes answer 401: show a sign-in form (one password field "Operator token", button "Sign in") that `POST`s `{ token }` to `/api/operator/session`, then reloads the data; wrong token keeps the input and says so; 429 says to wait a minute. A "Sign out" text button sends `DELETE`. In fixture mode without a token the routes are open and `FixtureBanner` shows.
+- `GET /api/stats` (`StatsSchema`) and `GET /api/calls?limit=50` (`CallsListSchema` of `CallOperator`, so address, memo and txids are here and only here), polled every 3 s while the tab is visible.
 - Stats row: earned (`Amount`), served calls, AI cost in dollars with cents, Overpay balance ("unavailable" when null), last top-up with its txid in `Mono` and time.
-- Calls table: time (relative under 24 h), `Status`, amount, compact `Timeline`, receipt link to `/calls/<id>`. Numbers right-aligned, tabular. On phones each call is a row block with the same fields.
+- Calls table: time (relative under 24 h), `Status`, amount, AI cost and margin, compact `Timeline`, txid in `Mono` with copy, receipt link to `/calls/<id>`. Numbers right-aligned, tabular. On phones each call is a row block with the same fields.
 - `FixtureBanner` when `source` or `overpaySource` is `fixture`.
 
 ## Files you own
@@ -26,14 +27,15 @@ Create or change only these (paths under `web/` unless they start with `.`):
 If you need to change a file not on this list, stop and ask the moderator.
 
 ## Interfaces to respect
-HTTP shapes in `src/features/paywall/schema.ts` (frozen) and `fixtures/api/*.json`. Header name `CALL_HEADER` (`x-zcash-call`). Import only from `@/features/paywall` and `@/features/payments` index files.
+HTTP shapes in `src/features/paywall/schema.ts` (frozen) and `fixtures/api/*.json`. Header name `PAYMENT_HEADER` (`x-payment`), its value base64url of `PaymentPayloadSchema` JSON. The 402 body is x402: payment fields live in `accepts[0]` (`payTo`, `maxAmountRequired`) and `accepts[0].extra` (`callId`, `uri`, `memo`, `feeHintZat`, `status`, `missingZat`, `statusUrl`). Import only from `@/features/paywall` and `@/features/payments` index files.
 
 ## Steps
 1. Stats row with its own loading and error.
 2. Calls table and phone list.
 3. Polling that stops when the tab is hidden.
 4. Empty state with a link to `/try`.
-5. e2e test on fixtures: five rows, one per status.
+5. Sign-in form, 401 and 429 states, sign out.
+6. e2e test on fixtures: five rows, one per status.
 
 Every step must be verifiable. Never "improve", "clean up" or "make it nice".
 

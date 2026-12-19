@@ -12,7 +12,7 @@ Do not read the rest of the repository unless a file below points you there.
 The paywall can create a call with its own address, read it back, mark it served and list calls. This is the state behind every step of the demo.
 
 ## Context
-- `Call`, `CallPublic`, `Topup` are in `src/features/payments/schema.ts` (frozen). `src/features/payments/index.ts` already re-exports them; you add the functions there.
+- `Call`, `CallOperator`, `CallPublic`, `Topup` are in `src/features/payments/schema.ts` (frozen). `src/features/payments/index.ts` already re-exports them; you add the functions there.
 - A call id is 12 chars `[a-z0-9]`, from `crypto.randomBytes`. Memo is `z402:<id>`. Address comes from `getChainClient().newAddress()`.
 - Storage: one JSON file `web/.data/z402.json` (`{ calls: Call[], topups: Topup[] }`), path from `process.cwd()`. Writes go through one in-process queue (promise chain) and an atomic rename, so two requests never interleave. Validate with the schemas on read.
 - `refreshCall` is a stub here that returns `getCall(id)`; core-2 replaces it in `refresh.ts`.
@@ -30,13 +30,13 @@ Create or change only these (paths under `web/` unless they start with `.`):
 If you need to change a file not on this list, stop and ask the moderator.
 
 ## Interfaces to respect
-`@/features/payments` exactly as in SPEC.md, Architecture: `createCall`, `getCall`, `refreshCall`, `isPaid`, `markServed`, `listCalls`, `recordTopup`, `listTopups`, `toPublic`. Schemas in `src/features/payments/schema.ts` are frozen; do not edit that file.
+`@/features/payments` exactly as in SPEC.md, Architecture: `createCall`, `getCall`, `refreshCall`, `isPaid`, `markServed`, `listCalls`, `recordTopup`, `listTopups`, `toPublic` (drops address, memo and txids), `toOperator`. Schemas in `src/features/payments/schema.ts` are frozen; do not edit that file.
 
 ## Steps
 1. Write `store.ts`: `readStore()`, `writeStore(fn)` with the queue and atomic rename; create the folder and file on first write.
-2. Write `calls.ts`: `createCall`, `getCall`, `isPaid`, `markServed`, `listCalls` (newest first, `limit` default 50, max 200), `recordTopup`, `listTopups`, `toPublic` (parse with `CallPublicSchema`).
+2. Write `calls.ts`: `createCall`, `getCall`, `isPaid`, `markServed`, `listCalls` (newest first, `limit` default 50, max 200), `recordTopup`, `listTopups`, `toOperator` (parse with `CallOperatorSchema`), `toPublic` (parse with `CallPublicSchema`: no address, memo or txids).
 3. Write the `refreshCall` stub in `refresh.ts` and export everything from `index.ts`.
-4. Tests with a temp cwd: 100 calls give 100 distinct ids (the fixture client may repeat addresses, so assert ids only), markServed is idempotent, 20 concurrent `createCall` do not lose a write, `toPublic` drops `requestHash` and `result.output`.
+4. Tests with a temp cwd: 100 calls give 100 distinct ids (the fixture client may repeat addresses, so assert ids only), markServed is idempotent, 20 concurrent `createCall` do not lose a write, `toOperator` drops `requestHash` and `result.output`, `toPublic` also drops `address`, `memo` and `payment.txids`.
 
 Every step must be verifiable. Never "improve", "clean up" or "make it nice".
 

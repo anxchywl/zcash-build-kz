@@ -27,6 +27,8 @@ const EnvSchema = z.object({
   /** Top up Overpay when its balance falls under this many cents. */
   TOPUP_THRESHOLD_CENTS: z.coerce.number().int().positive().default(200),
   TOPUP_AMOUNT_CENTS: z.coerce.number().int().min(100).default(100),
+  /** Bearer token for the operator view (dashboard, call list, stats). At least 24 chars. */
+  OPERATOR_TOKEN: z.string().min(24).optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -84,4 +86,13 @@ export function overpayConfig(): OverpayConfig {
   const e = env();
   if (!e.OVERPAY_API_KEY) throw new Error("OVERPAY_SOURCE=live needs OVERPAY_API_KEY in web/.env");
   return { apiUrl: e.OVERPAY_API_URL.replace(/\/$/, ""), apiKey: e.OVERPAY_API_KEY, model: e.OVERPAY_MODEL };
+}
+
+/** The operator token, or null in fixture mode without one (the dashboard is then open and
+ *  labelled fixture). Throws when the chain is live and no token is set. */
+export function operatorToken(): string | null {
+  const e = env();
+  if (e.OPERATOR_TOKEN) return e.OPERATOR_TOKEN;
+  if (e.CHAIN_SOURCE === "fixture") return null;
+  throw new Error("CHAIN_SOURCE=zecd needs OPERATOR_TOKEN in web/.env to protect the dashboard");
 }

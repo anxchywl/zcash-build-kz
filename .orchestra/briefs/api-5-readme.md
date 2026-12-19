@@ -15,11 +15,13 @@ A judge who only reads the README understands what z402 does, runs it in fixture
 - Follow `.orchestra/local/sources/PROJECT-README-TEMPLATE.md` sections and the README checklist (guide section 15). Never copy names or chat text from `.orchestra/local`.
 - Sections: what and why, 60-second quick start (fixture), testnet setup (zecd from `infra/zecd/`, faucet), how Zcash is used (the table from SPEC.md), threat model and 0-conf trust, the two wallets (testnet for payments, mainnet for the Overpay top-up), Overpay usage, limitations, AI and existing work disclosure, submitted commit and video link, real txids.
 - `docs/threat-model.md` holds the long version; README links it.
+- Judge path, near the top: run every screen in fixture mode in a minute with no daemon or key; then `docs/evidence.md` with every real testnet and mainnet txid, Overpay order id and timing from our runs, each with an explorer link and the date. Say plainly which numbers are testnet (no value) and which are mainnet.
 
 ## Files you own
 Create or change only these (paths under `web/` unless they start with `.`):
 - `README.md (repository root)`
 - `docs/threat-model.md`
+- `docs/evidence.md`
 
 If you need to change a file not on this list, stop and ask the moderator.
 
@@ -28,7 +30,7 @@ Commands and names exactly as in `web/package.json` and SPEC.md.
 
 ## Steps
 1. Write the skeleton with every section and TODO markers only where numbers come later.
-2. Fill txids, timings and screenshots after the first testnet run.
+2. Fill `docs/evidence.md` (txids, Overpay order ids, timings) and screenshots after the first testnet run.
 3. Have the `judge` subagent read it; fold its cheapest fixes.
 
 Every step must be verifiable. Never "improve", "clean up" or "make it nice".

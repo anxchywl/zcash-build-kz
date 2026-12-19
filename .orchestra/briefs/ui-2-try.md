@@ -12,7 +12,7 @@ Do not read the rest of the repository unless a file below points you there.
 A person without an agent pastes text, pays 0.001 TAZ by scanning a QR with Zingo, watches the payment be seen and gets the summary with a link to its receipt. Demo step 3.
 
 ## Context
-- Flow: `POST /api/summarize { text }` without header gives 402 and a `PaymentChallenge`. Show the QR of `uri` (`qrcode` package, already installed), the URI with copy, an "Open in wallet" link (`href={uri}`), the amount and the `Timeline`. Poll `GET {statusUrl}` every 2 s. When `payment.status` is `seen` or `confirmed` and paid, `POST` again with header `x-zcash-call: <callId>` and the same body; show `output` and a link to `receiptUrl`.
+- Flow: `POST /api/summarize { text }` without header gives 402 and an x402 `PaymentChallenge`; read `accepts[0]` (`maxAmountRequired`, `payTo`) and `accepts[0].extra` (`callId`, `uri`, `memo`, `feeHintZat`, `status`, `statusUrl`). Show the QR of `extra.uri` (`qrcode` package, already installed), the URI with copy, an "Open in wallet" link (`href={uri}`), the amount plus the network fee hint and the `Timeline`. Poll `GET {statusUrl}` every 2 s. When `payment.status` is `seen` or `confirmed` and paid, `POST` again with header `x-payment` set to base64url of `{ x402Version: 1, scheme: "zcash-shielded", network, payload: { callId } }` and the same body; show `output` and a link to `receiptUrl`.
 - State in the URL: `/try?call=<id>`; text in `sessionStorage` under `z402:text:<id>`, so refresh and back work.
 - Show `FixtureBanner` when `GET /api/health` reports `source: fixture`.
 - 402 with `underpaid`: say how many zatoshi are missing. 410: the request expired, offer a new one. 409: the text changed, offer to restore it. 502: payment is kept, retry button.
@@ -26,7 +26,7 @@ Create or change only these (paths under `web/` unless they start with `.`):
 If you need to change a file not on this list, stop and ask the moderator.
 
 ## Interfaces to respect
-HTTP shapes in `src/features/paywall/schema.ts` (frozen) and `fixtures/api/*.json`. Header name `CALL_HEADER` (`x-zcash-call`). Import only from `@/features/paywall` and `@/features/payments` index files.
+HTTP shapes in `src/features/paywall/schema.ts` (frozen) and `fixtures/api/*.json`. Header name `PAYMENT_HEADER` (`x-payment`), its value base64url of `PaymentPayloadSchema` JSON. The 402 body is x402: payment fields live in `accepts[0]` (`payTo`, `maxAmountRequired`) and `accepts[0].extra` (`callId`, `uri`, `memo`, `feeHintZat`, `status`, `missingZat`, `statusUrl`). Import only from `@/features/paywall` and `@/features/payments` index files.
 
 ## Steps
 1. Text step with a prefilled example the user can clear, 8000 char counter, inline validation.

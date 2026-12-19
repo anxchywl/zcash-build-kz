@@ -13,7 +13,7 @@ Do not read the rest of the repository unless a file below points you there.
 
 ## Context
 - Replace the stub in `src/app/api/summarize/route.ts` with `export const POST = withPaywall(handler, { route: "summarize", priceZat: env().PRICE_ZAT })`.
-- Handler: `getOverpayClient().infer({ model, prompt })` with the system prompt from api-2 and the user text. Empty output is an error (502).
+- Handler: `getOverpayClient().infer({ model, prompt })` with the system prompt from api-2 and the user text. Empty output is an error (502). Return Overpay's real `costCents` so `markServed` stores it and the dashboard shows the margin per call.
 - Add `demo/input.txt`: one paragraph we wrote ourselves about z402 (no third-party text) for the video.
 - Add an e2e test that posts without a header and gets 402 with a valid challenge in fixture mode.
 
@@ -26,7 +26,7 @@ Create or change only these (paths under `web/` unless they start with `.`):
 If you need to change a file not on this list, stop and ask the moderator.
 
 ## Interfaces to respect
-HTTP shapes in `src/features/paywall/schema.ts` (frozen) and `fixtures/api/*.json`. Header name `CALL_HEADER` (`x-zcash-call`). Import only from `@/features/paywall` and `@/features/payments` index files.
+HTTP shapes in `src/features/paywall/schema.ts` (frozen) and `fixtures/api/*.json`. Header name `PAYMENT_HEADER` (`x-payment`), its value base64url of `PaymentPayloadSchema` JSON. The 402 body is x402: payment fields live in `accepts[0]` (`payTo`, `maxAmountRequired`) and `accepts[0].extra` (`callId`, `uri`, `memo`, `feeHintZat`, `status`, `missingZat`, `statusUrl`). Import only from `@/features/paywall` and `@/features/payments` index files.
 
 ## Steps
 1. Write the route.

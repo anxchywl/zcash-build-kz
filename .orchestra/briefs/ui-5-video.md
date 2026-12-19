@@ -12,7 +12,7 @@ Do not read the rest of the repository unless a file below points you there.
 A video of at most 3 minutes that shows the real flow on testnet and the real mainnet top-up, following the demo script, ready to post on Telegram before Sunday 22:00.
 
 ## Context
-- The demo script and exact inputs are in SPEC.md. Every transaction on screen is real; fixture data never appears in the video. A recorded part (the top-up after 3 confirmations) shows its recording time on screen.
+- The demo script and exact inputs are in SPEC.md. Every transaction on screen is real; fixture data never appears in the video. A recorded part (the credited balance after 3 confirmations) shows its recording time on screen. The voice says that testnet earnings have no value and the mainnet top-up is the real money part; it never calls the loop closed unless nice-to-have 1 landed.
 - No keys, seeds, `.env`, emails or phone numbers on screen. Hide the terminal history.
 - Voice in English, plain and specific; subtitles optional.
 

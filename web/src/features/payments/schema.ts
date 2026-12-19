@@ -45,9 +45,16 @@ export const CallSchema = z.object({
 });
 export type Call = z.infer<typeof CallSchema>;
 
-/** What read routes return: no request hash, no model output. */
-export const CallPublicSchema = CallSchema.omit({ requestHash: true, result: true }).extend({
+/** What the operator sees (dashboard, behind the operator token): no request hash, no model output. */
+export const CallOperatorSchema = CallSchema.omit({ requestHash: true, result: true }).extend({
   result: CallResultSchema.omit({ output: true }).nullable(),
+});
+export type CallOperator = z.infer<typeof CallOperatorSchema>;
+
+/** What anyone with a call id sees (receipt, polling): no address, memo or txids, so the
+ *  web app never republishes what the viewing key protects. */
+export const CallPublicSchema = CallOperatorSchema.omit({ address: true, memo: true, payment: true }).extend({
+  payment: PaymentSchema.omit({ txids: true }),
 });
 export type CallPublic = z.infer<typeof CallPublicSchema>;
 

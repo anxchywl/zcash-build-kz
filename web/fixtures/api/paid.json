@@ -5,18 +5,13 @@
     "id": "fx0000000001",
     "route": "summarize",
     "network": "test",
-    "address": "utest1fixtureaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "amountZat": 100000,
-    "memo": "z402:fx0000000001",
     "minConfirmations": 0,
     "createdAt": 1766152800,
     "expiresAt": 1766153400,
     "payment": {
       "status": "confirmed",
       "paidZat": 100000,
-      "txids": [
-        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-      ],
       "seenAt": 1766152804,
       "confirmedAt": 1766152852,
       "height": 4760290,

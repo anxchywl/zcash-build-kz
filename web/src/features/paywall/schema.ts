@@ -1,25 +1,29 @@
 import { z } from "zod";
 import { NetworkSchema, SourceSchema } from "@/lib/zcash/types";
-import { CallPublicSchema, PaymentStatusSchema, TopupSchema } from "@/features/payments";
+import { CallOperatorSchema, CallPublicSchema, PaymentStatusSchema, TopupSchema } from "@/features/payments";
 
 // Frozen at spec time (SPEC.md, Architecture): the HTTP shapes every lane builds against.
-export const CALL_HEADER = "x-zcash-call";
+// The 402 body and the X-PAYMENT header follow the x402 layout with a "zcash-shielded" scheme.
+export const PAYMENT_HEADER = "x-payment";
+export const X402_VERSION = 1;
+export const SCHEME = "zcash-shielded";
+
+export const ZcashNetworkSchema = z.enum(["zcash-testnet", "zcash-mainnet"]);
 
 export const SummarizeRequestSchema = z.object({
   text: z.string().trim().min(1).max(8000),
 });
 export type SummarizeRequest = z.infer<typeof SummarizeRequestSchema>;
 
-/** Body of every 402 answer. */
-export const PaymentChallengeSchema = z.object({
-  version: z.literal("z402/1"),
+/** z402 fields inside accepts[].extra. */
+export const ZcashExtraSchema = z.object({
   callId: z.string().regex(/^[a-z0-9]{12}$/),
   network: NetworkSchema,
   /** ZIP-321 URI with address, amount and memo */
   uri: z.string().startsWith("zcash:"),
-  address: z.string().min(1),
-  amountZat: z.number().int().positive(),
   memo: z.string().max(512),
+  /** the payer adds the ZIP-317 fee on top; 10000 zat for a 2-action Orchard send */
+  feeHintZat: z.number().int().nonnegative(),
   minConfirmations: z.number().int().min(0).max(10),
   expiresAt: z.number().int().positive(),
   status: PaymentStatusSchema,
@@ -28,7 +32,40 @@ export const PaymentChallengeSchema = z.object({
   /** GET this to poll the call */
   statusUrl: z.string().startsWith("/api/calls/"),
 });
+
+export const PaymentRequirementsSchema = z.object({
+  scheme: z.literal(SCHEME),
+  network: ZcashNetworkSchema,
+  /** integer zatoshi as a decimal string, as x402 carries amounts */
+  maxAmountRequired: z.string().regex(/^[1-9][0-9]*$/),
+  resource: z.string().startsWith("/"),
+  description: z.string(),
+  mimeType: z.literal("application/json"),
+  /** Orchard-only unified address, one per call */
+  payTo: z.string().min(1),
+  maxTimeoutSeconds: z.number().int().positive(),
+  asset: z.literal("ZEC"),
+  extra: ZcashExtraSchema,
+});
+export type PaymentRequirements = z.infer<typeof PaymentRequirementsSchema>;
+
+/** Body of every 402 answer. */
+export const PaymentChallengeSchema = z.object({
+  x402Version: z.literal(X402_VERSION),
+  error: z.string(),
+  accepts: z.array(PaymentRequirementsSchema).length(1),
+});
 export type PaymentChallenge = z.infer<typeof PaymentChallengeSchema>;
+
+/** Decoded X-PAYMENT header (base64url of this JSON). The payment itself is on chain; the
+ *  header only names the call, so no secret travels in it. */
+export const PaymentPayloadSchema = z.object({
+  x402Version: z.literal(X402_VERSION),
+  scheme: z.literal(SCHEME),
+  network: ZcashNetworkSchema,
+  payload: z.object({ callId: z.string().regex(/^[a-z0-9]{12}$/) }),
+});
+export type PaymentPayload = z.infer<typeof PaymentPayloadSchema>;
 
 /** Body of a 200 answer from a paid route. */
 export const PaidResponseSchema = z.object({
@@ -46,6 +83,7 @@ export const ApiErrorSchema = z.object({
 });
 export type ApiError = z.infer<typeof ApiErrorSchema>;
 
+/** Operator only (Authorization: Bearer OPERATOR_TOKEN or the operator cookie). */
 export const StatsSchema = z.object({
   network: NetworkSchema,
   source: SourceSchema,
@@ -59,5 +97,8 @@ export const StatsSchema = z.object({
 });
 export type Stats = z.infer<typeof StatsSchema>;
 
-export const CallsListSchema = z.object({ calls: z.array(CallPublicSchema) });
+/** Operator only. */
+export const CallsListSchema = z.object({ calls: z.array(CallOperatorSchema) });
 export type CallsList = z.infer<typeof CallsListSchema>;
+
+export const OPERATOR_COOKIE = "z402_operator";
