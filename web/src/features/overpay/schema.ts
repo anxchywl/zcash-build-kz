@@ -48,6 +48,7 @@ export const InferenceDeliverySchema = z.object({
   model: z.string().optional(),
   description: z.string().optional(),
   charged_cents: Cents.optional(),
+  usage: z.object({ completion_tokens: z.number().int().nonnegative() }).optional(),
 });
 
 const SellerHeldCreditSchema = z.object({

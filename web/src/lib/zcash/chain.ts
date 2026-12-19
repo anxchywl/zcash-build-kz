@@ -11,9 +11,9 @@ export { ChainRpcError, ChainUnavailableError } from "./errors";
 export interface ChainClient {
   readonly source: Source;
   status(): Promise<ChainStatus>;
-  /** A fresh diversified unified address of the watched wallet, one per request or order. */
+  /** A fresh diversified address of the watched wallet with an Orchard receiver only, one per call. */
   newAddress(): Promise<string>;
-  /** Incoming payments, newest first as zecd returns them; height is null while in the mempool. */
+  /** Incoming shielded payments, oldest first as zecd returns them, without expired ones; height is null while in the mempool. */
   listIncoming(opts?: { address?: string; sinceHeight?: number }): Promise<IncomingTx[]>;
   getIncoming(txid: string): Promise<IncomingTx | null>;
 }

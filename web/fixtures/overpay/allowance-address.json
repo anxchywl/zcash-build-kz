@@ -2,6 +2,6 @@
   "data": {
     "coin": "zcash",
     "address": "u1fixtureallowanceaddressaaaaaaaaaaaaaaaaaaaa",
-    "required_confirmations": 10
+    "required_confirmations": 3
   }
 }

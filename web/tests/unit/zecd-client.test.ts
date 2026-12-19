@@ -31,10 +31,58 @@ describe("toIncoming", () => {
     expect(toIncoming(mempool)?.height).toBeNull();
     expect(toIncoming({ ...recorded, category: "send", amount: -0.001 })).toBeNull();
   });
+  it("drops a transaction that expired unmined, which zecd lists with -1 confirmations", () => {
+    expect(toIncoming({ ...recorded, confirmations: -1, blockheight: undefined })).toBeNull();
+  });
+  it("counts the orchard and ironwood pools and ignores transparent entries", () => {
+    expect(toIncoming({ ...recorded, pool: "orchard" })?.amountZat).toBe(100_000);
+    expect(toIncoming({ ...recorded, pool: "transparent" })).toBeNull();
+  });
+  it("uses the current time when zecd reports 0 after a restart", () => {
+    const before = Math.floor(Date.now() / 1000);
+    const restarted = { ...recorded, confirmations: 0, blockheight: undefined, time: 0, timereceived: 0 };
+    expect(toIncoming(restarted)?.seenAt).toBeGreaterThanOrEqual(before);
+  });
   it("falls back to the hex memo and handles 0E-8 amounts", () => {
     const noStr = { ...recorded, memoStr: undefined };
     expect(toIncoming(noStr)?.memo).toBe("spike-1 hello from notary");
     expect(toIncoming({ ...recorded, amount: 0 })?.amountZat).toBe(0);
+  });
+});
+
+describe("newAddress", () => {
+  // recorded: z_getaddressforaccount and validateaddress from the testnet daemon, 19 Dec 2026
+  const address =
+    "utest1dekf92euggan7uhnf96dz7d2h853qt5wg0dn3ndyur9jm0uggpkedqe7cp4ucvy3mvmszkenne3ceh0nzwr4cf68g7l0n377tvhapht6";
+  const wallet = (receivers: string[], network: "test" | "main" = "test") => {
+    const sent: unknown[] = [];
+    const client = zecdClient(cfg, network, fakeFetch((_, body) => {
+      sent.push(body);
+      const result = body?.method === "validateaddress"
+        ? { address, isvalid: true, isvalid_orchard: true, receiver_types: receivers, scriptPubKey: "" }
+        : { account: 0, address, diversifier_index: 4615017605, receiver_types: ["orchard"] };
+      return json({ result, error: null, id: "x" });
+    }));
+    return { client, sent };
+  };
+  it("asks for an Orchard receiver only and checks the decoded address", async () => {
+    const { client, sent } = wallet(["orchard"]);
+    expect(await client.newAddress()).toBe(address);
+    expect(sent).toMatchObject([
+      { method: "z_getaddressforaccount", params: [0, ["orchard"]] },
+      { method: "validateaddress", params: [address] },
+    ]);
+  });
+  it.each([
+    { receivers: ["transparent", "orchard"] },
+    { receivers: ["sapling", "orchard"] },
+    { receivers: ["sapling"] },
+    { receivers: [] },
+  ])("rejects an address with receivers $receivers", async ({ receivers }) => {
+    await expect(wallet(receivers).client.newAddress()).rejects.toBeInstanceOf(ChainUnavailableError);
+  });
+  it("rejects an address of the other network", async () => {
+    await expect(wallet(["orchard"], "main").client.newAddress()).rejects.toBeInstanceOf(ChainUnavailableError);
   });
 });
 
@@ -55,6 +103,11 @@ describe("zecdClient", () => {
     const syncing = { ready: false, reason: "syncing", wallets: { watch: { ready: false, chain_tip: 4760868 } } };
     const client = zecdClient(cfg, "test", fakeFetch(() => json(syncing, 503)));
     expect(await client.status()).toEqual({ network: "test", source: "zecd", tipHeight: 4760868, ready: false });
+  });
+  it("is ready when its own wallet is, whatever the other wallets do", async () => {
+    const wallets = { watch: { ready: true, chain_tip: 5 }, agent: { ready: false, chain_tip: 5 } };
+    const client = zecdClient(cfg, "test", fakeFetch(() => json({ ready: false, wallets }, 503)));
+    expect((await client.status()).ready).toBe(true);
   });
   it("turns transport and auth failures into ChainUnavailableError", async () => {
     const down = zecdClient(cfg, "test", (async () => { throw new TypeError("fetch failed"); }) as typeof fetch);

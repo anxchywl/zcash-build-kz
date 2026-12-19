@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ZecdConfig } from "../env";
+import { checkAddress } from "./address";
 import type { ChainClient } from "./chain";
 import { ChainRpcError, ChainUnavailableError } from "./errors";
 import { memoFromHex } from "./memo";
@@ -9,7 +10,11 @@ import { parseZec } from "./zatoshi";
 // zecd 0.11.0-rc1 over Bitcoin-style JSON-RPC at /wallet/<name>, plus its /readyz health JSON.
 // Shapes checked against a live testnet daemon on 19 Dec 2026 (spike 1 and the moderator's probe).
 const TIMEOUT_MS = 10_000;
-const LIST_COUNT = 1000;
+// listtransactions sets no maximum of its own. A small count would hide an older payment behind
+// newer ones, and a hidden payment looks like one that never arrived.
+const LIST_COUNT = 1_000_000;
+// Payments to an Orchard receiver are reported as "ironwood" since NU6.3.
+const SHIELDED_POOLS = ["orchard", "ironwood"];
 
 const ReadyzSchema = z.object({
   ready: z.boolean(),
@@ -27,6 +32,7 @@ const ListEntrySchema = z.object({
   txid: z.string(),
   category: z.string(),
   address: z.string().optional(),
+  pool: z.string(),
   amount: z.number(),
   confirmations: z.number().int(),
   blockheight: z.number().int().optional(),
@@ -37,8 +43,13 @@ const ListEntrySchema = z.object({
 });
 type ListEntry = z.infer<typeof ListEntrySchema>;
 
+const NewAddressSchema = z.object({ address: z.string().min(1) });
+const ValidatedAddressSchema = z.object({ isvalid: z.literal(true), receiver_types: z.array(z.string()) });
+
 export function toIncoming(entry: ListEntry): IncomingTx | null {
-  if (entry.category !== "receive" || !entry.address) return null;
+  if (entry.category !== "receive" || !entry.address || !SHIELDED_POOLS.includes(entry.pool)) return null;
+  // zecd keeps listing a transaction that expired unmined, with -1 confirmations: it never paid us
+  if (entry.confirmations < 0) return null;
   const memo = entry.memoStr ?? (entry.memo ? memoFromHex(entry.memo) : null);
   return {
     txid: entry.txid,
@@ -47,8 +58,9 @@ export function toIncoming(entry: ListEntry): IncomingTx | null {
     amountZat: parseZec(Math.abs(entry.amount).toFixed(8)),
     memo,
     height: entry.confirmations > 0 && entry.blockheight ? entry.blockheight : null,
-    confirmations: Math.max(0, entry.confirmations),
-    seenAt: entry.timereceived ?? entry.time,
+    confirmations: entry.confirmations,
+    // after a restart zecd no longer knows when it saw a mempool payment and reports 0
+    seenAt: entry.timereceived || entry.time || Math.floor(Date.now() / 1000),
   };
 }
 
@@ -94,10 +106,18 @@ export function zecdClient(cfg: ZecdConfig, network: Network, fetchImpl: typeof 
       if (!health.success) throw new ChainUnavailableError(`zecd health answered ${res.status} without JSON`);
       const wallet = health.data.wallets[cfg.wallet];
       if (!wallet) throw new ChainUnavailableError(`zecd has no wallet named ${cfg.wallet}`);
-      return { network, source: "zecd", tipHeight: wallet.chain_tip, ready: health.data.ready && wallet.ready !== false };
+      // the top-level flag covers every wallet in the daemon; only this one matters here
+      return { network, source: "zecd", tipHeight: wallet.chain_tip, ready: wallet.ready ?? health.data.ready };
     },
     async newAddress() {
-      return z.string().min(1).parse(await rpc("getnewaddress"));
+      const { address } = NewAddressSchema.parse(await rpc("z_getaddressforaccount", [0, ["orchard"]]));
+      // that reply only repeats the receivers we asked for; validateaddress decodes the address
+      const decoded = ValidatedAddressSchema.safeParse(await rpc("validateaddress", [address]));
+      const orchardOnly = decoded.success && decoded.data.receiver_types.join() === "orchard";
+      if (!orchardOnly || !checkAddress(address, network).ok) {
+        throw new ChainUnavailableError(`zecd returned an address that is not Orchard-only on ${network}`);
+      }
+      return address;
     },
     listIncoming,
     async getIncoming(txid) {

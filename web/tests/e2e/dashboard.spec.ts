@@ -87,6 +87,58 @@ test("a failed list keeps the totals, and retry recovers", async ({ page }) => {
   await expect(rows(page)).toHaveCount(5);
 });
 
+test("rows say the source is unknown while the totals fail", async ({ page }) => {
+  let down = true;
+  await stub(page, {
+    stats: () => (down ? { status: 503, json: { error: "chain unavailable" } } : { json: statsFixture }),
+  });
+  await page.goto("/dashboard");
+  const note = page.getByText("Source unknown, totals did not load", { exact: true });
+  await expect(note).toBeVisible();
+  await expect(rows(page)).toHaveCount(5);
+  await expect(page.getByText(BANNER)).toHaveCount(0);
+  down = false;
+  await expect(page.getByText(BANNER, { exact: true })).toBeVisible({ timeout: 8_000 });
+  await expect(note).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(5);
+});
+
+test("rows wait for slow totals, so they never show without a source", async ({ page }) => {
+  await stub(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/stats", async (route) => {
+    await held;
+    await route.fulfill({ json: statsFixture });
+  });
+  const callsLoaded = page.waitForResponse("**/api/calls?*");
+  await page.goto("/dashboard");
+  await (await callsLoaded).finished();
+  // a second read of the list proves the first one was handled and still held back
+  await page.waitForResponse("**/api/calls?*");
+  await expect(rows(page)).toHaveCount(0);
+  await expect(page.getByText("Loading calls")).toBeAttached();
+  release();
+  await expect(rows(page)).toHaveCount(5);
+  await expect(page.getByText(BANNER, { exact: true })).toBeVisible();
+});
+
+test("an unreadable answer gets plain words and a retry", async ({ page }) => {
+  await stub(page);
+  let broken = true;
+  await page.route("**/api/calls?*", (route) =>
+    route.fulfill(broken ? { contentType: "text/html", body: "<html>proxy</html>" } : { json: callsFixture }),
+  );
+  await page.goto("/dashboard");
+  const calls = page.getByRole("region", { name: "Calls" });
+  await expect(calls.getByRole("alert")).toContainText(
+    "Calls could not be loaded. The server sent an unreadable answer.",
+  );
+  broken = false;
+  await calls.getByRole("button", { name: "Try again" }).click();
+  await expect(rows(page)).toHaveCount(5);
+});
+
 test("a long list and recent times", async ({ page }) => {
   const createdAt = Math.floor(Date.now() / 1000) - 7_200;
   const calls = Array.from({ length: 50 }, (_, i) => ({
