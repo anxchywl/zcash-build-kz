@@ -65,11 +65,9 @@ The command ends with `result: every check that ran passed`. It exits with 1 whe
 
 | Who | Lane |
 |---|---|
-| Max | API, Overpay, server, coordination and merging |
-| Askar | Zcash: wallets, payment matching, agent, top-up, audit |
-| Nurs | Interface: pages, design, video |
-
-**TODO(team):** full names.
+| Maxim Egof | API, Overpay, server, coordination and merging |
+| Askar Shilderkhan | Zcash: wallets, payment matching, agent, top-up, audit |
+| Nursultan Ramazanov | Interface: pages, design, video |
 
 ## What it does and for whom
 
