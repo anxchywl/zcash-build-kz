@@ -61,6 +61,7 @@ export function Keeper() {
               d="M38 164L70 174V204C70 224 54 234 38 242C22 234 6 224 6 204V174Z"
               className={styles.shieldFace}
             />
+            <path d="M38 170L64 178V204C64 219 51 228 38 235C25 228 12 219 12 204V178Z" className={styles.shieldRim} />
             <circle cx="38" cy="196" r="6" className={styles.keyhole} />
             <path d="M38 198V212" className={styles.keyslot} />
           </g>

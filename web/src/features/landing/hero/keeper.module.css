@@ -1,8 +1,7 @@
 .scene {
   --ink: var(--color-text);
-  --keeper: var(--color-primary, var(--color-ok));
-  --coat: color-mix(in srgb, var(--keeper) 45%, var(--color-surface));
-  --uniform: color-mix(in srgb, var(--keeper) 80%, var(--color-surface));
+  --coat: color-mix(in srgb, var(--color-primary) 45%, var(--color-surface));
+  --uniform: color-mix(in srgb, var(--color-primary) 80%, var(--color-surface));
   width: 100%;
   max-width: 420px;
   margin-inline: auto;
@@ -47,15 +46,16 @@
 .badge,
 .antenna,
 .coinFace,
-.shieldFace,
 .stripe { fill: var(--color-accent); }
+.shieldFace { fill: var(--color-primary); }
+.shieldRim { fill: none; stroke: var(--color-accent); stroke-width: 3.5; }
 .robotBody { fill: var(--color-border); }
 .screen,
 .pupils,
 .moustache { fill: var(--ink); }
 
-.keyhole { fill: var(--color-on-accent); }
-.keyslot { stroke: var(--color-on-accent); stroke-width: 3.5; }
+.keyhole { fill: var(--color-on-primary); }
+.keyslot { stroke: var(--color-on-primary); stroke-width: 3.5; }
 .coinMark { fill: none; stroke: var(--color-on-accent); stroke-width: 2.5; }
 .robotEyes { stroke: var(--color-bg); stroke-width: 5; }
 .robotHappy { stroke: var(--color-bg); }

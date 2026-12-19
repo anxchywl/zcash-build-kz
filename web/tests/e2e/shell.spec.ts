@@ -7,11 +7,11 @@ test("landing explains Zatoll and links to the try page and the dashboard", asyn
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(main).toContainText("HTTP 402 paywall");
-  await expect(main.getByText("export const POST = withPaywall(handler, {").first()).toBeVisible();
+  await expect(main.getByText("export const POST = withPaywall(").first()).toBeVisible();
   await expect(main.getByRole("listitem")).toHaveCount(4);
   await expect(main.getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
   await expect(main.getByRole("link", { name: "See a paid receipt" })).toHaveAttribute("href", "https://z402.anxchywl.dev/calls/fznxrgnvs5dh");
-  await expect(main.getByRole("table", { name: "How it compares" }).getByRole("row")).toHaveCount(6);
+  await expect(main.getByRole("table", { name: "Who learns what when an agent pays" }).getByRole("row")).toHaveCount(6);
   for (const name of ["CipherPay x402", "Kage", "oynozan/z402"]) await expect(main.getByRole("link", { name })).toBeVisible();
 });
 
@@ -160,7 +160,7 @@ test("a click on the robot shows 402, and the keeper guards the bar at most once
 test("long code scrolls inside its panel on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  const code = page.getByRole("group", { name: "Code" });
+  const code = page.getByRole("region", { name: "The real 402 from the live site" }).getByRole("group", { name: "Code" });
   expect(await code.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
@@ -216,8 +216,11 @@ for (const width of [375, 768, 1280, 1600]) {
 
 test("landing shows the 402 and the retry with the same call id", async ({ page }) => {
   await page.goto("/");
-  const code = page.getByRole("region", { name: "What the agent sees" }).getByRole("group", { name: "Code" });
+  const section = page.getByRole("region", { name: "The real 402 from the live site" });
+  const code = section.getByRole("group", { name: "Code" });
   await expect(code).toContainText("HTTP/2 402");
+  await expect(code).not.toContainText("X-PAYMENT");
+  await section.getByRole("button", { name: "Show the full exchange" }).click();
   await expect(code).toContainText('"payload":{"callId":"s8ef25oepg2v"}');
 });
 

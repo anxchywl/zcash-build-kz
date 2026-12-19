@@ -93,6 +93,7 @@ test("a served call whose payment left the chain says so", async ({ page }) => {
   await mockCall(page, { payment: { status: "requested", paidZat: 0, seenAt: null, confirmedAt: null } });
   await page.goto("/calls/fx0000000001");
   await expect(page.getByText("Served, payment no longer on chain")).toBeVisible();
+  await expect(page.getByText(/payer has the transaction id/)).toHaveCount(0);
 });
 
 test("unknown and malformed ids link to a paid call", async ({ page }) => {

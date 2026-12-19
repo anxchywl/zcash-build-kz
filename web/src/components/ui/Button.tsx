@@ -4,7 +4,8 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
 import styles from "./Button.module.css";
 
-type Variant = "primary" | "secondary" | "text";
+/** primary is navy; pay is the gold fill, kept for the pay action */
+type Variant = "primary" | "pay" | "secondary" | "text";
 type Common = { variant?: Variant; children: ReactNode };
 type LinkProps = Common & { href: string };
 type ActionProps = Common &

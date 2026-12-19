@@ -37,3 +37,5 @@ export const CAPS = [
   { flag: "--max-zat", text: "The most one call may cost, network fee included; the model can lower it but never raise it." },
   { flag: "--session-zat", text: "The most all calls of one server process may spend until it stops, counting a payment with an unknown outcome as spent." },
 ];
+
+export const TESTNET_SETUP_URL = "https://github.com/anxchywl/zcash-build-kz#testnet-setup";

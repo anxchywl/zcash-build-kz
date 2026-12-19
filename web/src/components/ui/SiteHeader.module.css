@@ -20,7 +20,7 @@
 .name {
   color: var(--color-text);
   font-family: var(--font-mono);
-  font-size: var(--text-17);
+  font-size: var(--text-lead);
   font-weight: 600;
 }
 
@@ -40,14 +40,20 @@
 .link[aria-current="page"] {
   color: var(--color-text);
   text-decoration: underline;
-  text-decoration-color: var(--color-accent);
+  text-decoration-color: var(--color-primary);
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
 }
 
+/* room for "Syncing, testnet" before the health check answers, so nothing moves when it does */
 .source {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 17ch;
+  min-height: var(--target);
   margin-left: auto;
-  font-size: var(--text-13);
+  font-size: var(--text-small);
 }
 
 /* the three links need a phone's whole width, the live label stays next to the name */
