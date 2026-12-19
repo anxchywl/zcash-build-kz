@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Button, Mono } from "@/components/ui";
 import { PRICE_LIST_PATH } from "@/features/paywall";
 import { Comparison } from "./Comparison";
-import { COMPARISON_SOURCE, COST, HERO_CODE, ROUTE_CODE, STEPS } from "./content";
+import { COMPARISON_SOURCE, COST, EXCHANGE_CODE, HERO_CODE, STEPS } from "./content";
 import { Drifters } from "./hero/Drifters";
 import { Keeper } from "./hero/Keeper";
 import { Proof } from "./Proof";
@@ -49,12 +49,12 @@ export function Landing() {
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="route">
-        <h2 id="route">Make your own route paid in 5 lines</h2>
+      <section className={styles.section} aria-labelledby="exchange">
+        <h2 id="exchange">What the agent sees</h2>
         <div className={styles.code}>
-          <Mono value={ROUTE_CODE} block scroll copy copyLabel="Copy code" />
+          <Mono value={EXCHANGE_CODE} block scroll />
           <p className={styles.caption}>
-            The whole file src/app/api/shout/route.ts. This handler only puts the text in capitals, yours does the paid work.
+            A real answer from the live site on December 19, 2026 (UTC), with the long fields left out. Nobody paid this call.
           </p>
         </div>
       </section>
