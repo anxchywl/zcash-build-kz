@@ -16,6 +16,7 @@ An agent can call a z402 route and get the answer with no human: `npm run agent 
 - A wallet with one note can pay only once every few blocks, because change needs 3 or 4 confirmations (spike 1). `npm run agent -- --split 12` sends one `z_sendmany` with 5 outputs to fresh addresses of the same wallet so calls can run back to back.
 - `payingFetch(url, init, { spend, maxZat, pollMs?, timeoutMs? })`: send the request; on 402 parse `PaymentChallengeSchema`, refuse if `maxAmountRequired + feeHintZat > maxZat` or the network does not match, pay once, then retry with header `x-payment` (base64url `PaymentPayload` with the callId) every `pollMs` (default 2000) until 200, 409 or 410, or `timeoutMs` (default 120000). Never pays twice for one callId.
 - The CLI runs with `tsx` (already installed; `npm run agent` is in `package.json`), so `@/` imports work. Do not edit `package.json`.
+- Fixture mode: with `CHAIN_SOURCE=fixture`, `npm run agent` runs the whole loop against the stub routes (402, a simulated pay with no zecd call, 200) so a judge sees the protocol in a minute. Every line it prints in this mode starts with `simulated, no payment was made:` and the summary line repeats it. It never prints a txid in this mode.
 - The CLI prints each step on one line: spendable notes, challenge, paid txid, seen after N s (or confirmed at block N), the output, the receipt URL.
 
 ## Files you own
@@ -36,7 +37,8 @@ HTTP shapes in `src/features/paywall/schema.ts` (frozen) and `fixtures/api/*.jso
 2. Write `paying-fetch.ts` with the rules above and an injectable `fetch` for tests.
 3. Write `scripts/agent.ts`: args `--url` (default `http://localhost:3000/api/summarize`), `--text`, `--max-zat` (default 200000), `--split <n>`, `--dry-run`.
 4. Tests with a fake fetch and fake SpendClient: pays once, refuses over `maxZat`, refuses network mismatch, stops on 410, times out cleanly.
-5. Run it against the stub route on main (fixtures) and, once api-3 lands, against testnet.
+5. Fixture loop with a test that asserts every output line carries the simulated label.
+6. Run it against the stub route on main (fixtures) and, once api-3 lands, against testnet.
 
 Every step must be verifiable. Never "improve", "clean up" or "make it nice".
 

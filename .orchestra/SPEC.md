@@ -54,7 +54,8 @@ Category: VI Developer Tools and Infrastructure. Challenge: Overpay "Open for Bu
 | Price | anyone who calls the API | nothing, by design | the 402 body states the price, so the amount of a payment to this API is guessable even though it is encrypted on chain |
 | The agent's spending key | the agent's own zecd | key never in our app or repo, only in the agent's zecd datadir | an agent with a key can be drained up to its balance; the SDK enforces `maxZat` per call |
 | Overpay API key | the server | `.env` only, spend limit set on the key | a stolen key spends credits up to that limit |
-| Prompt text | API server, Overpay, model provider | not logged, stored only with the call result | it is not end-to-end private; the README says so |
+| Prompt text and output | API server, Overpay, model provider | the prompt is never stored (only its sha256); the output is purged 24 hours after serving (`PURGE_AFTER_HOURS`) | it is not end-to-end private: Overpay and the model provider see it; the README says so |
+| Receipt link | anyone it is shared with | the link carries the callId, a bearer reference; the public view shows only status, amounts, height and timing; a retry with the callId still needs the exact original text (request-hash check, 409 otherwise) | whoever holds the link and the text could fetch the result until it is purged |
 | Call list and stats | the operator | `OPERATOR_TOKEN` (Bearer or httpOnly cookie) on `/dashboard`, `/api/calls`, `/api/stats`; required when the chain is live | anyone with a call id sees its status and timing, not who paid |
 | Light server (`testnet.zec.rocks`) | the server operator of lightwalletd | it never gets keys; trial decryption is local | it sees our daemon's IP and query timing, and could withhold or delay mempool data (a late seen, never a fake paid: the payment must still decrypt with our key) |
 
@@ -100,7 +101,7 @@ web/fixtures/chain/         chain fixtures (core); web/fixtures/api/ API fixture
 - `@/features/payments` (core):
   `createCall({ route, amountZat, requestHash, minConfirmations, ttlSeconds }): Promise<Call>`,
   `getCall(id): Promise<Call | null>`, `refreshCall(id): Promise<Call | null>` (reads the chain, updates `payment`),
-  `isPaid(call): boolean`, `markServed(id, result): Promise<Call>`, `listCalls({ limit }): Promise<Call[]>`,
+  `isPaid(call): boolean`, `isPurged(call): boolean`, `markServed(id, result): Promise<Call>`, `listCalls({ limit }): Promise<Call[]>`,
   `recordTopup(t): Promise<void>`, `listTopups(): Promise<Topup[]>`, `toOperator(call): CallOperator`, `toPublic(call): CallPublic`.
   Storage: one JSON file at `web/.data/z402.json` (git-ignored) behind these functions; nobody else touches it.
 - `@/features/paywall` (api): `withPaywall(handler, { route, priceZat, minConfirmations? })` wraps `(req, { call }) => Promise<Response>`.
