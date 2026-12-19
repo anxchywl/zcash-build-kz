@@ -12,7 +12,7 @@ async function stub(page: Page, replies: { stats?: () => Reply; calls?: () => Re
 }
 
 // Seed rows only: other specs add requested calls to the shared store during the run.
-const rows = (page: Page) => page.getByTestId("call-row").filter({ has: page.locator('a[href^="/calls/fx"]') });
+const rows = (page: Page) => page.getByTestId("call-row").filter({ has: page.locator('a[href^="/calls/fx000000000"]') });
 
 test("fixtures show totals and five rows, one per status", async ({ page }) => {
   const errors: string[] = [];
