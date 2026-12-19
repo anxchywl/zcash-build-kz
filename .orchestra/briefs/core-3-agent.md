@@ -57,7 +57,7 @@ Run each one and paste the real output in your report.
 6. `npm test` passes, including the new tests named above.
 
 ## Out of scope
-An MCP server (nice-to-have 2, separate brief later). Holding keys anywhere but zecd.
+An MCP server (nice-to-have 1, separate brief later). Holding keys anywhere but zecd.
 
 ## When you are done
 - Commit on your branch in small conventional commits (`feat:`, `fix:`): lowercase,

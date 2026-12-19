@@ -14,6 +14,7 @@ Do not read the rest of the repository unless a file below points you there.
 ## Context
 - Replace the stub in `src/app/api/summarize/route.ts` with `export const POST = withPaywall(handler, { route: "summarize", priceZat: env().PRICE_ZAT })`.
 - Handler: `getOverpayClient().infer({ model, prompt })` with the system prompt from api-2 and the user text. Empty output is an error (502). Return Overpay's real `costCents` so `markServed` stores it and the dashboard shows the margin per call.
+- The route runs unchanged in the mainnet sale (`ZCASH_NETWORK=main`, `PRICE_ZAT` about 300000); the 402 body then says `zcash-mainnet`.
 - Add `demo/input.txt`: one paragraph we wrote ourselves about z402 (no third-party text) for the video.
 - Add an e2e test that posts without a header and gets 402 with a valid challenge in fixture mode.
 

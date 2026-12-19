@@ -12,10 +12,10 @@ Do not read the rest of the repository unless a file below points you there.
 A judge who cannot run our daemon can still check that every transaction we claim is real: `npm run audit:payments` reads `docs/evidence.json` and re-checks each txid against the chain in about a minute, with no daemon and no key. With `--decrypt` and a viewing key, it also checks amount and memo. Must-have 4 and the judge path.
 
 ## Context
-- `docs/evidence.json` follows `EvidenceSchema` (you write it in `src/features/audit/schema.ts`): `{ generatedAt, entries: [{ kind: "call" | "topup", network: "test" | "main", txid, height, amountZat, memo, callId | null, overpayOrderId | null, seenAfterSeconds | null, at }] }`. Txids, heights and amounts are public facts once we publish them; a memo is published only for our own demo calls (`z402:<callId>`).
+- `docs/evidence.json` follows `EvidenceSchema` (you write it in `src/features/audit/schema.ts`): `{ generatedAt, entries: [{ kind: "call" | "topup", network: "test" | "main", txid, height, amountZat, memo, callId | null, overpayOrderId | null, seenAfterSeconds | null, fundedByCallIds: string[], at }] }`. A top-up lists the mainnet callIds whose earnings it spent; a call has an empty list. Txids, heights and amounts are public facts once we publish them; a memo is published only for our own demo calls (`z402:<callId>`).
 - `npm run evidence` builds it from the call store (`listCalls`, `listTopups` from `@/features/payments`): every served testnet call with a confirmed height, and every top-up. Only calls the team paid itself go in: the export takes the callIds to include from `--calls <id,id>` (or the agent CLI log), never every call in the store. It never writes addresses or keys. Run it on the machine with the real store, then commit the JSON.
 - Level 1, default, no daemon and no key. Timebox 45 minutes to pick the endpoint: a public testnet and mainnet block explorer HTTP API, or lightwalletd `GetTransaction` over plain HTTP if a public server offers gRPC-web. Check that each txid exists and is mined at the stated height. No new library unless the brief's moderator agrees; ask first if gRPC needs one. If neither works in the timebox, stop and tell the moderator. The fallback is Level 2 only, and the README then says a judge needs Docker.
-- Level 2, `--decrypt`. Uses a fresh watch-only zecd wallet named by `ZECD_AUDIT_WALLET` (default `audit`), imported from a viewing key the auditor holds, with the same daemon variables as the server (`zecdAuditConfig()` in `src/lib/env.ts`). Checks `amountZat` and `memo` per txid through `getIncoming`. The viewing key is never in the repo; the README explains how the operator would share one.
+- Level 2, `--decrypt`. Uses a fresh watch-only zecd wallet named by `ZECD_AUDIT_WALLET` (default `audit`), imported from our own viewing key, operator only, with the same daemon variables as the server (`zecdAuditConfig()` in `src/lib/env.ts`). Checks `amountZat` and `memo` per txid through `getIncoming`. No viewing key is published anywhere, in the repo or outside it; judges use Level 1.
 - Output: one line per entry (kind, network, txid short, height, level 1 result, level 2 result if run), then a summary. Exit code 0 only when every entry passes.
 - CLIs run with `tsx`; `npm run evidence` and `npm run audit:payments` are already in `package.json`. Do not edit `package.json`.
 
@@ -59,7 +59,7 @@ Run each one and paste the real output in your report.
 5. `.orchestra/check.sh` exits 0 (secrets, copy rules, typecheck). No viewing key, address or seed in `docs/evidence.json`.
 
 ## Out of scope
-Publishing a viewing key (needs Max's decision). A web page for the audit. Changing the call store.
+Publishing any viewing key (decided: never). A web page for the audit. Changing the call store.
 
 ## When you are done
 - Commit on your branch in small conventional commits (`feat:`, `fix:`): lowercase,

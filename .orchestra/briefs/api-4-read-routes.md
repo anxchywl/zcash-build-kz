@@ -16,6 +16,7 @@ The dashboard, the try page and the receipt read real data: one call, the call l
 - Operator only: `GET /api/calls?limit=50` (`listCalls`, `toOperator` each; limit 1 to 200) and `GET /api/stats`. `lib/operator.ts` exports `isOperator(req)`: true for `Authorization: Bearer <token>` or the httpOnly cookie `z402_operator` equal to `operatorToken()` (constant-time compare). No or wrong token: 401 with one message for both. `operatorToken()` returns null in fixture mode without a token: then the routes are open and the response says fixture. If it throws (live chain, no token): 503 with the reason.
 - `POST /api/operator/session` `{ token }`: on match sets `z402_operator` (httpOnly, `SameSite=Strict`, `Secure` outside localhost, 12 h); wrong token 401 after a fixed 500 ms delay; `DELETE` clears it. Rate limit 5 tries per minute per IP with `lib/rate-limit.ts`.
 - `GET /api/stats`: from calls (served count, earned zatoshi of served calls, AI cost sum) plus `getOverpayClient().balance()`; when Overpay fails, `overpayBalanceCents: null` and the rest still answers 200. `lastTopup` from `listTopups`.
+- Stats count only calls of the current `ZCASH_NETWORK`, so testnet TAZ and the mainnet sale are never added together.
 - `ChainUnavailableError` gives 503. Every response parsed with its schema before sending.
 
 ## Files you own

@@ -12,7 +12,8 @@ Do not read the rest of the repository unless a file below points you there.
 `npm run topup` loads Overpay credits with real mainnet ZEC when the balance is low, so the demo service pays its own AI. Demo step 5.
 
 ## Context
-- Mainnet zecd in light mode with wallet `treasury` (`zecdMainConfig()`). Tiny amounts only; Max funds it with a few cents of ZEC.
+- Mainnet zecd in light mode with the spending wallet `treasury` (`zecdMainConfig()`) and its watch-only twin `treasury_watch` (UFVK import, read by the server in the mainnet run). The treasury starts empty and is funded only by the one real mainnet call, so the top-up spends exactly what that call earned. Set up both wallets on Saturday night; never put either key in the repo.
+- Add `--from-calls <callId,...>`: the plan checks those mainnet calls are served and have 10 confirmations, and the amount to send is their earnings minus the ZIP-317 fee; record the callIds in the top-up so core-6 writes `fundedByCallIds`.
 - Overpay: `getOverpayClient().balance()` and `.allowanceAddress()` (a standing `u1`, credited after 3 confirmations). If `balanceCents >= TOPUP_THRESHOLD_CENTS` do nothing.
 - Amount: `TOPUP_AMOUNT_CENTS` (min 100) converted to zatoshi with a ZEC/USD rate the script fetches once and prints with its time; refuse if the rate is older than 10 minutes. Send with the SpendClient from core-3 pointed at the mainnet config. Record the result with `recordTopup`.
 - Spend only notes with 10 or more confirmations (CLAUDE.md rule); if zecd refuses for that reason, print "waiting for confirmations" and exit 0.
@@ -34,7 +35,7 @@ If you need to change a file not on this list, stop and ask the moderator.
 1. Write `plan.ts`: pure `planTopup({ balanceCents, thresholdCents, amountCents, usdPerZec, rateAt, now })` returning skip or `{ amountZat }`.
 2. Write `scripts/topup.ts`: read balance, plan, fetch allowance address, check it is a mainnet unified address, send, record, print txid and the explorer link.
 3. Tests for `planTopup`: over threshold, stale rate, minimum 100 cents, integer zatoshi.
-4. One real mainnet run by Sunday 15:00 (Max funds the treasury on Saturday night); put the txid in the report and record the run as a short clip with the time on screen for ui-5.
+4. The real sale by Sunday 15:00: run the gateway with `ZCASH_NETWORK=main`, Max pays one call from `/try`, wait for 10 confirmations, run `npm run topup -- --from-calls <id>`. Put both txids in the report and record the run as a short clip with the time on screen for ui-5.
 
 Every step must be verifiable. Never "improve", "clean up" or "make it nice".
 

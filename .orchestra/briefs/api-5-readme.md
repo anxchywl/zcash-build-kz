@@ -14,6 +14,8 @@ A judge who only reads the README understands what z402 does, runs it in fixture
 ## Context
 - Follow `.orchestra/local/sources/PROJECT-README-TEMPLATE.md` sections and the README checklist (guide section 15). Never copy names or chat text from `.orchestra/local`.
 - Sections: what and why, 60-second quick start (fixture), testnet setup (zecd from `infra/zecd/`, faucet), how Zcash is used (the table from SPEC.md), threat model and 0-conf trust, the two wallets (testnet for payments, mainnet for the Overpay top-up), Overpay usage, limitations, AI and existing work disclosure, submitted commit and video link, real txids.
+- No viewing key is published, in the repo or outside it; the judge path is fixture mode plus `npm run audit:payments` Level 1. Say so plainly.
+- A section "The real sale": the one mainnet call, its txid, the top-up txid that spent it, the Overpay order, all from `docs/evidence.json`; testnet earnings have no value and the README says so.
 - `docs/threat-model.md` holds the long version; README links it. It includes the UFVK row (what a stolen key reveals), the timing correlation and the public price.
 - README first screen: fixture mode is the supported install for a judge; the live path is documented with `infra/zecd/setup.sh` but needs Docker, faucet funds and an Overpay key.
 - A short section "How z402 differs from x402", copied in substance from SPEC.md: x402 layout, no facilitator, `X-PAYMENT` carries only the callId, verification by our own viewing key. Never call it x402-compatible.

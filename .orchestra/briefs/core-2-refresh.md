@@ -17,6 +17,7 @@ A call moves from requested to seen within seconds of the payment entering the m
 - Status rules: no tx and now > `expiresAt` gives `expired`; sum of `amountZat` of the call's txids under `amountZat` gives `underpaid`; enough and every counted tx has `height` null gives `seen`; enough and `confirmations >= max(1, minConfirmations)` gives `confirmed`. First tx after `expiresAt` sets `late: true`. A tx that disappears (reorg or expiry) is dropped from `txids`; a served call stays served.
 - zecd errors raise `ChainUnavailableError`; let them through so routes answer 503.
 - Viewing key: run `zecd init --help` (and the RPC help for key import) and report whether zecd 0.11.0-rc1 accepts an incoming-only viewing key (UIVK). If it does, note the exact command for the README; the server then needs only the UIVK. If not, we keep the UFVK and the threat model says so.
+- The same code serves the mainnet run: with `ZCASH_NETWORK=main`, `zecdConfig()` already points at the mainnet daemon and `treasury_watch`. Test once on mainnet that `newAddress()` returns a `u1` Orchard-only address and that the payment is seen.
 - `newAddress()` must return an Orchard-only unified address: zecd `z_getaddressforaccount` with receiver types `["orchard"]`. Check the decoded address has no transparent or Sapling receiver and throw if it does. If `listIncoming` reports a pool, ignore any transparent entry and log nothing about it beyond a counter.
 
 ## Files you own

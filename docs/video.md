@@ -161,7 +161,7 @@ A person can pay the same way. This is the try page on a phone. Paste the same t
 Here is that payment as everyone else sees it. On a testnet explorer the transaction is there, with its fee and the time it was mined. The sender, the receiver and the amount are encrypted. On a public chain the same call would show which wallet paid which service, and how much. For an agent that buys data all day, that list is its plan of work.
 
 **2:15 to 2:45, self-funding.**
-Each call also costs money, because the summary comes from a model bought through Overpay. The dashboard shows what each call earned, what the model cost and the margin. Overpay is paid in ZEC, so when its balance runs low, topup sends a small amount on mainnet. This is that transaction, and the credited balance, recorded at the time in the corner. TAZ earned on testnet has no value, so for now the top-up is the part with real money.
+Each call also costs money, because the summary comes from a model bought through Overpay. Everything so far ran on testnet, where TAZ has no value. So we made one real sale on mainnet: the same page, a real wallet, about three thousandths of a ZEC. After ten confirmations, topup sends exactly what that call earned to Overpay, and the credits arrive. Recorded at the time in the corner. The service paid for its own model with money a customer paid it.
 
 **2:45 to 3:00, one line.**
 To charge for a route, wrap its handler in one line. A request without payment gets the 402 and its price. A paid one gets the answer. Which of your routes would you charge for?
