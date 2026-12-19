@@ -84,3 +84,15 @@
 .block .copyGroup {
   flex-direction: row-reverse;
 }
+
+/* on phones the copy button gets its own row, so code keeps the full width */
+@media (max-width: 767px) {
+  .block {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .block .copyGroup {
+    align-self: flex-end;
+  }
+}

@@ -1,0 +1,54 @@
+import { Button, Mono } from "@/components/ui";
+import { Comparison } from "./Comparison";
+import { COST, HERO_CODE, ROUTE_CODE, STEPS } from "./content";
+import styles from "./Landing.module.css";
+
+export function Landing() {
+  return (
+    <main className={styles.main}>
+      <div className={styles.hero}>
+        <div className={styles.intro}>
+          <h1>Let AI agents pay for your API, one call at a time</h1>
+          <p className={styles.lead}>
+            z402 is an HTTP 402 paywall. An agent calls your route, gets a price and pays in shielded ZEC. It needs no
+            account, API key or card, and nobody watching the chain learns who paid, whom or how much.
+          </p>
+          <div className={styles.actions}>
+            <Button href="/try">Try a paid call</Button>
+            <Button href="/dashboard" variant="text">Open the dashboard</Button>
+          </div>
+        </div>
+        <figure className={styles.code}>
+          <Mono value={HERO_CODE} block />
+          <figcaption>This makes a Next.js route paid. 100000 zat is 0.001 ZEC.</figcaption>
+        </figure>
+      </div>
+
+      <section className={styles.section} aria-labelledby="how">
+        <h2 id="how">How it works</h2>
+        <ol className={styles.steps}>
+          {STEPS.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </section>
+
+      <section className={styles.section} aria-labelledby="route">
+        <h2 id="route">Make your own route paid in 5 lines</h2>
+        <div className={styles.code}>
+          <Mono value={ROUTE_CODE} block copy copyLabel="Copy code" />
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby="compare">
+        <h2 id="compare">How it compares</h2>
+        <Comparison />
+      </section>
+
+      <section className={styles.section} aria-labelledby="cost">
+        <h2 id="cost">What a call costs</h2>
+        <p>{COST}</p>
+      </section>
+    </main>
+  );
+}

@@ -4,6 +4,7 @@ export { ErrorNote, type ErrorNoteProps } from "./ErrorNote";
 export { Field, type FieldProps } from "./Field";
 export { FixtureBanner } from "./FixtureBanner";
 export { Mono, type MonoProps } from "./Mono";
+export { SiteHeader } from "./SiteHeader";
 export { Skeleton } from "./Skeleton";
 export { SourceLabel } from "./SourceLabel";
 export { Status, type CallState } from "./Status";

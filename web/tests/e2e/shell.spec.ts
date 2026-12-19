@@ -1,12 +1,55 @@
 import { expect, test } from "@playwright/test";
 
 // Fixture mode only: CI has no wallet, no keys and no network access to the chain.
-test("shell shows the chain interface answering from fixtures", async ({ page }) => {
+test("landing explains z402 and links to the try page and the dashboard", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const status = page.getByTestId("chain-status");
-  await expect(status).toContainText("Fixture data, not a live chain");
-  await expect(status).toContainText("Testnet");
+  await expect(page).toHaveTitle(/z402/);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(main).toContainText("HTTP 402 paywall");
+  await expect(main.getByText("export const POST = withPaywall(handler, {").first()).toBeVisible();
+  await expect(main.getByRole("listitem")).toHaveCount(4);
+  await expect(main.getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
+  await expect(main.getByRole("link", { name: "Open the dashboard" })).toHaveAttribute("href", "/dashboard");
+  await expect(main.getByRole("table", { name: "How it compares" }).getByRole("row")).toHaveCount(5);
+});
+
+test("header never claims live data in fixture mode", async ({ page }) => {
+  const health = page.waitForResponse("**/api/health");
+  await page.goto("/");
+  await (await health).finished();
+  await expect(page.getByRole("banner")).toContainText("z402");
+  await expect(page.getByRole("banner")).not.toContainText("Live");
+});
+
+test("header names the network when zecd answers", async ({ page }) => {
+  await page.route("**/api/health", (route) =>
+    route.fulfill({ json: { ok: true, chain: { source: "zecd", network: "test" } } }),
+  );
+  await page.goto("/");
+  await expect(page.getByRole("banner")).toContainText("Live, testnet");
+});
+
+for (const width of [375, 768, 1280, 1600]) {
+  test(`landing has no sideways scroll and 44 px targets at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    for (const target of await page.locator("a, button").all()) {
+      const box = await target.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+    }
+  });
+}
+
+test("copy button copies the whole route example", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Copy code" }).click();
+  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied.split("\n")).toHaveLength(5);
 });
 
 test("health route reports fixture source", async ({ request }) => {
