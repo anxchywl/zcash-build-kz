@@ -2,7 +2,7 @@
 
 **Lane:** ui
 **Executor:** Nurs
-**Branch:** `pkg/ui-5-video`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/ui-5-video`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** all demo-path packages merged; write the script now
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
@@ -13,6 +13,7 @@ A video of at most 3 minutes that shows the real flow on testnet and the real ma
 
 ## Context
 - The demo script and exact inputs are in SPEC.md. Every transaction on screen is real; fixture data never appears in the video. A recorded part (the credited balance after 3 confirmations) shows its recording time on screen. The voice says that testnet earnings have no value and the mainnet top-up is the real money part; it never calls the loop closed unless nice-to-have 1 landed.
+- Record only with `CHAIN_SOURCE=zecd` and `OVERPAY_SOURCE=live`, live badge in frame. Ask Askar to refill and split the agent wallet into 12 notes 30 minutes before. The voice says "seen after" with the real number, never a promised one; if the team chose the 1-confirmation fallback at Sunday 12:00, it says "confirmed at block N". The top-up is the clip core-4 recorded, shown with its time.
 - No keys, seeds, `.env`, emails or phone numbers on screen. Hide the terminal history.
 - Voice in English, plain and specific; subtitles optional.
 
@@ -26,7 +27,7 @@ If you need to change a file not on this list, stop and ask the moderator.
 none
 
 ## Steps
-1. Write `docs/video.md`: shot list with timings, what is on screen, the voice line for each shot.
+1. Write `docs/video.md`: shot list with timings, what is on screen, the voice line for each shot, and a pre-recording checklist (wallet split, live badge, top-up clip ready).
 2. Dry run on fixtures to time it.
 3. Record on testnet after the freeze (Sunday 18:00), cut to 3:00 or less.
 4. Post on t.me/zcashkz/595 and paste the link in `docs/video.md`.

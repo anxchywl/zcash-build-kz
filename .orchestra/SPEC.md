@@ -10,19 +10,20 @@ Category: VI Developer Tools and Infrastructure. Challenge: Overpay "Open for Bu
 
 ## Core flow
 1. The agent calls `POST /api/summarize` with no payment. The paywall creates a call with a fresh Orchard-only unified address and answers `402` with an x402 body: `accepts[0]` has scheme `zcash-shielded`, network `zcash-testnet`, `maxAmountRequired` in zatoshi, `payTo`, and in `extra` the ZIP-321 URI, memo `z402:<callId>`, the ZIP-317 fee hint and the expiry.
-2. The agent pays the URI from shielded funds in its own wallet (our agent SDK does it with a testnet zecd wallet pre-split into notes, so calls can run back to back; a human can scan the QR on `/try` with Zingo). Price 100000 zat plus the 10000 zat ZIP-317 fee.
+2. The agent pays the URI from shielded funds in its own wallet (our agent SDK does it with a testnet zecd wallet pre-split into 12 notes, so calls and video retakes can run back to back; a human can scan the QR on `/try` with Zingo). Price 100000 zat plus the 10000 zat ZIP-317 fee.
 3. The paywall reads the watch-only wallet through `ChainClient`. The payment is matched by address. At 0 confirmations (mempool, about 3 s in spike 1) the call is `seen`, which is enough for calls up to 0.01 ZEC.
 4. The agent retries with header `X-PAYMENT` (base64url JSON `{ x402Version: 1, scheme: "zcash-shielded", network, payload: { callId } }`). The paywall checks the call is paid, runs the handler once, stores the result and returns `200` with the summary and a receipt. A second retry returns the stored result; it never runs the model twice.
 5. The handler asks a model through Overpay (`POST /orders`, poll until `delivered`) and records the real cost, so the dashboard shows the margin per call. Overpay credits are paid in ZEC: when the balance falls under a threshold, the operator top-up script sends ZEC on mainnet to the Overpay allowance address. On testnet the earned TAZ has no value, so the loop is only closed with real money in nice-to-have 1; the README and the video say so.
 
-## Must-haves (3)
+## Must-haves (4)
 1. **The paywall.** `withPaywall(handler, { route, priceZat })` for Next.js route handlers: x402 body with a fresh Orchard-only address per call, detection through the viewing key at 0-conf, transparent payments refused, one paid call serves one result, idempotent retry. Live on testnet.
 2. **The paying agent.** `payingFetch()` SDK and `npm run agent`: it gets the 402, pays with a real testnet transaction, retries and prints the answer from a real Overpay order. End to end, no mocks in the demo path.
 3. **The operator view and the self-funding loop.** `/try` (pay by QR as a human), `/dashboard` behind the operator token (calls, earned ZEC, AI cost, margin labelled "testnet, nominal", Overpay balance), `/calls/[id]` public receipt with no address, memo or txid, and `npm run topup` that loads Overpay credits from a mainnet wallet with a tiny real amount.
+4. **The payment audit.** `docs/evidence.json` lists every real txid from our runs (testnet calls, the mainnet top-up) with height, amount, callId and Overpay order id. `npm run audit:payments` re-checks every entry: by default with no daemon and no key, through a public endpoint (each txid exists, is mined at the stated height); with `--decrypt` through a fresh watch-only zecd wallet `audit` imported from a viewing key the auditor holds (amount and memo match). A judge runs the first level in a minute.
 
 ## Nice-to-haves, in order
 1. Mainnet mode: one real paid call on mainnet, then the top-up spends what that call earned (after 10 confirmations), so the loop is closed with real money.
-2. Public revenue audit: the operator may publish an incoming viewing key, and `npm run audit` lists every payment it received with heights, while payers stay hidden.
+2. Published testnet viewing key, so anyone can run `--decrypt` (needs Max's decision: CLAUDE.md and the gitleaks rules forbid keys in the repo, so the key would live outside it).
 3. MCP server exposing `pay_and_call` so Claude or another agent can use any z402 API as a tool.
 4. Price-based confirmations: calls over 0.01 ZEC wait for 1 confirmation.
 5. Russian and Kazakh copy for `/try`.
@@ -40,7 +41,7 @@ Category: VI Developer Tools and Infrastructure. Challenge: Overpay "Open for Bu
 | Address per call | `ChainClient.newAddress()`, a diversified unified address of one account with an Orchard receiver only | testnet | shielded addresses never appear on chain; payers who compare their addresses cannot link calls; matching by address survives an edited memo; no transparent receiver, so no public payment | zecd |
 | Detection | watch-only wallet from a UFVK, `listIncoming({ address })`, 0-conf | testnet | the server sees amount and memo, cannot spend | zecd, `testnet.zec.rocks` |
 | Memo | `z402:<callId>`, at most 512 bytes | testnet | encrypted to the receiver | us |
-| Agent payment | zecd spending wallet `agent`, shielded notes only (strictest privacy policy zecd accepts), `z_sendmany`, then `z_getoperationstatus`; wallet pre-split into 5 notes | testnet | shielded sender and amount; ZIP-317 fee visible | zecd |
+| Agent payment | zecd spending wallet `agent`, shielded notes only (strictest privacy policy zecd accepts), `z_sendmany`, then `z_getoperationstatus`; wallet pre-split into 12 notes | testnet | shielded sender and amount; ZIP-317 fee visible | zecd |
 | Self-funding | top-up script sends ZEC to Overpay's allowance `u1` address, 3 confirmations | mainnet, tiny amounts | shielded transfer | Overpay, zecd |
 
 ## Threat model
@@ -71,15 +72,18 @@ web/src/
   features/
     payments/               calls: create, refresh from chain, mark served, store (core)
     paywall/                402 challenge, withPaywall, receipts (api)
+    stats/                  computeStats for the dashboard (api)
     overpay/                Overpay client, live and fixture (api)
     agent/                  payingFetch SDK and SpendClient over zecd (core)
     topup/                  Overpay top-up logic for the CLI (core)
+    audit/                  evidence schema, export and payment audit (core)
     landing/, try/, dashboard/, receipt/      screens (ui)
   lib/zcash/                ChainClient and helpers (core)
   lib/env.ts                env, extended once by the moderator (shared, moderator)
   lib/rate-limit.ts         per-IP limit for challenge creation (api)
   components/ui/            shared UI parts (ui)
-web/scripts/agent.ts, web/scripts/topup.ts    CLIs, run with tsx (core)
+web/scripts/agent.ts, topup.ts, evidence.ts, audit.ts    CLIs, run with tsx (core)
+docs/evidence.json          real txids from our runs (core-6 writes it); docs/evidence.md the human view (api-5)
 web/fixtures/chain/         chain fixtures (core); web/fixtures/api/ API fixtures (moderator, frozen)
 ```
 
@@ -90,6 +94,7 @@ web/fixtures/chain/         chain fixtures (core); web/fixtures/api/ API fixture
 - `PaymentChallenge` (x402 body), `PaymentPayload` (the decoded `X-PAYMENT` header) and `PaidResponse` in `features/paywall/schema.ts` (api).
 - `Stats` in `features/paywall/schema.ts` (api).
 - `Topup` in `features/payments/schema.ts` (core): `txid`, `network`, `amountZat`, `amountCents`, `at`.
+- `Evidence` in `features/audit/schema.ts` (core-6): `{ generatedAt, entries: [{ kind: "call" | "topup", network, txid, height, amountZat, memo, callId | null, overpayOrderId | null, seenAfterSeconds | null, at }] }`.
 
 **Interfaces between packages.** Frozen once briefs go out.
 - `@/features/payments` (core):
@@ -108,15 +113,27 @@ web/fixtures/chain/         chain fixtures (core); web/fixtures/api/ API fixture
 - Until a package merges, the route stubs on `main` serve `web/fixtures/api/*.json`, so screens build against the real shapes.
 
 ## Stack
-Primary path from spike 1: Next.js 15 in `web/`, zecd 0.11.0-rc1 in Docker, light mode against `testnet.zec.rocks`, one daemon with a watch-only wallet `watch` (the server) and a spending wallet `agent` (the demo agent CLI). Mainnet top-up: a second zecd in light mode against a mainnet zec.rocks server with wallet `treasury`, used only by `npm run topup`. Overpay through plain `fetch` (no SDK, so no new library). Judge path: `npm run dev` in fixture mode runs every screen in a minute with no daemon or key; `docs/evidence.md` lists every real testnet and mainnet txid, Overpay order id and timing from our runs with explorer links; fixtures are recorded from those runs. Fallback if mempool detection fails: detect at 1 confirmation (about 50 s); the flow stays the same.
+Primary path from spike 1: Next.js 15 in `web/`, zecd 0.11.0-rc1 in Docker, light mode against `testnet.zec.rocks`, one daemon with a watch-only wallet `watch` (the server) and a spending wallet `agent` (the demo agent CLI). Mainnet top-up: a second zecd in light mode against a mainnet zec.rocks server with wallet `treasury`, used only by `npm run topup`. Overpay through plain `fetch` (no SDK, so no new library). Judge path: (1) `npm run dev` in fixture mode runs every screen in a minute with no daemon or key; (2) `npm run audit:payments` re-checks every txid in `docs/evidence.json` against the chain with no daemon or key; (3) `docs/evidence.md` shows the same entries with explorer links, Overpay order ids and timings; fixtures are recorded from those runs. Fallback if mempool detection fails: detect at 1 confirmation (about 50 s); the flow stays the same.
+
+## Schedule
+| When | Core (Askar) | Api (Max) | Ui (Nurs) |
+|---|---|---|---|
+| Sat 20:00 to 24:00 | core-1, core-3 | api-1, api-2, api-5 skeleton | ui-1, ui-2 on stubs |
+| Sat night | core-2 starts once core-1 is merged; agent wallet funded and split | Max funds the mainnet `treasury` wallet | ui-3, ui-4 on stubs |
+| Sun 12:00 | **First paid testnet call end to end.** Decide here: 0-conf demo or the 1-confirmation fallback | api-3, api-4 merged | screens swap to ui-1 components |
+| Sun 15:00 | core-4 top-up run on mainnet; core-6 evidence and audit; core-5 fixtures (Codex) | README filled from `docs/evidence.json` | ui-5 script timed on fixtures |
+| Sun 18:00 | **Code freeze.** Judge and QA on main | | recording on testnet |
+| Sun 22:00 | | form sent twice (VI and Overpay) | video posted |
 
 ## Demo script (video, 3 minutes)
 1. 0:00 to 0:20. The problem in one sentence over the landing page: agents cannot sign up for APIs, and public-chain 402 payments expose every purchase.
-2. 0:20 to 1:10. Terminal and `/dashboard` side by side. `npm run agent -- --text "$(cat demo/input.txt)"` prints the 402 challenge, pays 0.001 TAZ, "seen after 4 s", prints the summary. The dashboard row goes requested, seen, served.
+2. 0:20 to 1:10. Terminal and `/dashboard` side by side. `npm run agent -- --text "$(cat demo/input.txt)"` prints the 402 challenge, pays 0.001 TAZ, prints "seen after N s" with the real number (or "confirmed at block N" if we fall back to 1 confirmation), prints the summary. The voice never promises a fixed number of seconds. The dashboard row goes requested, seen, served.
 3. 1:10 to 1:45. Phone at 375 px on `/try`: paste the same text, scan the QR with Zingo testnet, status seen, summary appears; open the receipt.
 4. 1:45 to 2:15. Testnet explorer for the txid: shielded, no sender, no amount, only the fee and time. The receipt's table: what Zcash hides, what still leaks.
-5. 2:15 to 2:45. Self-funding: dashboard shows earned ZEC, AI cost per call and the Overpay balance. `npm run topup` on mainnet, the real txid; the credited balance after 3 confirmations is a clip labelled with its recording time. The voice says that testnet earnings have no value and the mainnet loop is the real money part.
+5. 2:15 to 2:45. Self-funding: dashboard shows earned ZEC, AI cost per call and the Overpay balance. The mainnet top-up is evidence recorded by Sunday 15:00, not a live wait: a labelled clip of `npm run topup` with its real txid and the credited balance, the recording time on screen, the same txid in `docs/evidence.json`. The voice says that testnet earnings have no value and the mainnet loop is the real money part.
 6. 2:45 to 3:00. The line that makes a route paid: `export const POST = withPaywall(handler, { route: "summarize", priceZat: 100_000 })`, and the x402 body it returns.
+
+Recording rules: only with `CHAIN_SOURCE=zecd` and `OVERPAY_SOURCE=live`, with the live badge in frame; the agent wallet refilled and split into 12 notes 30 minutes before; fixture data never appears in the video.
 
 Exact inputs: price 100000 zat (0.001 TAZ); demo text in `web/demo/input.txt`, our own paragraph; model `openai/gpt-5-mini`; top-up 100 cents.
 
@@ -124,26 +141,27 @@ Exact inputs: price 100000 zat (0.001 TAZ); demo text in `web/demo/input.txt`, o
 - **`POST /api/summarize`:** empty or whitespace text (400), over 8000 chars (413), non-JSON body (400); retry without paying (402, status requested); paid at 0-conf (200); underpaid (402, `underpaid`, shows the missing zatoshi); overpaid (200, the receipt shows the extra); paid twice (served once, both txids on the receipt); paid after expiry (served, receipt says `late`); expired with nothing seen (410); body changed after paying (409); unknown callId (404); double retry at the same time (one model call, both get the same result); Overpay 402 or timeout (502 with retry advice; the call stays paid and can be retried, never charged twice); model returns empty output (502, retry allowed); prompt injection in the text (it only goes to the model as content, the system prompt says summarise only); more than 10 challenges per minute from one IP (429).
 - **Transparent payment** to a call address is impossible (Orchard-only receiver); a payment from a transparent source still arrives shielded and counts.
 - **Operator routes:** no token (401), wrong token (401, same message), token missing while the chain is live (the server refuses to start the operator routes, 503 with the reason).
-- **Chain access:** zecd down (503 and "chain unavailable", never a fake paid); wallet still syncing (`/readyz` false, 503); a reorg drops a seen tx (status goes back to requested; already served stays served and the receipt says so); fixture mode always labelled "fixture data" in the UI.
+- **Chain access:** zecd down (503 and "chain unavailable", never a fake paid); wallet still syncing (`/readyz` false, 503); a reorg drops a seen tx (status goes back to requested; already served stays served and the receipt says so); fixture mode always shows the banner "Fixture data, no payment was made" on `/try`, the dashboard and the receipt, and the README first screen says fixture mode is the supported install.
 - **Amounts and memo:** all money is integer zatoshi; ZEC shown with up to 8 decimals; memo always ASCII under 512 bytes; a payment with the wrong memo to the right address still counts (we match by address), the receipt shows the memo it got.
 - **`/try`:** empty text, very long Cyrillic and Kazakh text, refresh mid-flow (callId in the URL, text in sessionStorage), back button, two tabs, slow network, QR at 375 px fills the width, copy URI button, "open in wallet" link.
 - **`/dashboard`:** no calls yet (empty state with a link to `/try`), 100+ calls, Overpay unreachable (balance shows "unavailable", the rest still works), relative times, numbers right-aligned.
 - **`/calls/[id]`:** unknown id, expired, underpaid, served; print layout.
-- **Agent CLI:** agent wallet empty (clear error with the faucet link), no spendable note yet because change is unconfirmed (says how long to wait, about 2 minutes, and how to pre-split with `npm run agent -- --split 5`), transparent-only funds (refuses), price over `maxZat` (refuses to pay), opid failure from `z_getoperationstatus` (error, no retry loop), network mismatch (mainnet address on testnet).
+- **Agent CLI:** agent wallet empty (clear error with the faucet link), no spendable note yet because change is unconfirmed (says how long to wait, about 2 minutes, and how to pre-split with `npm run agent -- --split 12`); before paying, the CLI prints the spendable note count and waits for one instead of failing, transparent-only funds (refuses), price over `maxZat` (refuses to pay), opid failure from `z_getoperationstatus` (error, no retry loop), network mismatch (mainnet address on testnet).
 - **Top-up CLI:** balance over threshold (does nothing), wallet has only notes under 10 confirmations (waits, says so), Overpay returns no allowance address (stops).
 
 ## Packages
 | # | Package | Executor | Files owned | Depends on (interface only) |
 |---|---|---|---|---|
-| core-1 | Calls store and lifecycle | Askar | `features/payments/` except `schema.ts`, `match.ts`, `refresh.ts` | `ChainClient` |
+| core-1 | Calls store and lifecycle | Askar | `features/payments/` except `schema.ts` and `match.ts`; `refresh.ts` as a stub that core-2 takes over | `ChainClient` |
 | core-2 | Chain refresh and matching | Askar | `features/payments/match.ts`, `features/payments/refresh.ts`, `lib/zcash/` | core-1 store |
 | core-3 | SpendClient and payingFetch | Askar | `features/agent/`, `scripts/agent.ts` | 402 shapes |
 | core-4 | Overpay top-up CLI | Askar | `features/topup/`, `scripts/topup.ts` | `OverpayClient`, `SpendClient` |
-| core-5 | Real testnet fixtures | Askar | `fixtures/chain/`, `infra/` | none |
+| core-5 | Real testnet fixtures and daemon setup script | Codex, run by Askar's lead | `fixtures/chain/`, `infra/` | core-2 (a real run to record) |
+| core-6 | Evidence export and payment audit | Askar | `features/audit/`, `scripts/evidence.ts`, `scripts/audit.ts`, `docs/evidence.json` | core-2, core-4 (real txids) |
 | api-1 | withPaywall middleware | Max | `features/paywall/` except `schema.ts`, `lib/rate-limit.ts` | `@/features/payments` |
 | api-2 | Overpay client | Max | `features/overpay/` | none |
 | api-3 | Summarize route | Max | `app/api/summarize/`, `demo/` | api-1, api-2 |
-| api-4 | Read routes and operator access | Max | `app/api/calls/`, `app/api/stats/`, `app/api/operator/`, `lib/operator.ts` | `@/features/payments`, `OverpayClient` |
+| api-4 | Read routes and operator access | Max | `app/api/calls/`, `app/api/stats/`, `app/api/operator/`, `features/stats/`, `lib/operator.ts` | `@/features/payments`, `OverpayClient` |
 | api-5 | README, threat model and evidence | Max | `README.md` (repo root), `docs/threat-model.md`, `docs/evidence.md` | all |
 | ui-1 | Design system and landing | Nurs | `components/ui/`, `features/landing/`, `app/page.tsx`, `app/layout.tsx`, `app/globals.css` | none |
 | ui-2 | Try page | Nurs | `features/try/`, `app/try/` | HTTP shapes |

@@ -2,7 +2,7 @@
 
 **Lane:** ui
 **Executor:** Nurs
-**Branch:** `pkg/ui-2-try`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/ui-2-try`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** none (screens build against the route stubs on main, which serve `fixtures/api/*.json`); ui-1 components (start with plain elements, swap when ui-1 merges)
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.

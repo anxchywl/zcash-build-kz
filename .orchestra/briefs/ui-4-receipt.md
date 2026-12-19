@@ -2,7 +2,7 @@
 
 **Lane:** ui
 **Executor:** Nurs
-**Branch:** `pkg/ui-4-receipt`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/ui-4-receipt`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** none (screens build against the route stubs on main, which serve `fixtures/api/*.json`); ui-1 components
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
@@ -14,6 +14,7 @@ Anyone with a call id can see that the call was paid and served, with block heig
 ## Context
 - `GET /api/calls/:id` gives `CallPublic`. Show: status, amount and paid amount (overpaid and underpaid stated), block height, `late` note, model and AI cost, the full `Timeline`.
 - The hidden and visible table: hidden on chain (sender, amount, memo, link between calls); visible to the operator (amount, memo, time, IP); visible to Overpay and the model (the text). Wording from SPEC.md, Threat model. One line under it explains why the receipt has no address, memo or txid: the page is public to anyone with the call id, so it never republishes what the viewing key protects; the payer has the txid in their own wallet.
+- Show `FixtureBanner` when `GET /api/health` reports `source: fixture`.
 - Print stylesheet: one page, no navigation.
 
 ## Files you own

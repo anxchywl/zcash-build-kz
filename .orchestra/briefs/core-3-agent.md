@@ -2,7 +2,7 @@
 
 **Lane:** core
 **Executor:** Askar
-**Branch:** `pkg/core-3-agent`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/core-3-agent`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** none (uses the frozen 402 shapes)
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
@@ -13,10 +13,10 @@ An agent can call a z402 route and get the answer with no human: `npm run agent 
 
 ## Context
 - zecd spending wallet `agent` in the same testnet daemon (`zecdAgentConfig()` in `src/lib/env.ts`). Send with `z_sendmany` from the wallet's account to `accepts[0].payTo` with `maxAmountRequired` and the hex memo, using shielded notes only with the strictest privacy policy zecd accepts (try `FullPrivacy`, report what zecd allows), then poll `z_getoperationstatus` until `success` (spike 1: an opid is not success). The ZIP-317 fee (`extra.feeHintZat`, 10000 zat) comes on top.
-- A wallet with one note can pay only once every few blocks, because change needs 3 or 4 confirmations (spike 1). `npm run agent -- --split 5` sends one `z_sendmany` with 5 outputs to fresh addresses of the same wallet so calls can run back to back.
+- A wallet with one note can pay only once every few blocks, because change needs 3 or 4 confirmations (spike 1). `npm run agent -- --split 12` sends one `z_sendmany` with 5 outputs to fresh addresses of the same wallet so calls can run back to back.
 - `payingFetch(url, init, { spend, maxZat, pollMs?, timeoutMs? })`: send the request; on 402 parse `PaymentChallengeSchema`, refuse if `maxAmountRequired + feeHintZat > maxZat` or the network does not match, pay once, then retry with header `x-payment` (base64url `PaymentPayload` with the callId) every `pollMs` (default 2000) until 200, 409 or 410, or `timeoutMs` (default 120000). Never pays twice for one callId.
 - The CLI runs with `tsx` (already installed; `npm run agent` is in `package.json`), so `@/` imports work. Do not edit `package.json`.
-- The CLI prints each step on one line: challenge, paid txid, seen after N s, the output, the receipt URL.
+- The CLI prints each step on one line: spendable notes, challenge, paid txid, seen after N s (or confirmed at block N), the output, the receipt URL.
 
 ## Files you own
 Create or change only these (paths under `web/` unless they start with `.`):
@@ -42,7 +42,7 @@ Every step must be verifiable. Never "improve", "clean up" or "make it nice".
 
 ## Edge cases to cover
 - Agent wallet empty: clear error naming the faucet, no retry loop.
-- No spendable note (change unconfirmed): says to wait about 2 minutes or run `--split 5`, no retry loop.
+- No spendable note (change unconfirmed): before paying, print the spendable note count; if 0, wait for one (up to `timeoutMs`) and say so, never fail mid-demo; if it times out, suggest `--split 12`.
 - Only transparent funds: refuses, says to shield first.
 - Price over `maxZat`: refuses before paying.
 - Opid failure: prints the zecd error and stops.

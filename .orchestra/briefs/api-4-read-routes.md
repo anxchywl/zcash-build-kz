@@ -2,7 +2,7 @@
 
 **Lane:** api
 **Executor:** Max
-**Branch:** `pkg/api-4-read-routes`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/api-4-read-routes`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** core-1 (calls), api-2 (balance)
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
@@ -23,7 +23,8 @@ Create or change only these (paths under `web/` unless they start with `.`):
 - `src/app/api/calls/route.ts`
 - `src/app/api/calls/[id]/route.ts`
 - `src/app/api/stats/route.ts`
-- `src/features/paywall/stats.ts`
+- `src/features/stats/index.ts`
+- `src/features/stats/compute.ts`
 - `src/app/api/operator/session/route.ts`
 - `src/lib/operator.ts`
 - `tests/unit/operator.test.ts`
@@ -35,7 +36,7 @@ If you need to change a file not on this list, stop and ask the moderator.
 `@/features/payments` exactly as in SPEC.md, Architecture: `createCall`, `getCall`, `refreshCall`, `isPaid`, `markServed`, `listCalls`, `recordTopup`, `listTopups`, `toPublic` (drops address, memo and txids), `toOperator`. Schemas in `src/features/payments/schema.ts` are frozen; do not edit that file. HTTP shapes in `src/features/paywall/schema.ts` (frozen) and `fixtures/api/*.json`. Header name `PAYMENT_HEADER` (`x-payment`), its value base64url of `PaymentPayloadSchema` JSON. The 402 body is x402: payment fields live in `accepts[0]` (`payTo`, `maxAmountRequired`) and `accepts[0].extra` (`callId`, `uri`, `memo`, `feeHintZat`, `status`, `missingZat`, `statusUrl`). Import only from `@/features/paywall` and `@/features/payments` index files.
 
 ## Steps
-1. Write `stats.ts`: pure `computeStats(calls, topups, balance, meta)`.
+1. Write `features/stats/compute.ts`: pure `computeStats(calls, topups, balance, meta)`, exported from `features/stats/index.ts`.
 2. Write `lib/operator.ts` and the session route.
 3. Replace the three stub routes; the two operator routes check `isOperator`.
 4. Tests for `computeStats`, the null balance case, and `isOperator` (header, cookie, wrong token, fixture mode with no token).

@@ -2,7 +2,7 @@
 
 **Lane:** api
 **Executor:** Max
-**Branch:** `pkg/api-1-paywall`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/api-1-paywall`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** core-1 for the real store (build against its interface; tests use a fake)
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.

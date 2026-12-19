@@ -12,18 +12,21 @@ Idea chosen: **z402, shielded pay per call** for APIs and AI agents. Category VI
 Frozen on main: schemas in `web/src/features/payments/schema.ts` and `web/src/features/paywall/schema.ts`, API fixtures in `web/fixtures/api/`, route stubs that serve them, new variable names in `web/.env.example`, `tsx` and `lucide-react` installed.
 
 Start now, in parallel:
-- core (Askar): `core-1-calls`, `core-3-agent`; then `core-2-refresh`, `core-4-topup`, `core-5-fixtures`
+- core (Askar): `core-1-calls`, `core-3-agent`; then `core-2-refresh`, `core-4-topup`, `core-6-audit`; `core-5-fixtures` goes to Codex in Askar's lead
 - api (Max): `api-1-paywall`, `api-2-overpay`, `api-5-readme` skeleton; then `api-3-summarize`, `api-4-read-routes`
 - ui (Nurs): `ui-1-design-landing`, `ui-2-try`, `ui-3-dashboard`, `ui-4-receipt` against the stubs; `ui-5-video` script
 
 ## Next up
-- Sunday 12:00: first full paid call on testnet (agent pays, gets a summary from Overpay)
+- Saturday night: agent wallet funded and split into 12 notes (Askar); mainnet treasury funded with a few cents (Max)
+- Sunday 12:00: first full paid call on testnet (agent pays, gets a summary from Overpay); decide 0-conf demo or the 1-confirmation fallback
+- Sunday 15:00: mainnet top-up run and recorded; `docs/evidence.json` committed; `npm run audit:payments` passes
 - Sunday 18:00: code freeze, judge and QA on main
 - Sunday 22:00: video posted, form sent twice (VI and Overpay)
 
 ## Blocked or waiting for a team decision
 - S2 (Zingo keeps our memo from the QR) still open: matching is by address, so z402 does not depend on it
 - Overpay is mainnet only: payments stay on testnet, the top-up runs on mainnet with a few cents
+- Publishing a testnet viewing key for `audit --decrypt`: needs Max's decision (CLAUDE.md and gitleaks forbid keys in the repo)
 
 ## Done (newest first)
 - spec: SPEC.md, DESIGN.md, 15 briefs, frozen schemas, API fixtures and route stubs (moderator)

@@ -2,7 +2,7 @@
 
 **Lane:** api
 **Executor:** Max
-**Branch:** `pkg/api-3-summarize`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/api-3-summarize`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** api-1, api-2
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.

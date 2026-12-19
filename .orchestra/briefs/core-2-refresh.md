@@ -2,7 +2,7 @@
 
 **Lane:** core
 **Executor:** Askar
-**Branch:** `pkg/core-2-refresh`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/core-2-refresh`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** core-1 merged (store and `getCall`)
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
@@ -23,7 +23,8 @@ A call moves from requested to seen within seconds of the payment entering the m
 Create or change only these (paths under `web/` unless they start with `.`):
 - `src/features/payments/refresh.ts`
 - `src/features/payments/match.ts`
-- `src/lib/zcash/` (`newAddress` receiver types, `listIncoming` fixes, with tests)
+- `src/lib/zcash/` (`newAddress` receiver types, `listIncoming` fixes)
+- `tests/unit/zecd-client.test.ts`
 - `tests/unit/payments-match.test.ts`
 
 If you need to change a file not on this list, stop and ask the moderator.

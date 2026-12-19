@@ -13,6 +13,8 @@ const EnvSchema = z.object({
   ZECD_RPC_PASSWORD: z.string().optional(),
   /** Testnet spending wallet in the same zecd, used only by scripts/agent.ts. */
   ZECD_AGENT_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("agent"),
+  /** Watch-only wallet imported from the auditor's viewing key, used only by audit --decrypt. */
+  ZECD_AUDIT_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("audit"),
   /** Mainnet zecd with the treasury wallet, used only by scripts/topup.ts. */
   ZECD_MAIN_RPC_URL: z.url().default("http://127.0.0.1:8232"),
   ZECD_MAIN_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("treasury"),
@@ -62,6 +64,11 @@ export function zecdConfig(): ZecdConfig {
 /** The testnet spending wallet for scripts/agent.ts: same daemon and credentials, another wallet. */
 export function zecdAgentConfig(): ZecdConfig {
   return { ...zecdConfig(), wallet: env().ZECD_AGENT_WALLET };
+}
+
+/** The auditor's watch-only wallet for scripts/audit.ts --decrypt. */
+export function zecdAuditConfig(): ZecdConfig {
+  return { ...zecdConfig(), wallet: env().ZECD_AUDIT_WALLET };
 }
 
 /** Throws when the mainnet daemon credentials are missing; only scripts/topup.ts calls it. */

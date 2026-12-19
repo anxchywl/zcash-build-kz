@@ -1,8 +1,8 @@
 # Brief core-5-fixtures: Real testnet fixtures
 
 **Lane:** core
-**Executor:** Askar
-**Branch:** `pkg/core-5-fixtures`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Executor:** Codex (GPT-6.2 Sol, `.orchestra/codex_in.sh`), run by Askar's lead in his worktree with his zecd up
+**Branch:** `pkg/core-5-fixtures`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** core-2 (a real paid call to record)
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
@@ -14,7 +14,7 @@ CI and the UI run on data recorded from a real testnet run instead of synthetic 
 ## Context
 - `fixtures/chain/default.json` follows `FixtureFileSchema`; set `recordedFrom` to `testnet`.
 - Record: one paid call seen and confirmed, one underpaid, one unpaid address. Strip nothing secret; addresses and txids are public on testnet, never record a viewing key.
-- Add the daemon files the team needs to reproduce: `infra/zecd/compose.yml` and `infra/zecd/zecd.toml.example` from spike 1, with placeholders only.
+- Add the daemon files the team and a judge need to reproduce: `infra/zecd/compose.yml`, `infra/zecd/zecd.toml.example` from spike 1 with placeholders only, and `infra/zecd/setup.sh` that runs the init steps with the daemon stopped (spike 1: datadir lock), starts it, waits for `/readyz` and prints the next command (fund from the valargroup faucet, then `npm run agent -- --split 12`). It never prints or stores a key.
 
 ## Files you own
 Create or change only these (paths under `web/` unless they start with `.`):
@@ -22,6 +22,7 @@ Create or change only these (paths under `web/` unless they start with `.`):
 - `fixtures/chain/*.json`
 - `infra/zecd/compose.yml`
 - `infra/zecd/zecd.toml.example`
+- `infra/zecd/setup.sh`
 - `tests/unit/zcash.test.ts (only expectations tied to fixture values)`
 
 If you need to change a file not on this list, stop and ask the moderator.
@@ -32,7 +33,7 @@ If you need to change a file not on this list, stop and ask the moderator.
 ## Steps
 1. Run the core-2 testnet flow three times (paid, underpaid, unpaid) and capture `listIncoming` output.
 2. Write the fixture file and update tests that pin fixture values.
-3. Copy compose and toml example from spike 1 into `infra/zecd/` with placeholders.
+3. Copy compose and toml example from spike 1 into `infra/zecd/` with placeholders, and write `setup.sh`; run it once on a fresh datadir and paste the output.
 
 Every step must be verifiable. Never "improve", "clean up" or "make it nice".
 

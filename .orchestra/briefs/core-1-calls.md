@@ -2,7 +2,7 @@
 
 **Lane:** core
 **Executor:** Askar
-**Branch:** `pkg/core-1-calls`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/core-1-calls`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** none (uses the frozen schemas on main)
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
@@ -24,7 +24,7 @@ Create or change only these (paths under `web/` unless they start with `.`):
 - `src/features/payments/index.ts`
 - `src/features/payments/store.ts`
 - `src/features/payments/calls.ts`
-- `src/features/payments/refresh.ts (stub only; core-2 owns it after merge)`
+- `src/features/payments/refresh.ts` (stub only; core-2 owns it after this merges)
 - `tests/unit/payments-calls.test.ts`
 
 If you need to change a file not on this list, stop and ask the moderator.

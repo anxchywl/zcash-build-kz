@@ -2,7 +2,7 @@
 
 **Lane:** core
 **Executor:** Askar
-**Branch:** `pkg/core-4-topup`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/core-4-topup`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** api-2 (OverpayClient interface; use its fixture until it merges), core-3 (SpendClient)
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
@@ -34,7 +34,7 @@ If you need to change a file not on this list, stop and ask the moderator.
 1. Write `plan.ts`: pure `planTopup({ balanceCents, thresholdCents, amountCents, usdPerZec, rateAt, now })` returning skip or `{ amountZat }`.
 2. Write `scripts/topup.ts`: read balance, plan, fetch allowance address, check it is a mainnet unified address, send, record, print txid and the explorer link.
 3. Tests for `planTopup`: over threshold, stale rate, minimum 100 cents, integer zatoshi.
-4. One real mainnet run once Max funds the treasury; put the txid in the report.
+4. One real mainnet run by Sunday 15:00 (Max funds the treasury on Saturday night); put the txid in the report and record the run as a short clip with the time on screen for ui-5.
 
 Every step must be verifiable. Never "improve", "clean up" or "make it nice".
 
