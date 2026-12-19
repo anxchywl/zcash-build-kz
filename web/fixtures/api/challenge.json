@@ -1,14 +1,29 @@
 {
-  "version": "z402/1",
-  "callId": "fx0000000004",
-  "network": "test",
-  "uri": "zcash:utest1fixtureaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?amount=0.001&memo=ejQwMjpmeDAwMDAwMDAwMDQ",
-  "address": "utest1fixtureaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "amountZat": 100000,
-  "memo": "z402:fx0000000004",
-  "minConfirmations": 0,
-  "expiresAt": 1766153400,
-  "status": "requested",
-  "missingZat": 0,
-  "statusUrl": "/api/calls/fx0000000004"
+  "x402Version": 1,
+  "error": "Payment required: 0.001 ZEC to a shielded address, one per call",
+  "accepts": [
+    {
+      "scheme": "zcash-shielded",
+      "network": "zcash-testnet",
+      "maxAmountRequired": "100000",
+      "resource": "/api/summarize",
+      "description": "One summary of up to 8000 characters",
+      "mimeType": "application/json",
+      "payTo": "utest1fixtureaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "maxTimeoutSeconds": 600,
+      "asset": "ZEC",
+      "extra": {
+        "callId": "fx0000000004",
+        "network": "test",
+        "uri": "zcash:utest1fixtureaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?amount=0.001&memo=ejQwMjpmeDAwMDAwMDAwMDQ",
+        "memo": "z402:fx0000000004",
+        "feeHintZat": 10000,
+        "minConfirmations": 0,
+        "expiresAt": 1766153400,
+        "status": "requested",
+        "missingZat": 0,
+        "statusUrl": "/api/calls/fx0000000004"
+      }
+    }
+  ]
 }

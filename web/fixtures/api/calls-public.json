@@ -1,0 +1,102 @@
+{
+  "calls": [
+    {
+      "id": "fx0000000001",
+      "route": "summarize",
+      "network": "test",
+      "amountZat": 100000,
+      "minConfirmations": 0,
+      "createdAt": 1766152800,
+      "expiresAt": 1766153400,
+      "payment": {
+        "status": "confirmed",
+        "paidZat": 100000,
+        "seenAt": 1766152804,
+        "confirmedAt": 1766152852,
+        "height": 4760290,
+        "late": false
+      },
+      "servedAt": 1766152806,
+      "result": {
+        "model": "openai/gpt-5-mini",
+        "costCents": 0.08
+      }
+    },
+    {
+      "id": "fx0000000002",
+      "route": "summarize",
+      "network": "test",
+      "amountZat": 100000,
+      "minConfirmations": 0,
+      "createdAt": 1766152800,
+      "expiresAt": 1766153400,
+      "payment": {
+        "status": "seen",
+        "paidZat": 100000,
+        "seenAt": 1766152803,
+        "confirmedAt": null,
+        "height": null,
+        "late": false
+      },
+      "servedAt": null,
+      "result": null
+    },
+    {
+      "id": "fx0000000003",
+      "route": "summarize",
+      "network": "test",
+      "amountZat": 100000,
+      "minConfirmations": 0,
+      "createdAt": 1766152800,
+      "expiresAt": 1766153400,
+      "payment": {
+        "status": "underpaid",
+        "paidZat": 40000,
+        "seenAt": 1766152805,
+        "confirmedAt": null,
+        "height": null,
+        "late": false
+      },
+      "servedAt": null,
+      "result": null
+    },
+    {
+      "id": "fx0000000004",
+      "route": "summarize",
+      "network": "test",
+      "amountZat": 100000,
+      "minConfirmations": 0,
+      "createdAt": 1766152800,
+      "expiresAt": 1766153400,
+      "payment": {
+        "status": "requested",
+        "paidZat": 0,
+        "seenAt": null,
+        "confirmedAt": null,
+        "height": null,
+        "late": false
+      },
+      "servedAt": null,
+      "result": null
+    },
+    {
+      "id": "fx0000000005",
+      "route": "summarize",
+      "network": "test",
+      "amountZat": 100000,
+      "minConfirmations": 0,
+      "createdAt": 1766152800,
+      "expiresAt": 1766153400,
+      "payment": {
+        "status": "expired",
+        "paidZat": 0,
+        "seenAt": null,
+        "confirmedAt": null,
+        "height": null,
+        "late": false
+      },
+      "servedAt": null,
+      "result": null
+    }
+  ]
+}

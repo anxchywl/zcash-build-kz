@@ -2,7 +2,7 @@
 
 **Lane:** ui
 **Executor:** Nurs
-**Branch:** `pkg/ui-1-design-landing`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/ui-1-design-landing`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** none
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
@@ -13,7 +13,7 @@ The shared UI parts exist with the DESIGN.md tokens, and the landing page explai
 
 ## Context
 - Tokens, type, radii, icons and components are listed in `.orchestra/DESIGN.md`. Replace the placeholder values in `globals.css`. Inter through `next/font/google` with `latin` and `cyrillic` subsets. Lucide is installed (`lucide-react`).
-- Components in `src/components/ui/`: `Button`, `Field`, `Mono`, `Amount`, `Status`, `Timeline`, `Skeleton`, `ErrorNote`, `FixtureBanner`. `Amount` takes integer zatoshi and uses `formatZec` from `@/lib/zcash`.
+- Components in `src/components/ui/`: `Button`, `Field`, `Mono`, `Amount`, `Status`, `Timeline`, `Skeleton`, `ErrorNote`, `FixtureBanner` (text exactly "Fixture data, no payment was made"), `SourceLabel` (reads `GET /api/health`, "Live, testnet" in the header when the source is zecd). `Amount` takes integer zatoshi and uses `formatZec` from `@/lib/zcash`.
 - `Timeline` props: `{ createdAt, seenAt, confirmedAt, servedAt, status, height }` (unix seconds); labels and seconds exactly as the DESIGN.md signature detail.
 - Landing: title, one paragraph, the code snippet in `Mono`, primary button "Try a paid call" to `/try`, a link to `/dashboard`, and a short how-it-works list of the 4 steps. Page title and description in `layout.tsx`.
 

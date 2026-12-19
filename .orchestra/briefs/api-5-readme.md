@@ -2,8 +2,8 @@
 
 **Lane:** api
 **Executor:** Max
-**Branch:** `pkg/api-5-readme`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
-**Depends on:** all packages for final numbers; start the skeleton now
+**Branch:** `pkg/api-5-readme`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
+**Depends on:** core-6 (`docs/evidence.json`) and all packages for final numbers; start the skeleton now
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
 Do not read the rest of the repository unless a file below points you there.
@@ -14,12 +14,18 @@ A judge who only reads the README understands what z402 does, runs it in fixture
 ## Context
 - Follow `.orchestra/local/sources/PROJECT-README-TEMPLATE.md` sections and the README checklist (guide section 15). Never copy names or chat text from `.orchestra/local`.
 - Sections: what and why, 60-second quick start (fixture), testnet setup (zecd from `infra/zecd/`, faucet), how Zcash is used (the table from SPEC.md), threat model and 0-conf trust, the two wallets (testnet for payments, mainnet for the Overpay top-up), Overpay usage, limitations, AI and existing work disclosure, submitted commit and video link, real txids.
-- `docs/threat-model.md` holds the long version; README links it.
+- No viewing key is published, in the repo or outside it; the judge path is fixture mode plus `npm run audit:payments` Level 1. Say so plainly.
+- A section "The real sale": the one mainnet call, its txid, the top-up txid that spent it, the Overpay order, all from `docs/evidence.json`; testnet earnings have no value and the README says so.
+- `docs/threat-model.md` holds the long version; README links it. It includes the UFVK row (what a stolen key reveals), the timing correlation and the public price.
+- README first screen: fixture mode is the supported install for a judge; the live path is documented with `infra/zecd/setup.sh` but needs Docker, faucet funds and an Overpay key.
+- A short section "How z402 differs from x402", copied in substance from SPEC.md: x402 layout, no facilitator, `X-PAYMENT` carries only the callId, verification by our own viewing key. Never call it x402-compatible.
+- Judge path, near the top: run every screen in fixture mode in a minute with no daemon or key; then `npm run audit:payments` (no daemon, no key) re-checks every txid in `docs/evidence.json`; then `docs/evidence.md`, the human view of the same file: one table row per entry (kind, network, txid with explorer link, height, amount, seen after, Overpay order id, date). Write it from `docs/evidence.json` after core-6 commits it; never add an entry that is not in the JSON. Say plainly which numbers are testnet (no value) and which are mainnet.
 
 ## Files you own
 Create or change only these (paths under `web/` unless they start with `.`):
 - `README.md (repository root)`
 - `docs/threat-model.md`
+- `docs/evidence.md`
 
 If you need to change a file not on this list, stop and ask the moderator.
 
@@ -28,7 +34,7 @@ Commands and names exactly as in `web/package.json` and SPEC.md.
 
 ## Steps
 1. Write the skeleton with every section and TODO markers only where numbers come later.
-2. Fill txids, timings and screenshots after the first testnet run.
+2. Fill `docs/evidence.md` (txids, Overpay order ids, timings) and screenshots after the first testnet run.
 3. Have the `judge` subagent read it; fold its cheapest fixes.
 
 Every step must be verifiable. Never "improve", "clean up" or "make it nice".

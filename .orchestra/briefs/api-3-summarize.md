@@ -2,7 +2,7 @@
 
 **Lane:** api
 **Executor:** Max
-**Branch:** `pkg/api-3-summarize`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Branch:** `pkg/api-3-summarize`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** api-1, api-2
 
 Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
@@ -13,7 +13,8 @@ Do not read the rest of the repository unless a file below points you there.
 
 ## Context
 - Replace the stub in `src/app/api/summarize/route.ts` with `export const POST = withPaywall(handler, { route: "summarize", priceZat: env().PRICE_ZAT })`.
-- Handler: `getOverpayClient().infer({ model, prompt })` with the system prompt from api-2 and the user text. Empty output is an error (502).
+- Handler: `getOverpayClient().infer({ model, prompt })` with the system prompt from api-2 and the user text. Empty output is an error (502). Return Overpay's real `costCents` so `markServed` stores it and the dashboard shows the margin per call.
+- The route runs unchanged in the mainnet sale (`ZCASH_NETWORK=main`, `PRICE_ZAT` about 300000); the 402 body then says `zcash-mainnet`.
 - Add `demo/input.txt`: one paragraph we wrote ourselves about z402 (no third-party text) for the video.
 - Add an e2e test that posts without a header and gets 402 with a valid challenge in fixture mode.
 
@@ -26,7 +27,7 @@ Create or change only these (paths under `web/` unless they start with `.`):
 If you need to change a file not on this list, stop and ask the moderator.
 
 ## Interfaces to respect
-HTTP shapes in `src/features/paywall/schema.ts` (frozen) and `fixtures/api/*.json`. Header name `CALL_HEADER` (`x-zcash-call`). Import only from `@/features/paywall` and `@/features/payments` index files.
+HTTP shapes in `src/features/paywall/schema.ts` (frozen) and `fixtures/api/*.json`. Header name `PAYMENT_HEADER` (`x-payment`), its value base64url of `PaymentPayloadSchema` JSON. The 402 body is x402: payment fields live in `accepts[0]` (`payTo`, `maxAmountRequired`) and `accepts[0].extra` (`callId`, `uri`, `memo`, `feeHintZat`, `status`, `missingZat`, `statusUrl`). Import only from `@/features/paywall` and `@/features/payments` index files.
 
 ## Steps
 1. Write the route.
