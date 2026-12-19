@@ -2,8 +2,6 @@
 
 This page is the readable view of `docs/evidence.json`, which lists only payments our own team made. We publish them on purpose. Payments by anyone else are never listed.
 
-**TODO(evidence):** `docs/evidence.json` does not exist yet, so this page has no entries. Do not add a row that is not in that file.
-
 ## How to check
 
 From `web/`, with no key and no daemon:
@@ -12,7 +10,7 @@ From `web/`, with no key and no daemon:
 npm run audit:payments
 ```
 
-This is Level 1. It asks a public explorer, zecblock.com, about each txid. It shows only that the txid is mined at the stated height. It does not show the amount, that the transaction is shielded, or that it belongs to z402. For a top-up, the stated height came from the same explorer, so Level 1 is not an independent check of it.
+This is Level 1. It asks a public explorer, zecblock.com, about each txid. It shows only that the txid is mined at the stated height. It does not show the amount, that the transaction is shielded, or that it belongs to Zatoll. For a top-up, the stated height came from the same explorer, so Level 1 is not an independent check of it.
 
 Level 2 compares the amount and memo of each testnet call with what our viewing key decrypts. Only we can run it, because the key is never published. It skips mainnet payments and top-ups and says so.
 
@@ -20,10 +18,13 @@ Level 2 compares the amount and memo of each testnet call with what our viewing 
 
 Testnet coins have no value.
 
-| Txid and explorer link | Height | Amount | Call id | Seen after | Overpay order | Date |
+| Txid and explorer link | Height | Amount | Call id | Seen after | Overpay order | Served at |
 |---|---|---|---|---|---|---|
+| [`16239733864de03f80950d4047ba298f4773e2b2b5c9eb77d57f344b9be5c004`](https://api.testnet.zecblock.com/v1/transactions/16239733864de03f80950d4047ba298f4773e2b2b5c9eb77d57f344b9be5c004) | 4762847 | 100000 zat (0.001 TAZ) | `zg01rk1t4vpk` | 3 s | `18544f92-f2b4-43a3-b0fe-df6f51bd5dae` | 2026-12-19 15:48 UTC |
+| [`4232dc9088260a21d38e89f580d93c6481720fbb8f292e6de12def110693e2b5`](https://api.testnet.zecblock.com/v1/transactions/4232dc9088260a21d38e89f580d93c6481720fbb8f292e6de12def110693e2b5) | 4762873 | 100000 zat (0.001 TAZ) | `58det2xqj7in` | 2 s | `b0cd2298-e00d-4d09-a24d-ae98b8768fb3` | 2026-12-19 15:48 UTC |
+| [`0517524609a1d83a48e6cc63ec22b12006dfdb3bcc098538161c0542b5280dee`](https://api.testnet.zecblock.com/v1/transactions/0517524609a1d83a48e6cc63ec22b12006dfdb3bcc098538161c0542b5280dee) | 4762873 | 100000 zat (0.001 TAZ) | `jw72ntg3mg5b` | 2 s | `01c8bec2-a493-4f59-b01d-5abf047459b1` | 2026-12-19 15:48 UTC |
 
-**TODO(evidence):** one row per entry with `kind` `call` and `network` `test`.
+The first call was paid before the live server had its Overpay key, so the server answered 502 and kept the payment. The same call id was sent again later and got its summary with no second payment.
 
 "Seen after" counts from the moment the 402 was issued to the moment the server first saw the payment, so it includes the time the payer took to pay.
 
@@ -38,4 +39,14 @@ Real ZEC, in tiny amounts.
 
 ## Decrypted with our own viewing key
 
-**TODO(decrypt):** the output of Level 2, copied from `docs/audit-decrypt.txt`. The key itself is never published, so a reader has to take this part on trust.
+The output of `npm run audit:payments -- --decrypt`, run on our server and copied from [audit-decrypt.txt](audit-decrypt.txt). The key itself is never published, so a reader has to take this part on trust.
+
+```text
+call   test  16239733864d  height 4762847  zg01rk1t4vpk  level 1: pass, mined at this height, confirmations 73  level 2: pass, amount 100000 zat and memo z402:zg01rk1t4vpk match
+call   test  4232dc908826  height 4762873  58det2xqj7in  level 1: pass, mined at this height, confirmations 47  level 2: pass, amount 100000 zat and memo z402:58det2xqj7in match
+call   test  0517524609a1  height 4762873  jw72ntg3mg5b  level 1: pass, mined at this height, confirmations 47  level 2: pass, amount 100000 zat and memo z402:jw72ntg3mg5b match
+level 1: 3 of 3 entries are mined at the stated height, as reported by api.testnet.zecblock.com
+level 1 does not show that a transaction is shielded or that it belongs to z402
+level 2: 3 of 3 testnet calls have the stated amount and memo, read with our viewing key
+result: every check that ran passed
+```
