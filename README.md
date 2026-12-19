@@ -66,7 +66,7 @@ export const POST = withPaywall(summarize, {
 });
 ```
 
-The paywall is the `withPaywall` call at the end. Your handler gets the validated body and returns `{ output, model, costCents }`. Two options are not shown: `minConfirmations` (default 0) and `ttlSeconds` (default 600). It works inside this Next.js app; it is not an npm package.
+The paywall is the `withPaywall` call at the end. Your handler gets the validated body and returns `{ output, model, costCents }`. Two options are not shown: `minConfirmations` (default 0) and `ttlSeconds` (default 600). To show the route in the price list, add it to [zatoll.json/route.ts](web/src/app/.well-known/zatoll.json/route.ts). It works inside this Next.js app; it is not an npm package.
 
 The second paid route, [web/src/app/api/translate/route.ts](web/src/app/api/translate/route.ts), is the same few lines with another prompt and one more field in the schema. An agent pays for it the same way:
 
@@ -90,8 +90,8 @@ What the route answers:
 
 ### Protocol
 
-1. **Prices, before any payment.** `GET /.well-known/zatoll.json` lists the paid routes of the running server: `path`, `description`, `priceZat`, `minConfirmations` and `body`, a JSON Schema of the request. The network and `feeHintZat`, the network fee that the payer adds, stand once at the top. Prices are whole zatoshi. The list is built from the route handlers, so it shows the price that the route asks.
-2. **The first request** has no payment header. The answer is `402` with this body:
+1. **Prices, before any payment.** `GET /.well-known/zatoll.json` lists the paid routes of the running server. At the top it has `x402Version`, `scheme`, `network` and `feeHintZat`, the network fee that the payer adds. Each entry of `paid` has `method` (always `POST`), `path`, `description`, `priceZat`, `minConfirmations` and `body`, a JSON Schema of the request. Prices are whole zatoshi. The list is built from the route handlers, so it shows the price that the route asks.
+2. **The first request** is a `POST` with a JSON body and no payment header. The answer is `402` with this body:
 
 | Field | Meaning |
 |---|---|
@@ -274,7 +274,7 @@ Then open:
 }
 ```
 
-Keep the `-s`. Without it npm prints to the same stream as the protocol. Passwords do not belong in this file: the server reads `web/.env`, as `npm run agent` does. In fixture mode it calls no wallet and labels every result as simulated, so you can try it without coins.
+Keep the `-s`. Without it npm prints to the same stream as the protocol. Passwords do not belong in this file: the server reads `web/.env`, as `npm run agent` does. In fixture mode it calls no wallet and labels every `pay_and_fetch` result as simulated, so you can try it without coins.
 
 **A language model decides when to pay.** A web page or an API answer can talk it into a payment you did not want. These limits are the protection, and only the person who starts the server sets them:
 

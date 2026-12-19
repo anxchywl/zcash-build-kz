@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { PAYMENT_HEADER, PaymentChallengeSchema, RECEIPT_HEADER } from "../../src/features/paywall/schema";
 
+// its own address, so it does not use up the 10 challenges a minute of the other specs
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.15.0.1" } });
+
 test("the price list matches what each route asks, and a paid answer names its receipt", async ({ request }) => {
   const res = await request.get("/.well-known/zatoll.json");
   expect(res.status()).toBe(200);
