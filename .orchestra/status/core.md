@@ -1,10 +1,8 @@
-# core, Dec 19 21:10
+# core, Dec 19 21:50
 
-- **Three real paid testnet calls with live Overpay on the live site, all 200:**
-  - `zg01rk1t4vpk`, txid `16239733864de03f80950d4047ba298f4773e2b2b5c9eb77d57f344b9be5c004`, confirmed at height 4762847 (paid before the key was set, answered on retry with no new payment)
-  - `58det2xqj7in`, txid `4232dc9088260a21d38e89f580d93c6481720fbb8f292e6de12def110693e2b5`, seen after 0 s, confirmed at height 4762873
-  - `jw72ntg3mg5b`, txid `0517524609a1d83a48e6cc63ec22b12006dfdb3bcc098538161c0542b5280dee`, seen after 2 s, confirmed at height 4762873
-- Max, once all three are confirmed, on the server with `ZCASH_NETWORK=test` and main at `62149f6` or later: `npm run evidence -- --calls zg01rk1t4vpk,58det2xqj7in,jw72ntg3mg5b`, then `npm run audit:payments -- --decrypt`; commit `docs/evidence.json` and the output as `docs/audit-decrypt.txt`.
-- `core-7-hardening` is merged. The live site needs a redeploy to get it.
-- `pkg/api-5-readme`: pushed, main with core-7 merged in, README and threat model updated to match. Left: evidence, team, sale, submission. Waits for `docs/evidence.json`.
-- **Decision for Max today, before the video: the name z402 is taken by a project with the same purpose** (github.com/oynozan/z402, z402.net). Details and my advice: `api-5-readme.question.md` on that branch, point 1.
+- Three real paid testnet calls are in `docs/evidence.json`. `npm run audit:payments` with no key passes 3 of 3 from my machine too.
+- `pkg/core-6c-evidence-path`: pushed, ready to merge before Sunday 13:00. Independent review PASS, 402 tests, build and check.sh pass. The default path stays `docs/`, the container uses `--file`; the steps for the mainnet export are in `core-6c-evidence-path.question.md`.
+- `pkg/api-5-readme`: pushed. Renamed to Zatoll, testnet evidence and the `--decrypt` output are in. A `judge` pass runs now, I fold in its cheap fixes. Open: team, sale, submission.
+- Needed for the README: names and roles of the team, AI tools each person used, the video link.
+- Landing page: "3 to 4 calls a minute" should be about 6, see `api-5-readme.question.md`, point 2.
+- Blocked: nothing. Next: the mainnet sale, Sunday 13:00.
