@@ -16,6 +16,8 @@ services:
     environment:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
+      # On Dec 20 Overpay rejected every order for the OpenAI and Anthropic models; DeepSeek served.
+      OVERPAY_MODEL: ${Z402_OVERPAY_MODEL:-deepseek/deepseek-chat}
     volumes:
       - ../..:/app
     mem_limit: 1g
