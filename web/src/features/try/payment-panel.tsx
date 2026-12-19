@@ -71,7 +71,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
         )}
         {payable && (
           <p>
-            Pay before <time dateTime={new Date(extra.expiresAt * 1000).toISOString()}>{clock.format(extra.expiresAt * 1000)}</time> your time.
+            Pay within 10 minutes, by <time dateTime={new Date(extra.expiresAt * 1000).toISOString()}>{clock.format(extra.expiresAt * 1000)}</time> your time.
           </p>
         )}
       </div>

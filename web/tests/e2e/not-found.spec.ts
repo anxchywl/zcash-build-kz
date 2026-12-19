@@ -25,7 +25,7 @@ test("a receipt for an unknown or malformed id answers 404", async ({ page }) =>
     expect(res?.status()).toBe(404);
     await expect(page).toHaveTitle("No call with this id, Zatoll");
     await expect(page.getByRole("heading", { level: 1, name: "No call with this id" })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("link", { name: "Open the dashboard" })).toHaveAttribute("href", "/dashboard");
+    await expect(page.getByRole("main").getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
     await expectNoSideScroll(page);
   }
 });

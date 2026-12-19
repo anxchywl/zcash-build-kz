@@ -252,7 +252,7 @@ Then open:
 - [/](http://localhost:3000/): what Zatoll is, on one page.
 - [/try](http://localhost:3000/try): pay as a person, by QR. In fixture mode the payment appears by itself after about 4 seconds. Do not pay this QR.
 - [/dashboard](http://localhost:3000/dashboard): the operator view, with five made-up calls next to your own. In fixture mode it and `/api/calls` are open without a token; with `CHAIN_SOURCE=zecd` they need `OPERATOR_TOKEN`.
-- [/calls/fx0000000001](http://localhost:3000/calls/fx0000000001): a public receipt.
+- [/calls/fx0000000001](http://localhost:3000/calls/fx0000000001): a public receipt. A real served one on the live site: [/calls/a5tdeap75g2c](https://z402.anxchywl.dev/calls/a5tdeap75g2c).
 
 ### Use it from an AI agent (MCP)
 

@@ -182,3 +182,8 @@
     gap: var(--space-7);
   }
 }
+
+.note {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+}
