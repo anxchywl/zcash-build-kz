@@ -252,10 +252,15 @@ describe("withPaywall", () => {
   it("502: handler fails, the call stays paid and a retry serves it", async () => {
     const id = await issue();
     pay(id, seen);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     handler.mockRejectedValueOnce(new Error("overpay 402"));
     const res = await POST(request({ text: "hello" }, { payment: header(id) }));
     expect(res.status).toBe(502);
-    expect((await res.json()).hint).toBe("Payment is kept. Retry with the same call id.");
+    const body = await res.json();
+    expect(body.hint).toBe("Payment is kept. Retry with the same call id.");
+    expect(JSON.stringify(body)).not.toContain("overpay 402");
+    expect(log.mock.calls).toEqual([[`call ${id} is paid, but summarize failed: overpay 402`]]);
+    log.mockRestore();
     expect(store.calls.get(id)!.servedAt).toBeNull();
     expect((await POST(request({ text: "hello" }, { payment: header(id) }))).status).toBe(200);
   });
