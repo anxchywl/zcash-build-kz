@@ -116,4 +116,3 @@ export function ErrorNote({ title, hint, onRetry }: { title: string; hint: strin
 export function FixtureBanner() {
   return <p className={styles.banner}>Fixture data, no payment was made</p>;
 }
-

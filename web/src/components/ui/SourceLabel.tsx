@@ -3,14 +3,17 @@
 import styles from "./Status.module.css";
 import { useChainStatus } from "./useChainStatus";
 
-/** "Live, testnet" or "Live, mainnet", only when a synced zecd answers. */
+/** "Live, testnet" only when a synced zecd answers. Fixture data has its own banner on the page that shows it. */
 export function SourceLabel() {
   const chain = useChainStatus();
-  if (!chain?.ok || chain.source !== "zecd") return null;
+  if (chain === null || (chain !== "unavailable" && chain.source !== "zecd")) return null;
+  const live = chain !== "unavailable" && chain.ok;
+  const network = chain !== "unavailable" && chain.network === "main" ? "mainnet" : "testnet";
+  const text = chain === "unavailable" ? "Chain unavailable" : live ? `Live, ${network}` : `Syncing, ${network}`;
   return (
-    <span className={`${styles.status} ${styles.live}`}>
+    <span className={`${styles.status} ${live ? styles.live : ""}`}>
       <span className={styles.dot} aria-hidden />
-      {chain.network === "main" ? "Live, mainnet" : "Live, testnet"}
+      {text}
     </span>
   );
 }
