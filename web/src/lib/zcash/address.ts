@@ -24,7 +24,8 @@ export function addressNetwork(address: string): Network | null {
 
 export type AddressCheck = { ok: true } | { ok: false; reason: "wrong-network" | "not-unified" | "malformed" };
 
-/** We accept only unified addresses on the configured network (NU8: no Sapling, no transparent). */
+/** We accept only unified addresses on the configured network. A bare Sapling or transparent
+ *  address is refused, because paying it would move the amount across pools in public. */
 export function checkAddress(address: string, network: Network): AddressCheck {
   const a = address.trim();
   if (!/^[a-z0-9]+$/.test(a) || a.length < 30) return { ok: false, reason: "malformed" };
