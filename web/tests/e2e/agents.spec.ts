@@ -13,7 +13,7 @@ test("for agents shows the live prices and copies the MCP configuration with thi
   await expect(rows.nth(1)).toContainText(String(list.paid[0].priceZat));
   await expect(rows.nth(1)).toContainText("TAZ");
 
-  await main.getByRole("button", { name: "Copy MCP configuration" }).click();
+  await main.getByRole("button", { name: "Copy MCP config" }).click();
   await expect(main.getByRole("status").filter({ hasText: "Copied" })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(JSON.parse(copied).mcpServers.zatoll.args).toContain(new URL(baseURL ?? "").origin);

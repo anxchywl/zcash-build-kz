@@ -13,7 +13,7 @@
 }
 
 .lead {
-  font-size: var(--text-17);
+  font-size: var(--text-lead);
 }
 
 .section {
@@ -37,9 +37,16 @@
   min-width: 0;
 }
 
+.copyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .caption {
   color: var(--color-text-muted);
-  font-size: var(--text-13);
+  font-size: var(--text-small);
 }
 
 .link,
@@ -62,7 +69,7 @@
 
 .mono {
   font-family: var(--font-mono);
-  font-size: var(--text-13);
+  font-size: var(--text-mono);
 }
 
 .table {
@@ -117,7 +124,7 @@
     content: attr(data-column);
     color: var(--color-text-muted);
     font-family: var(--font-body);
-    font-size: var(--text-15);
+    font-size: var(--text-body);
   }
 }
 

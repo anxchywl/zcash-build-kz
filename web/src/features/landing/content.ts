@@ -1,9 +1,24 @@
 // The comparison and the cost say the same as the README: when one changes, change the other.
-export const HERO_CODE = `export const POST = withPaywall(handler, {
-  route: "summarize", priceZat: 100_000,
-  schema: SummarizeRequestSchema,
-  description: "One summary",
-});`;
+
+/** Groups the thousands with a no-break space, as in 100 000. */
+export const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+
+export const REPO_URL = "https://github.com/anxchywl/zcash-build-kz";
+
+export const ROUTE_CODE = `// app/api/count/route.ts
+import { z } from "zod";
+import { withPaywall } from "@/features/paywall";
+
+const Body = z.object({ text: z.string().min(1).max(8000) });
+
+export const POST = withPaywall(
+  async (_req, { body }) => ({
+    output: String(body.text.trim().split(/\\s+/).length),
+    model: "word-count",
+    costCents: 0,
+  }),
+  { route: "count", priceZat: 100_000, schema: Body, description: "One word count" },
+);`;
 
 /**
  * A real 402 from the live site, December 19, 2026 (UTC), with some fields left out and the
@@ -80,5 +95,11 @@ export const COMPARISON = {
 export const COMPARISON_SOURCE =
   "From each project's own documentation, read on December 19, 2026. We have not run them. oynozan/z402 is a separate project, not related to Zatoll.";
 
-export const COST =
-  "The payer adds a 10000 zat network fee to a 100000 zat call. The fee is visible on chain, the amount is not. The fee is 10 percent at this price and less at higher prices. One agent wallet split into 12 notes pays for about 12 calls every 2 minutes, while its change confirms.";
+export const COST = [
+  { figure: `${grouped(100_000)} zat`, label: "the price of one summary, 0.001 ZEC" },
+  { figure: `${grouped(10_000)} zat`, label: "the network fee the payer adds; visible on chain, the amount is not" },
+  { figure: "12 calls", label: "about what one wallet split into 12 notes pays every 2 minutes, while its change confirms" },
+];
+
+/** The first lines of the exchange, up to the end of the price, before "Show the full exchange". */
+export const TRACE_LINES = 12;
