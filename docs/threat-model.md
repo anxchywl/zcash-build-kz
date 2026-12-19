@@ -67,7 +67,7 @@ The light server gets no keys. Payments are decrypted on our side. It can still:
 - hide or delay data, so a payment shows up late or not at all;
 - lie about what is in the mempool or in a block. We have not shown that a light wallet would reject an invented transaction, so Zatoll trusts this server not to invent one.
 
-When zecd is down or still syncing, the server answers `503`. It does not treat a call as paid.
+When zecd is down or still syncing, the server answers `503` for a call it has not served yet. A call it already served is answered from the store, with the last payment state it knew. It does not treat a call as paid.
 
 ## The call id and the receipt link
 
@@ -111,7 +111,7 @@ It stays on the server. A thief could spend Overpay credits up to the limit set 
 
 ## What the evidence proves
 
-- **Level 1**, `npm run audit:payments`: a public explorer says each txid is mined at the stated height. It does not show the amount, that the transaction is shielded, or that it belongs to Zatoll.
+- **Level 1**, `npm run audit:payments`: a public explorer says each txid is mined at the stated height and whether it is fully shielded: one shielded pool, no transparent input or output. It does not show the amount or that the transaction belongs to Zatoll.
 - **Level 2**, with `--decrypt`: our viewing key finds the stated amount and memo in each testnet call. Only we can run it. It skips mainnet payments and top-ups.
 
 ## Not covered
