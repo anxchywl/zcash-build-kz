@@ -9,9 +9,9 @@ import styles from "./dashboard.module.css";
 
 export const CALLS_LIMIT = 50;
 
-type Props = Panel<CallsList> & { retry: () => void; rate: number | null };
+type Props = Panel<CallsList> & { retry: () => void; rate: number | null; sourceUnknown: boolean };
 
-export function CallsTable({ data, error, retry, rate }: Props) {
+export function CallsTable({ data, error, retry, rate, sourceUnknown }: Props) {
   const calls = data?.calls;
   return (
     <section aria-labelledby="calls-heading" className={styles.section}>
@@ -31,6 +31,11 @@ export function CallsTable({ data, error, retry, rate }: Props) {
             Try a paid call
           </Link>
         </div>
+      )}
+      {calls && calls.length > 0 && sourceUnknown && (
+        <p role="status" className={styles.unknown}>
+          Source unknown, totals did not load
+        </p>
       )}
       {calls && calls.length > 0 && <Rows calls={calls} rate={rate} />}
       {calls && calls.length >= CALLS_LIMIT && (
