@@ -1,8 +1,10 @@
-# core, Dec 19 20:50
+# core, Dec 19 21:10
 
-- Running: `pkg/core-7-hardening`, `pkg/api-5-readme` skeleton.
-- Pushed: `pkg/core-6a-verify-export` (428e5c3), independent review PASS, 358 tests, build and check.sh pass. Please merge it before any `topup --send` and before the evidence: `topup --record` accepted the sale's own txid and removed the guard against paying twice. Please approve the change in `payments/calls.ts`.
-- First paid call on the live site, testnet: call `zg01rk1t4vpk`, txid `16239733864de03f80950d4047ba298f4773e2b2b5c9eb77d57f344b9be5c004`, 100000 zat, seen after 3 s, confirmed at height 4762847. The answer was 502 "The paid service failed" in 0.3 s, also on a retry with the same call id.
-- Blocked: evidence (core-6b) waits for the Overpay key on the live server. Then I retry this same call, no new payment, and make two more.
-- Plan gap in core-6b: `npm run evidence` reads the call store and the watch wallet, and both are on the server. So I make the paid calls and list their ids here; Max runs `npm run evidence -- --calls <ids>` there with `ZCASH_NETWORK=test` after merging core-6a, and commits or sends me `docs/evidence.json`.
-- Needed from Max before the mainnet sale: back up `keys.toml` and `identity.txt` of the treasury wallet, kept apart and outside the repo. `setup.sh` does not show the seed, so a lost disk means lost funds.
+- **Three real paid testnet calls with live Overpay on the live site, all 200:**
+  - `zg01rk1t4vpk`, txid `16239733864de03f80950d4047ba298f4773e2b2b5c9eb77d57f344b9be5c004`, confirmed at height 4762847 (paid before the key was set, answered on retry with no new payment)
+  - `58det2xqj7in`, txid `4232dc9088260a21d38e89f580d93c6481720fbb8f292e6de12def110693e2b5`, seen after 0 s, confirmed at height 4762873
+  - `jw72ntg3mg5b`, txid `0517524609a1d83a48e6cc63ec22b12006dfdb3bcc098538161c0542b5280dee`, seen after 2 s, confirmed at height 4762873
+- Max, once all three are confirmed, on the server with `ZCASH_NETWORK=test` and main at `62149f6` or later: `npm run evidence -- --calls zg01rk1t4vpk,58det2xqj7in,jw72ntg3mg5b`, then `npm run audit:payments -- --decrypt`; commit `docs/evidence.json` and the output as `docs/audit-decrypt.txt`.
+- `pkg/core-7-hardening`: built, 383 tests, build and check.sh pass, independent review running, pushed after it passes.
+- `pkg/api-5-readme`: skeleton in progress.
+- Blocked: nothing.
