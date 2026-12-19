@@ -2,11 +2,13 @@ import { randomBytes } from "node:crypto";
 import { env } from "@/lib/env";
 import { getChainClient } from "@/lib/zcash";
 import {
+  CallOperatorSchema,
   CallPublicSchema,
   CallResultSchema,
   CallSchema,
   TopupSchema,
   type Call,
+  type CallOperator,
   type CallPublic,
   type CallResult,
   type Topup,
@@ -111,6 +113,12 @@ export async function listTopups(): Promise<Topup[]> {
   return (await readStore()).topups.reverse();
 }
 
+/** For the operator view only: still holds the address, memo and txids. */
+export function toOperator(call: Call): CallOperator {
+  return CallOperatorSchema.parse(call);
+}
+
+/** For anyone with the call id: no address, memo or txids. */
 export function toPublic(call: Call): CallPublic {
   return CallPublicSchema.parse(call);
 }

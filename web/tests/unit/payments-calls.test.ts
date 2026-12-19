@@ -11,6 +11,7 @@ import {
   markServed,
   recordTopup,
   refreshCall,
+  toOperator,
   toPublic,
   type Call,
   type PaymentStatus,
@@ -113,11 +114,21 @@ describe("lists and public view", () => {
     expect(all.some((c) => c.id === first.id)).toBe(false);
   });
 
-  it("drops requestHash and the model output", async () => {
-    const { id } = await createCall(input);
-    const open = toPublic(await markServed(id, result));
-    expect(open).not.toHaveProperty("requestHash");
-    expect(open.result).toEqual({ model: "test-model", costCents: 0.2 });
+  it("toOperator drops requestHash and the model output", async () => {
+    const call = await createCall(input);
+    const view = toOperator(await markServed(call.id, result));
+    expect(view).not.toHaveProperty("requestHash");
+    expect(view.result).toEqual({ model: "test-model", costCents: 0.2 });
+    expect(view.address).toBe(call.address);
+  });
+
+  it("toPublic also drops the address, memo and txids", async () => {
+    const call = await markServed((await createCall(input)).id, result);
+    const view = toPublic({ ...call, payment: { ...call.payment, txids: ["c".repeat(64)] } });
+    for (const key of ["requestHash", "address", "memo"]) expect(view).not.toHaveProperty(key);
+    expect(view.payment).not.toHaveProperty("txids");
+    expect(view.result).toEqual({ model: "test-model", costCents: 0.2 });
+    expect(JSON.stringify(view)).not.toContain(call.address);
   });
 
   it("records top-ups newest first", async () => {

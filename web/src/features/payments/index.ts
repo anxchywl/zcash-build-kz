@@ -8,6 +8,7 @@ export {
   listTopups,
   markServed,
   recordTopup,
+  toOperator,
   toPublic,
   type CreateCallInput,
 } from "./calls";
