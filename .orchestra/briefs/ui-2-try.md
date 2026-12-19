@@ -15,6 +15,7 @@ A person without an agent pastes text, pays 0.001 TAZ by scanning a QR with Zing
 - Flow: `POST /api/summarize { text }` without header gives 402 and an x402 `PaymentChallenge`; read `accepts[0]` (`maxAmountRequired`, `payTo`) and `accepts[0].extra` (`callId`, `uri`, `memo`, `feeHintZat`, `status`, `statusUrl`). Show the QR of `extra.uri` (`qrcode` package, already installed), the URI with copy, an "Open in wallet" link (`href={uri}`), the amount plus the network fee hint and the `Timeline`. Poll `GET {statusUrl}` every 2 s. When `payment.status` is `seen` or `confirmed` and paid, `POST` again with header `x-payment` set to base64url of `{ x402Version: 1, scheme: "zcash-shielded", network, payload: { callId } }` and the same body; show `output` and a link to `receiptUrl`.
 - State in the URL: `/try?call=<id>`; text in `sessionStorage` under `z402:text:<id>`, so refresh and back work.
 - Show `FixtureBanner` when `GET /api/health` reports `source: fixture`.
+- Under the payment panel, one line: pay from a shielded balance; a payment straight from a transparent address works but makes its sender and amount public.
 - 402 with `underpaid`: say how many zatoshi are missing. 410: the request expired, offer a new one. 409: the text changed, offer to restore it. 502: payment is kept, retry button.
 
 ## Files you own
