@@ -8,7 +8,7 @@ import { env } from "@/lib/env";
 import { getChainClient, type ChainClient, type Network } from "@/lib/zcash";
 import { checkMined, lookupTx, provePaid } from "./check";
 import type { CliIo } from "./index";
-import { EvidenceSchema, parseEvidence, readEvidence, type Evidence, type EvidenceEntry } from "./schema";
+import { parseEvidence, readEvidence, type Evidence, type EvidenceEntry } from "./schema";
 
 /** The store does not keep a top-up's height, so the caller looks it up; null while not mined. */
 export type TopupWithHeight = Topup & { height: number | null };
@@ -84,7 +84,7 @@ export function buildEvidence(
     if (typeof entry === "string") skipped.push({ kind: "topup", id: topup.txid, reason: entry });
     else entries.push(entry);
   }
-  return { evidence: EvidenceSchema.parse({ generatedAt: now, entries }), skipped };
+  return { evidence: parseEvidence({ generatedAt: now, entries }, "the export", NOTHING_WRITTEN), skipped };
 }
 
 function readCallIds(args: string[]): string[] {
