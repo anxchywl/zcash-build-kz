@@ -10,8 +10,8 @@ import { StatsRow } from "./stats-row";
 import { usePolled } from "./use-polled";
 import styles from "./dashboard.module.css";
 
-export function Dashboard() {
-  const [signedOut, setSignedOut] = useState(false);
+export function Dashboard({ signedIn }: { signedIn: boolean }) {
+  const [signedOut, setSignedOut] = useState(!signedIn);
   // a new key remounts the panels, so nothing loaded before a sign-out stays on screen
   const [session, setSession] = useState(0);
   const onUnauthorized = useCallback(() => setSignedOut(true), []);
