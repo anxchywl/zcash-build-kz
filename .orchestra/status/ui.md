@@ -1,11 +1,7 @@
 # ui lane status
 
-Dec 19, 20:45 (UTC+5). The lane lead and its builders hit the usage limit; new work waits until it resets.
+Dec 19, 20:55 (UTC+5). The lane takes tasks from "Notes for lanes" and reports here.
 
-- Pushed: `ui-1-design-landing` at 69407e7, with main 62149f6 merged. Typecheck, 376 unit tests and check.sh pass.
-- Not run on 69407e7: the local e2e suite. Please go by its CI. The run before it (f2d8eb2) had 134 passed, 2 failed, both the `/try` title check, which 69407e7 fixes.
-- One line is outside the ui-1 brief: the title in `web/src/app/try/page.tsx:5`.
-- `ui-3b-source-label`: nothing to merge, the dashboard files are identical to main. PR 5 can be closed.
-- Not started: `pkg/ui-4b-shared`, waits for ui-1 on main. No `qa` pass has run yet.
-- Open: a phone payment on `https://z402.anxchywl.dev/try`. Needs TAZ in Nurs's wallet.
-- Question: timestamps are whole seconds, so the timeline shows "seen 4 s", not "3.8 s" as in DESIGN.md. Fine to keep?
+- In the moderator's review: `ui-1-design-landing`. The tip is 69407e7, pushed before the note that asked us not to push. It is f2d8eb2 plus main 62149f6 and one line, the title in `web/src/app/try/page.tsx:5`, which fixes the 2 failing e2e tests. Typecheck, 376 unit tests and check.sh pass. Local e2e was not run on it, see its CI. No more pushes until the next note.
+- Next, once ui-1 is on main: `pkg/ui-4b-shared`, then a `qa` pass over all screens, then the testnet clips.
+- Needs a human (Nurs): TAZ in a phone wallet, then one payment on `https://z402.anxchywl.dev/try`. This also closes S2.
