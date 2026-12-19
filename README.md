@@ -8,7 +8,7 @@ Zatoll is an HTTP 402 paywall for APIs. An AI agent pays for each call in shield
 
 Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z402](https://github.com/oynozan/z402).
 
-The demo sells one thing: a short summary of a text, for 0.001 ZEC. It runs on Zcash testnet at [z402.anxchywl.dev](https://z402.anxchywl.dev).
+The demo sells two things, a short summary of a text and a translation into Kazakh, Russian or English, for 0.001 ZEC each. It runs on Zcash testnet at [z402.anxchywl.dev](https://z402.anxchywl.dev).
 
 | Category | Challenge | Network | License |
 |---|---|---|---|
@@ -75,11 +75,11 @@ The command ends with `result: every check that ran passed`. It exits with 1 whe
 3. The server sees the payment in the mempool through a watch-only wallet.
 4. The agent sends the same request again with the call id in the `X-PAYMENT` header. The server runs the work once and answers `200`. Another retry returns the stored result and does not run the model again.
 
-The summary comes from a model bought through Overpay. Overpay credits can be bought with ZEC, so the ZEC a call earns on mainnet can pay for the next ones. `npm run topup` does that step.
+The summary or translation comes from a model bought through Overpay. Overpay credits can be bought with ZEC, so the ZEC a call earns on mainnet can pay for the next ones. `npm run topup` does that step.
 
 ## Put a price on your own route
 
-This is the whole file behind the demo route, [web/src/app/api/summarize/route.ts](web/src/app/api/summarize/route.ts):
+This is the whole file behind the first paid route, [web/src/app/api/summarize/route.ts](web/src/app/api/summarize/route.ts):
 
 ```ts
 import { SummarizeRequestSchema, withPaywall, type PaywallHandler, type SummarizeRequest } from "@/features/paywall";
@@ -101,6 +101,14 @@ export const POST = withPaywall(summarize, {
 ```
 
 The paywall is the `withPaywall` call at the end. Your handler gets the validated body and returns `{ output, model, costCents }`. Two options are not shown: `minConfirmations` (default 0) and `ttlSeconds` (default 600). It works inside this Next.js app; it is not an npm package.
+
+The second paid route, [web/src/app/api/translate/route.ts](web/src/app/api/translate/route.ts), is the same few lines with another prompt and one more field in the schema. An agent pays for it the same way:
+
+```bash
+npm run agent -- --url http://localhost:3000/api/translate --text "Payments can be private."
+```
+
+The command sends only the text, so the answer is in English. In fixture mode it prints the same fixed text as a summary does. Send `"to": "kk"` or `"to": "ru"` in the body for the other two.
 
 What the route answers:
 
