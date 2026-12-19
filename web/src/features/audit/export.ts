@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import sampleOrder from "../../../fixtures/overpay/order-delivered.json";
-import { CallSchema, getCall, listTopups, type Call, type Topup } from "@/features/payments";
+import { CallSchema, listTopups, refreshCall, type Call, type Topup } from "@/features/payments";
 import { env } from "@/lib/env";
 import { lookupTx } from "./check";
 import type { CliIo } from "./index";
@@ -97,6 +97,16 @@ async function withHeight(topup: Topup, fetchImpl: typeof fetch): Promise<TopupW
   return { ...topup, height: tx.state === "mined" ? tx.height : null };
 }
 
+/** Reads the payment from the chain first; a call of the other network comes back as stored. */
+async function freshCall(id: string): Promise<Call | null> {
+  try {
+    return await refreshCall(id);
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new Error(`could not refresh call ${id} from the chain: ${reason}; nothing was written`, { cause: err });
+  }
+}
+
 /** Writes docs/evidence.json from the call store, or nothing at all when a named call cannot go in. */
 export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
   const ids = readCallIds(args);
@@ -106,7 +116,7 @@ export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
   const calls: Call[] = [];
   let refused = false;
   for (const id of ids) {
-    const call = await getCall(id);
+    const call = await freshCall(id);
     if (call) calls.push(call);
     else {
       io.err(`call ${id}: not in the call store`);
@@ -121,6 +131,8 @@ export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
     refused ||= kind === "call";
   }
   if (refused) {
+    const stale = calls.find(({ id, network }) => network !== env().ZCASH_NETWORK && skipped.some((s) => s.id === id));
+    if (stale) io.err(`call ${stale.id} was not refreshed; run once with ZCASH_NETWORK=${stale.network} to refresh it`);
     io.err("nothing was written: every call in --calls must be served and confirmed by one transaction");
     return 1;
   }

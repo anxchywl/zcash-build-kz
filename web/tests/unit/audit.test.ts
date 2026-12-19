@@ -224,6 +224,7 @@ describe("runAudit", () => {
     const { io, text } = capture(explorer(allMined).fetchImpl);
     expect(await runAudit(both, null, io)).toBe(true);
     expect(text()).toContain("level 1: 2 of 2 entries are mined");
+    expect(text()).toContain("does not show that a transaction is shielded or that it belongs to z402");
     expect(text()).toContain("amounts, memos and recipients are shielded and were NOT checked");
     expect(text()).not.toContain(ADDRESS);
   });
@@ -258,6 +259,7 @@ describe("command line", () => {
   afterEach(async () => {
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.resetModules();
     await rm(root, { recursive: true, force: true });
   });
@@ -265,8 +267,16 @@ describe("command line", () => {
     writeFile(path.join(root, "web/.data/z402.json"), JSON.stringify({ calls, topups }));
   const evidenceFile = () => path.join(root, "docs/evidence.json");
   /** env is cached per module load, so the live mode needs a fresh copy */
-  async function liveCli() {
+  async function liveCli(transactions: object[] | "down" = []) {
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (transactions === "down") throw new TypeError("fetch failed");
+      const ready = { ready: true, wallets: { watch: { ready: true, chain_tip: HEIGHT + 5 } } };
+      return Response.json(url.endsWith("/readyz") ? ready : { result: transactions, error: null });
+    });
     vi.stubEnv("CHAIN_SOURCE", "zecd");
+    vi.stubEnv("ZCASH_NETWORK", "test");
+    vi.stubEnv("ZECD_RPC_USER", "test");
+    vi.stubEnv("ZECD_RPC_PASSWORD", "test");
     vi.resetModules();
     return (await import("@/features/audit")).evidenceCli;
   }
@@ -297,12 +307,41 @@ describe("command line", () => {
     ]);
   });
 
+  const now = Math.floor(Date.now() / 1000);
+  /** Served at zero confirmations a moment ago: the store does not know its height yet. */
+  const justServed = (id = ID, over: Partial<Call> = {}) =>
+    call(id, { createdAt: now - 60, expiresAt: now + 840, servedAt: now - 30, ...over },
+      { status: "seen", seenAt: now - 40, confirmedAt: null, height: null });
+  const paid = {
+    txid: TXID, category: "receive", address: ADDRESS, pool: "orchard", amount: 0.0012, confirmations: 2,
+    blockheight: HEIGHT, memoStr: `z402:${ID}`, time: now - 40,
+  };
+
+  it("evidence reads the chain first, so a call served at zero confirmations gets its height", async () => {
+    await save([justServed()]);
+    expect(await (await liveCli([paid]))(["--calls", ID], capture().io)).toBe(0);
+    const { entries } = EvidenceSchema.parse(JSON.parse(await readFile(evidenceFile(), "utf8")));
+    expect(entries).toMatchObject([{ callId: ID, height: HEIGHT, amountZat: 120_000, seenAfterSeconds: 20 }]);
+  });
+
+  it("evidence stops and keeps the old file when the chain is unavailable", async () => {
+    await save([call(), justServed("seenonly0001")]);
+    await mkdir(path.dirname(evidenceFile()));
+    await writeFile(evidenceFile(), "old evidence");
+    await expect((await liveCli("down"))(["--calls", `${ID},seenonly0001`], capture().io)).rejects.toThrow(
+      "could not refresh call seenonly0001 from the chain: zecd is not reachable; nothing was written",
+    );
+    expect(await readFile(evidenceFile(), "utf8")).toBe("old evidence");
+  });
+
   it("evidence writes nothing when a named call is unknown or not confirmed", async () => {
-    await save([call(), call("seenonly0001", {}, { status: "seen", confirmedAt: null, height: null })]);
+    await save([call(), justServed("seenonly0001"), justServed(MAIN_ID, { network: "main" })]);
     const { io, text } = capture();
-    expect(await (await liveCli())(["--calls", `${ID},seenonly0001,unknown00001`], io)).toBe(1);
+    const unmined = { ...paid, confirmations: 0, blockheight: undefined };
+    expect(await (await liveCli([unmined]))(["--calls", `${ID},seenonly0001,${MAIN_ID},unknown00001`], io)).toBe(1);
     expect(text()).toMatch(/unknown00001: not in the call store/);
     expect(text()).toMatch(/seenonly0001: payment is "seen"/);
+    expect(text()).toMatch(/maincall0001 was not refreshed; run once with ZCASH_NETWORK=main/);
     await expect(readFile(evidenceFile())).rejects.toThrow();
   });
 
