@@ -18,6 +18,7 @@ The paywall can create a call with its own address, read it back, mark it served
 - `refreshCall` is a stub here that returns `getCall(id)`; core-2 replaces it in `refresh.ts`.
 - `isPaid(call)`: status `seen` with `minConfirmations` 0, or `confirmed`, and `paidZat >= amountZat`.
 - `markServed` sets `servedAt` and `result` once; a second call returns the stored call unchanged.
+- The prompt text is never stored (only `requestHash`). The model output is purged `PURGE_AFTER_HOURS` (default 24, `env()` in `src/lib/env.ts`) after `servedAt`: `result.output` becomes the empty string, `model` and `costCents` stay. Purge runs inside `readStore()` on every read, so no timer is needed. Export `isPurged(call)` for api-1.
 
 ## Files you own
 Create or change only these (paths under `web/` unless they start with `.`):
@@ -36,7 +37,7 @@ If you need to change a file not on this list, stop and ask the moderator.
 1. Write `store.ts`: `readStore()`, `writeStore(fn)` with the queue and atomic rename; create the folder and file on first write.
 2. Write `calls.ts`: `createCall`, `getCall`, `isPaid`, `markServed`, `listCalls` (newest first, `limit` default 50, max 200), `recordTopup`, `listTopups`, `toOperator` (parse with `CallOperatorSchema`), `toPublic` (parse with `CallPublicSchema`: no address, memo or txids).
 3. Write the `refreshCall` stub in `refresh.ts` and export everything from `index.ts`.
-4. Tests with a temp cwd: 100 calls give 100 distinct ids (the fixture client may repeat addresses, so assert ids only), markServed is idempotent, 20 concurrent `createCall` do not lose a write, `toOperator` drops `requestHash` and `result.output`, `toPublic` also drops `address`, `memo` and `payment.txids`.
+4. Tests with a temp cwd: 100 calls give 100 distinct ids (the fixture client may repeat addresses, so assert ids only), markServed is idempotent, 20 concurrent `createCall` do not lose a write, `toOperator` drops `requestHash` and `result.output`, `toPublic` also drops `address`, `memo` and `payment.txids`; a call served 25 hours ago reads back with an empty output.
 
 Every step must be verifiable. Never "improve", "clean up" or "make it nice".
 

@@ -28,6 +28,7 @@ Create or change only these (paths under `web/` unless they start with `.`):
 - `scripts/evidence.ts`
 - `scripts/audit.ts`
 - `../docs/evidence.json` (repository root `docs/`)
+- `../docs/audit-decrypt.txt`
 - `tests/unit/audit.test.ts`
 
 If you need to change a file not on this list, stop and ask the moderator.
@@ -41,6 +42,7 @@ If you need to change a file not on this list, stop and ask the moderator.
 3. Write `scripts/evidence.ts` and `scripts/audit.ts` (flags `--decrypt`, `--file`).
 4. Tests: `buildEvidence` skips unserved and unconfirmed calls and never outputs an address; `checkMined` pass, wrong height, unknown txid, endpoint down; `checkDecrypted` amount mismatch and memo mismatch.
 5. After the first real testnet calls and the top-up: run `npm run evidence`, commit `docs/evidence.json`, run `npm run audit:payments` and paste the output.
+6. Run `npm run audit:payments -- --decrypt` with our own `audit` wallet and commit its full output as `docs/audit-decrypt.txt` (one line per entry: txid, callId, amount, memo match). It holds only our own demo payments and no key. api-5 quotes it in `docs/evidence.md`; ui-5 shows it in the video.
 
 Every step must be verifiable. Never "improve", "clean up" or "make it nice".
 
