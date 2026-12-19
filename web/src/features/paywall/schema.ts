@@ -5,6 +5,8 @@ import { CallOperatorSchema, CallPublicSchema, PaymentStatusSchema, TopupSchema 
 // Frozen at spec time (SPEC.md, Architecture): the HTTP shapes every lane builds against.
 // The 402 body and the X-PAYMENT header follow the x402 layout with a "zcash-shielded" scheme.
 export const PAYMENT_HEADER = "x-payment";
+/** On every 200 of a paid route: the path of the public receipt. */
+export const RECEIPT_HEADER = "zatoll-receipt";
 export const X402_VERSION = 1;
 export const SCHEME = "zcash-shielded";
 

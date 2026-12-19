@@ -22,7 +22,7 @@ describe("serveMcp", () => {
       }
     }
     const push = (chunk: Uint8Array | null) => (queue.push(chunk), wake());
-    const done = serveMcp(t.tool, {
+    const done = serveMcp([t.tool], {
       input: input(),
       write: (line) => {
         expect(line).not.toContain("\n");

@@ -2,6 +2,7 @@
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { env, zecdAgentConfig } from "@/lib/env";
+import { createListTool } from "./list-tool";
 import { serveMcp, type McpIo } from "./mcp";
 import { SIMULATED } from "./pay-schema";
 import { createPayTool } from "./pay-tool";
@@ -63,7 +64,8 @@ async function start(args: string[], { log, fetch, ...io }: McpCliIo): Promise<v
   const wallet = live ? zecdSpendClient(zecdAgentConfig()) : null;
   const print = (line: string) => log(live ? line : `${SIMULATED}: ${line}`);
   print(`network ${network}, ${origins.join(", ")}, up to ${maxZat} zat a call and ${sessionZat} zat in all`);
-  await serveMcp(createPayTool({ origins, maxZat, sessionZat, network, wallet, log: print, fetch }), io);
+  const pay = createPayTool({ origins, maxZat, sessionZat, network, wallet, log: print, fetch });
+  await serveMcp([createListTool({ origins, maxZat, network, fetch }), pay], io);
 }
 
 function describe(err: unknown): string {
