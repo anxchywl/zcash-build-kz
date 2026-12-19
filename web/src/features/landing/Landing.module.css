@@ -13,9 +13,10 @@
   gap: var(--space-5);
 }
 
-/* above the drifting shapes */
+/* keeps the drifting shapes inside the hero and behind its text */
 .hero {
   position: relative;
+  isolation: isolate;
 }
 
 .intro {

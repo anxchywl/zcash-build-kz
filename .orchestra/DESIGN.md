@@ -36,7 +36,7 @@ Steps: `402 issued`, `seen` (mempool), `confirmed` (block N), `served`. Future s
 
 ## Landing hero
 The one place with an illustration and free motion; every other screen stays calm.
-- **The toll keeper** (`features/landing/hero/Keeper.tsx`): a keeper with a shield takes a coin from a small agent robot and lifts the bar. Flat inline SVG, one outline width, colors mixed from the tokens, so dark mode needs nothing extra. It breathes, blinks, follows the mouse with its eyes and plays a short action every 4 to 7 seconds. "Paid" plays when the main button is pointed at or focused.
+- **The toll keeper** (`features/landing/hero/Keeper.tsx`): a keeper with a shield takes a coin from a small agent robot and lifts the bar. Flat inline SVG, one outline width, colors mixed from the tokens, so dark mode needs nothing extra. It breathes, blinks, follows the mouse with its eyes and plays a short action every 4 to 7 seconds. "Paid" plays when the main button is pointed at or focused, and when the keeper is clicked.
 - **Drifting shapes** (`Drifters.tsx`): coins, QR tiles, "402" tiles and shields at 20 percent opacity behind the text. They move away from the cursor and never take a click or a touch. Below 1024 px only those beside the text stay.
 - Both are hidden from screen readers and stand still with `prefers-reduced-motion`, in a hidden tab, and (the shapes) off screen.
 

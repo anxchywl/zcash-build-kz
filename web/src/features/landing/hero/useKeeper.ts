@@ -6,10 +6,12 @@ const ACTIONS = { paid: 3000, look: 2000, tip: 1400, guard: 1600, beep: 1400 } a
 type Action = keyof typeof ACTIONS;
 const IDLE: Action[] = ["look", "tip", "guard", "beep"];
 const BLINK = 200;
+/** An idle action that a payment interrupts runs to its end this many times faster. */
+const HURRY = 4;
 
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 
-/** Idle actions, blinking, a gaze that follows the mouse, and "paid" when the hero button is pointed at. */
+/** Adapted from site/mascot.js in anxchywl/Shumy, see README. Idle actions, blinking, a gaze that follows the mouse, and "paid" when the hero button is pointed at. */
 export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const node = scene.current;
@@ -19,16 +21,29 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
     const payLink = node.closest("[data-hero]")?.querySelector("[data-pay]");
     const timers = { act: 0, next: 0, blink: 0, open: 0 };
     let last: Action | null = null;
+    let until = 0;
+    let paying = false;
     const canMove = () => !reduced.matches && !document.hidden;
 
     const play = (action: Action) => {
-      // a payment runs to its end: the bar never drops on the agent half way
-      if (!canMove() || node.dataset.act === "paid") return;
       node.dataset.act = last = action;
-      clearTimeout(timers.act);
-      timers.act = window.setTimeout(() => delete node.dataset.act, ACTIONS[action]);
+      until = performance.now() + ACTIONS[action];
+      timers.act = window.setTimeout(() => {
+        delete node.dataset.act;
+        paying = false;
+      }, ACTIONS[action]);
     };
-    const pay = () => play("paid");
+    const pay = () => {
+      // a payment runs to its end: the bar never drops on the agent half way
+      if (!canMove() || paying) return;
+      paying = true;
+      if (!node.dataset.act) return play("paid");
+      clearTimeout(timers.act);
+      for (const animation of node.getAnimations({ subtree: true })) {
+        if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.updatePlaybackRate(HURRY);
+      }
+      timers.act = window.setTimeout(() => play("paid"), Math.max(until - performance.now(), 0) / HURRY);
+    };
 
     const scheduleNext = () => {
       timers.next = window.setTimeout(() => {
@@ -46,6 +61,7 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
     };
     const stop = () => {
       Object.values(timers).forEach(clearTimeout);
+      paying = false;
       delete node.dataset.act;
       delete node.dataset.blink;
       gaze?.style.removeProperty("transform");

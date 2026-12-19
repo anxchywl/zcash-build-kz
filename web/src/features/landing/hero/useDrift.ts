@@ -8,7 +8,7 @@ const SPRING = 0.0006;
 /** A pointer that has not moved for this long pushes nothing, ms. */
 const FRESH = 120;
 
-/** Moves the children of the layer. Adapted from drifters.tsx in anxchywl/GoogleDevelopersGroup (MIT). */
+/** Moves the children of the layer. Adapted from drifters.tsx in anxchywl/GoogleDevelopersGroup (MIT, see README). */
 export function useDrift(layer: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const node = layer.current;
@@ -24,7 +24,9 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
       const known = now - pointer.at < FRESH;
       pointer = { x, y, dx: known ? x - pointer.x : 0, dy: known ? y - pointer.y : 0, at: now };
     };
-    const onPointer = (event: PointerEvent) => moveTo(event.clientX, event.clientY);
+    const onPointer = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") moveTo(event.clientX, event.clientY);
+    };
     // passive: a finger throws the shapes it passes and still scrolls the page
     const onTouch = (event: TouchEvent) => moveTo(event.touches[0].clientX, event.touches[0].clientY);
 

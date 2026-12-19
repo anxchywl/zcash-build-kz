@@ -1,9 +1,7 @@
-/* left and right are the page edges: no ancestor of the layer is positioned */
 .layer {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 640px;
+  inset: 0 calc(-1 * var(--space-4));
+  z-index: -1;
   overflow: hidden;
   pointer-events: none;
 }
