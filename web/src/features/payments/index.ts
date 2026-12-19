@@ -4,6 +4,7 @@ export {
   createCall,
   getCall,
   isPaid,
+  isPurged,
   listCalls,
   listTopups,
   markServed,

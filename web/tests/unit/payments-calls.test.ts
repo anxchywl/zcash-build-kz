@@ -6,6 +6,7 @@ import {
   createCall,
   getCall,
   isPaid,
+  isPurged,
   listCalls,
   listTopups,
   markServed,
@@ -81,6 +82,43 @@ describe("markServed", () => {
   it("fails on an unknown call, and the queue keeps working", async () => {
     await expect(markServed("missing00000", result)).rejects.toThrow("not found");
     await expect(createCall(input)).resolves.toBeTruthy();
+  });
+});
+
+describe("purge", () => {
+  const hoursLater = (hours: number) => {
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + hours * 3_600_000);
+  };
+
+  it("keeps the output for 23 hours", async () => {
+    const { id } = await createCall(input);
+    await markServed(id, result);
+    hoursLater(23);
+    const call = await getCall(id);
+    expect(call?.result?.output).toBe("first");
+    expect(isPurged(call!)).toBe(false);
+  });
+
+  it("deletes the output after 25 hours, also from the file, and keeps model and cost", async () => {
+    const { id } = await createCall(input);
+    await markServed(id, { ...result, output: "private summary" });
+    hoursLater(25);
+    const call = await getCall(id);
+    expect(call?.result).toEqual({ ...result, output: "" });
+    expect(isPurged(call!)).toBe(true);
+    expect(await readFile(storeFile(), "utf8")).not.toContain("private summary");
+  });
+
+  it("does not serve a purged call again", async () => {
+    const { id } = await createCall(input);
+    const { servedAt } = await markServed(id, result);
+    hoursLater(25);
+    expect(await markServed(id, { ...result, output: "second" })).toMatchObject({ servedAt, result: { output: "" } });
+  });
+
+  it("an unserved call is not purged", async () => {
+    expect(isPurged(await createCall(input))).toBe(false);
   });
 });
 
