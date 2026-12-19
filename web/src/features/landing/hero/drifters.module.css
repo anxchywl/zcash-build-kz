@@ -30,6 +30,7 @@
 /* one column: the shapes would sit under the text */
 @media (max-width: 1023px) {
   .wide {
-    display: none;
+    /* not display: none, the script needs its place when the window grows */
+    visibility: hidden;
   }
 }

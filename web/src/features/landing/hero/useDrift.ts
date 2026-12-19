@@ -5,9 +5,11 @@ const REACH = 54;
 const DAMPING = 0.95;
 /** Pull back to the home place, so shapes never pile up in a corner. */
 const SPRING = 0.0006;
-/** Shapes turn back this far from the side of the page, and this far above and below the layer, px. */
+/** Shapes turn back this far from the side of the page, and this far above and below the layer, px.
+ *  On a phone the header ends 32 px above it. */
 const PAGE_EDGE = 8;
-const OVERHANG = 40;
+const ABOVE = 22;
+const BELOW = 40;
 /** A pointer that has not moved for this long pushes nothing, ms. */
 const FRESH = 120;
 
@@ -64,7 +66,7 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
         s.vx *= DAMPING;
         s.vy *= DAMPING;
         const x = clamp(s.x + s.vx, PAGE_EDGE - origin.left - left, pageWidth - PAGE_EDGE - origin.left - left - size);
-        const y = clamp(s.y + s.vy, -OVERHANG - top, origin.height + OVERHANG - top - size);
+        const y = clamp(s.y + s.vy, -ABOVE - top, origin.height + BELOW - top - size);
         if (x !== s.x + s.vx) s.vx *= -0.5;
         if (y !== s.y + s.vy) s.vy *= -0.5;
         s.x = x;

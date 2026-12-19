@@ -50,6 +50,16 @@ test("nothing moves in the hero with reduced motion", async ({ page }) => {
   expect(await page.locator("main svg[style*=translate]").count()).toBe(0);
 });
 
+test("shapes hidden on a phone drift after the window grows", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByTestId("drifters").locator("svg:not([style*=translate])")).toHaveCount(0);
+  const places = () => page.getByTestId("drifters").locator("svg").evaluateAll((all) => all.map((el) => (el as SVGElement).style.translate));
+  const before = await places();
+  await expect.poll(async () => (await places()).every((place, i) => place !== before[i])).toBe(true);
+});
+
 test("long code scrolls inside its panel on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
