@@ -1,7 +1,7 @@
 // Guards against paying twice: the file of a top-up with an open result, and the pause after a sent one.
 import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
-import { listCalls, listTopups, recordTopup, TopupSchema } from "@/features/payments";
+import { listTopups, recordTopup, TopupSchema } from "@/features/payments";
 import { formatZec } from "@/lib/zcash";
 
 // Overpay shows the credits only after a few blocks; until then the old balance invites a second top-up
@@ -35,9 +35,6 @@ export async function recordByHand(txid: string, out: (text: string) => void): P
   // the same time and amount mean this very top-up was saved and only the cleanup failed
   if (stored && (stored.at !== pending.at || stored.amountZat !== pending.amountZat)) {
     throw new Error(`txid ${txid} belongs to an earlier top-up, so the result of this one is still unknown. ${recoverySteps()}`);
-  }
-  if ((await listCalls()).some((call) => call.payment.txids.includes(txid))) {
-    throw new Error(`txid ${txid} paid a call, it is not a top-up, so the result of this one is still unknown. ${recoverySteps()}`);
   }
   if (!stored) await recordTopup({ ...pending, txid });
   await rm(pendingPath());

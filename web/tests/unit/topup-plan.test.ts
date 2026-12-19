@@ -339,8 +339,14 @@ describe("topupCli", () => {
     expect((await cli(["--from-calls", CALL, "--send"])).sends).toEqual([]);
   });
 
-  it("keeps the guard when the recorded txid is the sale itself", async () => {
+  it("keeps the guard when the recorded txid is the sale itself, however old", async () => {
     await cli(["--from-calls", CALL, "--send"], { send: () => Promise.reject(new TypeError("fetch failed")) });
+    const { calls: [sale] } = JSON.parse(await readFile(store(), "utf8"));
+    const unpaid = { ...sale.payment, status: "requested", paidZat: 0, txids: [], seenAt: null };
+    const newer = Array.from({ length: 250 }, (_, i) => ({
+      ...sale, id: `newer${String(i).padStart(7, "0")}`, payment: unpaid, servedAt: null, result: null,
+    }));
+    await writeFile(store(), JSON.stringify({ calls: [sale, ...newer], topups: [] }));
     const t = await cli(["--record", "ef".repeat(32)]);
     expect(t).toMatchObject({ code: 1, sends: [] });
     expect(t.text).toContain("paid a call, it is not a top-up");
