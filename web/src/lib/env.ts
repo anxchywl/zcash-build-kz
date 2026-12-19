@@ -11,18 +11,26 @@ const EnvSchema = z.object({
   ZECD_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("watch"),
   ZECD_RPC_USER: z.string().optional(),
   ZECD_RPC_PASSWORD: z.string().optional(),
-  /** Testnet spending wallet in the same zecd, used only by scripts/agent.ts. */
+  /** Testnet spending wallet for scripts/agent.ts, in its own zecd with its own password, so the
+   *  server's credentials can never reach a wallet that spends. */
+  ZECD_AGENT_RPC_URL: z.url().default("http://127.0.0.1:18242"),
   ZECD_AGENT_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("agent"),
+  ZECD_AGENT_RPC_USER: z.string().optional(),
+  ZECD_AGENT_RPC_PASSWORD: z.string().optional(),
   /** Operator-only watch wallet (our own viewing key, never published) for audit --decrypt. */
   ZECD_AUDIT_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("audit"),
-  /** Mainnet zecd: the treasury spending wallet (scripts/topup.ts only) and its watch-only twin
-   *  that the server reads when ZCASH_NETWORK=main. */
+  /** Mainnet spending zecd with the treasury wallet, used only by scripts/topup.ts. */
   ZECD_MAIN_RPC_URL: z.url().default("http://127.0.0.1:8232"),
-  ZECD_MAIN_HEALTH_URL: z.url().default("http://127.0.0.1:9234"),
   ZECD_MAIN_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("treasury"),
-  ZECD_MAIN_WATCH_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("treasury_watch"),
   ZECD_MAIN_RPC_USER: z.string().optional(),
   ZECD_MAIN_RPC_PASSWORD: z.string().optional(),
+  /** Mainnet watch-only zecd the server reads when ZCASH_NETWORK=main: treasury_watch, imported
+   *  from the treasury UFVK, in its own daemon with its own password. */
+  ZECD_MAIN_WATCH_RPC_URL: z.url().default("http://127.0.0.1:8242"),
+  ZECD_MAIN_HEALTH_URL: z.url().default("http://127.0.0.1:9234"),
+  ZECD_MAIN_WATCH_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("treasury_watch"),
+  ZECD_MAIN_WATCH_RPC_USER: z.string().optional(),
+  ZECD_MAIN_WATCH_RPC_PASSWORD: z.string().optional(),
   OVERPAY_SOURCE: z.enum(["fixture", "live"]).default("fixture"),
   OVERPAY_API_URL: z.url().default("https://overpay.com/api/v1"),
   OVERPAY_API_KEY: z.string().optional(),
@@ -52,49 +60,45 @@ export function env(): Env {
 
 export type ZecdConfig = { rpcUrl: string; healthUrl: string; wallet: string; user: string; password: string };
 
-/** The watch-only wallet the server reads: testnet daemon by default, the mainnet daemon's
- *  treasury_watch when ZCASH_NETWORK=main. Throws when credentials are missing. */
+const trim = (url: string) => url.replace(/\/$/, "");
+
+function daemon(url: string, health: string, wallet: string, user: string | undefined, password: string | undefined, names: string): ZecdConfig {
+  if (!user || !password) throw new Error(`this path needs ${names} in web/.env`);
+  return { rpcUrl: trim(url), healthUrl: health ? trim(health) : "", wallet, user, password };
+}
+
+/** The watch-only wallet the server reads. Its daemon holds no spending wallet, so these
+ *  credentials cannot send: testnet `watch` by default, mainnet `treasury_watch` when
+ *  ZCASH_NETWORK=main. */
 export function zecdConfig(): ZecdConfig {
   const e = env();
   if (e.ZCASH_NETWORK === "main") {
-    return { ...zecdMainConfig(), healthUrl: e.ZECD_MAIN_HEALTH_URL.replace(/\/$/, ""), wallet: e.ZECD_MAIN_WATCH_WALLET };
+    return daemon(e.ZECD_MAIN_WATCH_RPC_URL, e.ZECD_MAIN_HEALTH_URL, e.ZECD_MAIN_WATCH_WALLET,
+      e.ZECD_MAIN_WATCH_RPC_USER, e.ZECD_MAIN_WATCH_RPC_PASSWORD, "ZECD_MAIN_WATCH_RPC_USER and ZECD_MAIN_WATCH_RPC_PASSWORD");
   }
-  if (!e.ZECD_RPC_USER || !e.ZECD_RPC_PASSWORD) {
-    throw new Error("CHAIN_SOURCE=zecd needs ZECD_RPC_USER and ZECD_RPC_PASSWORD in web/.env");
-  }
-  return {
-    rpcUrl: e.ZECD_RPC_URL.replace(/\/$/, ""),
-    healthUrl: e.ZECD_HEALTH_URL.replace(/\/$/, ""),
-    wallet: e.ZECD_WALLET,
-    user: e.ZECD_RPC_USER,
-    password: e.ZECD_RPC_PASSWORD,
-  };
+  return daemon(e.ZECD_RPC_URL, e.ZECD_HEALTH_URL, e.ZECD_WALLET, e.ZECD_RPC_USER, e.ZECD_RPC_PASSWORD,
+    "ZECD_RPC_USER and ZECD_RPC_PASSWORD");
 }
 
-/** The testnet spending wallet for scripts/agent.ts: same daemon and credentials, another wallet. */
-export function zecdAgentConfig(): ZecdConfig {
-  return { ...zecdConfig(), wallet: env().ZECD_AGENT_WALLET };
-}
-
-/** The auditor's watch-only wallet for scripts/audit.ts --decrypt. */
+/** The operator's own watch wallet for scripts/audit.ts --decrypt, in the testnet watch daemon. */
 export function zecdAuditConfig(): ZecdConfig {
-  return { ...zecdConfig(), wallet: env().ZECD_AUDIT_WALLET };
+  const e = env();
+  return daemon(e.ZECD_RPC_URL, e.ZECD_HEALTH_URL, e.ZECD_AUDIT_WALLET, e.ZECD_RPC_USER, e.ZECD_RPC_PASSWORD,
+    "ZECD_RPC_USER and ZECD_RPC_PASSWORD");
 }
 
-/** The mainnet treasury spending wallet. Throws when credentials are missing; the web server
- *  never spends with it, only scripts/topup.ts does. */
+/** The testnet spending wallet, only for scripts/agent.ts, in its own daemon. */
+export function zecdAgentConfig(): ZecdConfig {
+  const e = env();
+  return daemon(e.ZECD_AGENT_RPC_URL, "", e.ZECD_AGENT_WALLET, e.ZECD_AGENT_RPC_USER, e.ZECD_AGENT_RPC_PASSWORD,
+    "ZECD_AGENT_RPC_USER and ZECD_AGENT_RPC_PASSWORD");
+}
+
+/** The mainnet treasury spending wallet, only for scripts/topup.ts; the web server never uses it. */
 export function zecdMainConfig(): ZecdConfig {
   const e = env();
-  if (!e.ZECD_MAIN_RPC_USER || !e.ZECD_MAIN_RPC_PASSWORD) {
-    throw new Error("mainnet needs ZECD_MAIN_RPC_USER and ZECD_MAIN_RPC_PASSWORD in web/.env");
-  }
-  return {
-    rpcUrl: e.ZECD_MAIN_RPC_URL.replace(/\/$/, ""),
-    healthUrl: "",
-    wallet: e.ZECD_MAIN_WALLET,
-    user: e.ZECD_MAIN_RPC_USER,
-    password: e.ZECD_MAIN_RPC_PASSWORD,
-  };
+  return daemon(e.ZECD_MAIN_RPC_URL, "", e.ZECD_MAIN_WALLET, e.ZECD_MAIN_RPC_USER, e.ZECD_MAIN_RPC_PASSWORD,
+    "ZECD_MAIN_RPC_USER and ZECD_MAIN_RPC_PASSWORD");
 }
 
 export type OverpayConfig = { apiUrl: string; apiKey: string; model: string };

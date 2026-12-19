@@ -24,6 +24,8 @@ export const CallResultSchema = z.object({
   model: z.string().min(1),
   costCents: z.number().nonnegative(),
   output: z.string(),
+  /** Overpay order that produced the output, for docs/evidence; operator view only */
+  overpayOrderId: z.string().min(1).optional(),
 });
 export type CallResult = z.infer<typeof CallResultSchema>;
 
@@ -53,8 +55,9 @@ export type CallOperator = z.infer<typeof CallOperatorSchema>;
 
 /** What anyone with a call id sees (receipt, polling): no address, memo or txids, so the
  *  web app never republishes what the viewing key protects. */
-export const CallPublicSchema = CallOperatorSchema.omit({ address: true, memo: true, payment: true }).extend({
+export const CallPublicSchema = CallOperatorSchema.omit({ address: true, memo: true, payment: true, result: true }).extend({
   payment: PaymentSchema.omit({ txids: true }),
+  result: CallResultSchema.omit({ output: true, overpayOrderId: true }).nullable(),
 });
 export type CallPublic = z.infer<typeof CallPublicSchema>;
 
@@ -64,5 +67,7 @@ export const TopupSchema = z.object({
   amountZat: Zat.positive(),
   amountCents: z.number().int().positive(),
   at: UnixSeconds,
+  /** calls whose earned ZEC paid for this top-up (the mainnet sale); empty for a manual one */
+  fundedByCallIds: z.array(z.string().regex(/^[a-z0-9]{12}$/)).optional(),
 });
 export type Topup = z.infer<typeof TopupSchema>;
