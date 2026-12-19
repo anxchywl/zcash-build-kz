@@ -13,6 +13,7 @@ import { earnedByCalls, fetchRate, planTopup, topupFeeZat, WaitingError } from "
 
 const USAGE =
   "usage: npm run topup -- --from-calls ID,ID shows the plan, npm run topup -- --from-calls ID,ID --send pays it, " +
+  "--manual in place of --from-calls sends a top-up not tied to a call, " +
   "npm run topup -- --record TXID records a top-up with an unknown result";
 const FIXTURE_LABEL = "fixture Overpay data, nothing is sent";
 const MEMO = "z402:topup";
@@ -30,6 +31,7 @@ function parseFlags(args: string[]) {
     "from-calls": { type: "string" },
     "dry-run": { type: "boolean", default: false },
     send: { type: "boolean", default: false },
+    manual: { type: "boolean", default: false },
     record: { type: "string" },
   } as const;
   try {
@@ -40,10 +42,13 @@ function parseFlags(args: string[]) {
 }
 
 function readArgs(args: string[]) {
-  const { record, "from-calls": list, "dry-run": dryRun, send } = parseFlags(args);
+  const { record, "from-calls": list, "dry-run": dryRun, send, manual } = parseFlags(args);
   if (send && dryRun) throw new Error(`--send and --dry-run exclude each other. ${USAGE}`);
-  if (record !== undefined && (list !== undefined || dryRun || send)) throw new Error(`--record runs on its own. ${USAGE}`);
+  if (record !== undefined && (list !== undefined || dryRun || send || manual)) throw new Error(`--record runs on its own. ${USAGE}`);
   if (record !== undefined && !/^[0-9a-f]{64}$/.test(record)) throw new Error(`--record needs a txid. ${USAGE}`);
+  if (manual && list !== undefined) throw new Error(`--manual and --from-calls exclude each other. ${USAGE}`);
+  // npm drops a --from-calls given before its -- and would leave a lone --send
+  if (send && !manual && list === undefined) throw new Error(`--send needs --from-calls or --manual. ${USAGE}`);
   const callIds = list === undefined ? [] : list.split(",").map((id) => id.trim());
   if (callIds.some((id) => !/^[a-z0-9]{12}$/.test(id))) throw new Error(`--from-calls needs call ids split by commas. ${USAGE}`);
   if (new Set(callIds).size !== callIds.length) throw new Error(`--from-calls names the same call twice. ${USAGE}`);

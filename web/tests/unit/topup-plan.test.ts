@@ -184,7 +184,7 @@ describe("topupCli", () => {
   });
 
   it("sends TOPUP_AMOUNT_CENTS without --from-calls", async () => {
-    const t = await cli(["--send"], { vars: { ZCASH_NETWORK: "test", CHAIN_SOURCE: "fixture" } });
+    const t = await cli(["--manual", "--send"], { vars: { ZCASH_NETWORK: "test", CHAIN_SOURCE: "fixture" } });
     expect(t.code).toBe(0);
     expect(t.sends[0][1]).toMatchObject([{ address: PAYEE, amount: "0.0015009" }]);
     expect(t.text).toContain("manual top-up, not tied to a call");
@@ -202,7 +202,7 @@ describe("topupCli", () => {
     expect(existsSync(pending())).toBe(false);
   });
 
-  it.each([[[]], [["--send"]]])("never pays with the fixture Overpay client and the arguments %j", async (args) => {
+  it.each([[[]], [["--manual", "--send"]]])("never pays with the fixture Overpay client and the arguments %j", async (args) => {
     const t = await cli(args, { vars: { OVERPAY_SOURCE: "fixture", TOPUP_THRESHOLD_CENTS: "5000" } });
     expect(t).toMatchObject({ code: 0, sends: [] });
     for (const line of t.lines) expect(line).toMatch(/^fixture Overpay data, nothing is sent: /);
@@ -239,7 +239,7 @@ describe("topupCli", () => {
     ["a rate without its time", { rate: () => json({ zcash: { usd: 666 } }) }, "unknown shape"],
     ["a stale rate", { rate: () => json({ zcash: { usd: 666, last_updated_at: unix() - 700 } }) }, "minutes old"],
   ])("stops before sending on %s", async (_name, world, message) => {
-    const t = await cli(["--send"], world);
+    const t = await cli(["--manual", "--send"], world);
     expect(t).toMatchObject({ code: 1, sends: [] });
     expect(t.text).toContain(message);
     expect(existsSync(pending())).toBe(false);
@@ -266,7 +266,7 @@ describe("topupCli", () => {
     expect(t.text).toContain("already paid for the top-up");
   });
 
-  it.each([["--from-calls", `${CALL},${CALL}`], ["--from-calls", ""], ["--dryrun"], [CALL], ["--record", "abc"], ["--record", TXID, "--dry-run"], ["--record", TXID, "--send"], ["--send", "--dry-run"]])(
+  it.each([["--from-calls", `${CALL},${CALL}`], ["--from-calls", ""], ["--dryrun"], [CALL], ["--record", "abc"], ["--record", TXID, "--dry-run"], ["--record", TXID, "--send"], ["--send", "--dry-run"], ["--send"], ["--manual", "--from-calls", CALL, "--send"]])(
     "refuses the arguments %s %s",
     async (...args) => {
       const t = await cli(args.filter((arg) => arg !== undefined));
@@ -286,7 +286,7 @@ describe("topupCli", () => {
     expect(t.sends).toHaveLength(1);
     expect(t.text).toContain("may have been sent");
     expect(t.text).toContain("Look at the transactions of the treasury wallet first");
-    for (const args of [["--from-calls", CALL, "--send"], ["--send"]]) {
+    for (const args of [["--from-calls", CALL, "--send"], ["--manual", "--send"]]) {
       const again = await cli(args);
       expect(again).toMatchObject({ code: 1, sends: [] });
       expect(again.text).toContain("no known result");
@@ -307,7 +307,7 @@ describe("topupCli", () => {
   });
 
   it("allows a rerun when zecd certainly sent nothing", async () => {
-    const t = await cli(["--send"], { operation: () => ({ status: "failed", error: { code: -6, message: "short" } }) });
+    const t = await cli(["--manual", "--send"], { operation: () => ({ status: "failed", error: { code: -6, message: "short" } }) });
     expect(t.code).toBe(1);
     expect(existsSync(pending())).toBe(false);
   });
