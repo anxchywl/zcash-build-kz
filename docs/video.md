@@ -259,7 +259,222 @@ ffmpeg -i "input.mov" -vf fps=30 -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags
 ---
 
 ## Shot list and timings
-(Nurs fills this in after the dry run.)
+
+This is the version to record. Where it differs from sections 1 to 7, this list wins; the changes are listed under "What changed from the kit". `SPEC.md`, Demo script, sets the beats.
+
+- Recording: Sunday Dec 20, 18:00, after the freeze, on the frozen commit. `CHAIN_SOURCE=zecd` and `OVERPAY_SOURCE=live` only. Fixture data never appears.
+- Words in square brackets are slots. Fill them from the take that is in the cut, never before it.
+- App timestamps are whole seconds, so every time on screen reads like `seen 4 s`, with no tenths.
+- A take is real time. A cut inside a wait is a visible cut, and the elapsed seconds on screen stay the real ones.
+- Say "shielded notes" for what the wallets hold. Do not say z402 is the first 402 payment on Zcash.
+
+### Beat 1, the problem (0:00 to 0:20)
+
+**S1, 0:00 to 0:10**
+- Screen: landing page `/` full frame, light theme, "Live, testnet" in the header. Slow push in. Text: `AI agents cannot sign up.`
+- Voice: "An AI agent can call almost any API, until the API wants money. It cannot fill in a sign-up form or hold a card."
+- Prepares: Nurs, clip B01, 25 s of the landing with the pointer out of frame.
+- Fallback: a 2x still of the same live page. Nothing here depends on the chain.
+
+**S2, 0:10 to 0:20**
+- Screen: the landing shrinks to the right two thirds. Text on the left: `Every public payment is readable.`
+- Voice: "And on a public chain, anyone can read every purchase it makes. z402 lets it pay for each call in shielded Zcash."
+- Prepares: Nurs, same clip as S1.
+- Fallback: same as S1.
+
+### Beat 2, the agent pays (0:20 to 1:10)
+
+One continuous take, terminal left and `/dashboard` right, "Live, testnet" in frame. Command, from `web/`: `npm run agent -- --text "$(cat demo/input.txt)"`.
+
+**S3, 0:20 to 0:28**
+- Screen: both windows at rest, then the command runs and prints the spendable note count. Text: `testnet, recorded [date time]`, kept until 1:10.
+- Voice: "On the left is an agent in a terminal, on the right the dashboard of the service it calls."
+- Prepares: Nurs, clips B02 and B03. Askar, the agent wallet with 12 spendable notes.
+- Fallback: the backup take (checklist, part 1).
+
+**S4, 0:28 to 0:42**
+- Screen: the `challenge:` line with the price and the address; the dashboard row shows Requested. The price line is marked in amber. Text: `402 Payment Required`, `0.001 TAZ`.
+- Voice: "The agent asks for a summary. The server answers with 402, Payment Required, and says what to pay: one thousandth of a TAZ, to a fresh shielded address made for this call."
+- Prepares: same take.
+- Fallback: the backup take. If the Requested row lasts less than one dashboard refresh (3 s), hold the frame where the terminal shows the challenge and do not claim the row was seen.
+
+**S5, 0:42 to 0:56**
+- Screen: `paid: txid ...` in the terminal, readable for at least 2 s; the row turns to Seen; the timeline draws under both halves with the dashboard's seconds.
+- Voice: "The agent pays with a real testnet transaction. The server holds only a viewing key, and it sees the payment in the mempool, before any block. In this run that took [N] seconds."
+- Voice if the team chose the 1-confirmation fallback at Sunday 12:00: "The agent pays with a real testnet transaction. The server holds only a viewing key, and it sees the payment once it is in a block. In this run that was block [N]."
+- Prepares: same take. Nurs fills `[N]` from the terminal line `seen after N s`, which counts from the payment. The dashboard counts from the 402, so its number is larger; keep both as they are.
+- Fallback: the backup take, with its own number and its own date.
+
+**S6, 0:56 to 1:10**
+- Screen: the `output:` line with the summary, held 2 s; the row turns to Served.
+- Voice: "The row goes from requested to seen to served, and the summary prints. One payment buys one answer, and asking again for the same call returns the same answer at no extra cost."
+- Prepares: same take. Max, Overpay credit and the live key on the recording machine.
+- Fallback: if Overpay answers 502, the call stays paid, but this take is over. Use the backup take.
+
+### Beat 3, a person pays (1:10 to 1:45)
+
+**S7, 1:10 to 1:24**
+- Screen: framed `/try` at 375 px on the right, "Live, testnet" visible. Clear the example, paste the text of `web/demo/input.txt`, press "Get a summary"; the QR and the price appear. Text: `Pay as a person.`
+- Voice: "A person can pay the same way. This is the try page at phone size. Paste the same text, and the page shows a QR code with the address and the price."
+- Prepares: Nurs, clip B04, browser device mode 375 x 812 at scale 3.
+- Fallback: the backup take.
+
+**S8, 1:24 to 1:35**
+- Screen: second framed phone on the left, Zingo on testnet scans the QR and sends. On the right the status turns to Seen and the timeline shows `seen [N] s`.
+- Voice: "Scan it with Zingo, a Zcash wallet, on testnet, and send. The status turns to seen, then the summary appears."
+- Prepares: Nurs, clip B05, the phone's own screen recording, started at the same moment as B04. Zingo holds confirmed shielded TAZ.
+- Fallback: if Zingo does not scan, copy the payment link into Zingo and say "Open the link in Zingo" in place of "Scan it with Zingo". If no human wallet can pay on the day, use the backup take of this beat; never pay from the agent wallet and call it a person.
+
+**S9, 1:35 to 1:45**
+- Screen: the summary, then the receipt page: "Paid and served", amount, timeline. Text: `A receipt you can share.`
+- Voice: "Its receipt has a link you can share, because it leaves out the address, the memo and the transaction id."
+- Prepares: Nurs, end of clip B04.
+- Fallback: open the receipt of the backup take's call.
+
+### Beat 4, what the chain shows (1:45 to 2:15)
+
+**S10, 1:45 to 1:59**
+- Screen: testnet explorer page of the txid from S5, framed, slow push to the fee and the missing sender and amount. Text: `Fee, actions and time. Nothing about who or how much.`
+- Voice: "Here is the agent's payment as everyone else sees it. A testnet explorer shows the fee, the number of actions and the time. The sender, the receiver and the amount are encrypted."
+- Prepares: Nurs, clip B06, taken once the transaction is mined. The agent's payment is used because its txid was readable in S5; `/try` shows no txid.
+- Fallback: explorer down: a second testnet explorer, else a 2x screenshot of the real page taken earlier, with its date on screen.
+
+**S11, 1:59 to 2:02**
+- Screen: `docs/audit-decrypt.txt` full frame, the row with the same txid marked in amber: txid, callId, amount, memo match. Text: `Our own payments only.`
+- Voice: "Our viewing key finds its call."
+- Prepares: Askar, the file from `npm run audit:payments -- --decrypt`, run again after the takes so it lists this txid. Nurs, clip B10.
+- Fallback: if the take's txid is not in the file, show a row that is and say "Our viewing key finds each call." No file: cut S11 and give its 3 s to S12.
+
+**S12, 2:02 to 2:15**
+- Screen: the receipt's table "What Zcash hides and what still leaks", slow scroll through the seven rows. Text: `What still leaks.`
+- Voice: "The receipt also says what still leaks. The server sees the agent's IP address and timing, and the model provider reads the text."
+- Prepares: Nurs, clip B11, the receipt of the S5 call at desktop width.
+- Fallback: a 2x still of the same page.
+
+### Beat 5, the one real sale (2:15 to 2:45)
+
+A clip recorded by Askar by Sunday 15:00, not live at 18:00. Text through the whole beat: `mainnet, recorded [date time]`.
+
+**S13, 2:15 to 2:29**
+- Screen: `/try` with "Live, mainnet" in the header, the QR, the status turning to Seen, the summary. Text: `One real sale.`
+- Voice: "All of that was testnet money, which is not real. So we made one real sale, on mainnet. A teammate paid for one call from their own wallet, [about three thousandths of a ZEC]."
+- Prepares: Askar, clip B12 and the gateway in mainnet mode. Max, the payment from their own shielded wallet.
+- Fallback: none by simulation. No sale by 15:00: cut S13 to S15, see "If the sale did not happen".
+
+**S14, 2:29 to 2:38**
+- Screen: terminal, `npm run topup -- --from-calls [callId]` and the printed mainnet txid, readable for at least 2 s. A visible cut and the clock show the wait for 10 confirmations. Text: the txid in monospace.
+- Voice: "After ten confirmations, topup sent what that call earned, minus the network fee, to Overpay, which sells us the model."
+- Prepares: Askar, clip B08.
+- Fallback: if the clip is unreadable, the mainnet explorer page of the top-up txid, dated.
+
+**S15, 2:38 to 2:45**
+- Screen: the Overpay balance before and after, with the time of each. Text: `credited [date time]`.
+- Voice: "The credits arrived. One paid call paid for its own AI."
+- Prepares: Askar, clip B09, cropped so no account name, email or key is visible.
+- Fallback: the Overpay balance on our own `/dashboard` with its time. If the credits did not arrive, show the sent top-up only and replace the line with "The transfer is on chain."
+
+### Beat 6, one line (2:45 to 2:59)
+
+**S16, 2:45 to 2:50**
+- Screen: the code, large, on the dark ground, copied from the frozen route file: `export const POST = withPaywall(handler, { route: "summarize", priceZat: 100_000, schema: SummarizeRequestSchema, description: "One summary" })`
+- Voice: "To charge for a route, wrap its handler in this line."
+- Prepares: Nurs, still A02. Max confirms it matches the frozen `web/src/app/api/summarize/route.ts`.
+- Fallback: none needed, it is a still.
+
+**S17, 2:50 to 2:56**
+- Screen: the real 402 body from `POST /api/summarize` on testnet: `x402Version`, `scheme`, `maxAmountRequired`, `payTo`.
+- Voice: "Unpaid requests get the 402 and a price. Paid ones get the answer."
+- Prepares: Nurs, still A03, saved from a live response during the session.
+- Fallback: the body saved during the backup take.
+
+**S18, 2:56 to 2:59**
+- Screen: end card: `z402`, the repository address, `Built with AI help, see README.` and, if the voice is synthetic, `Voice: AI generated.`
+- Voice: "Which route would you charge for?"
+- Prepares: Nurs, still A04. Max confirms the repository is public.
+- Fallback: none needed, it is a still.
+
+### Timing check
+
+| Beat | Range | Shots, seconds | Sum |
+|---|---|---|---|
+| 1 | 0:00 to 0:20 | 10 + 10 | 20 |
+| 2 | 0:20 to 1:10 | 8 + 14 + 14 + 14 | 50 |
+| 3 | 1:10 to 1:45 | 14 + 11 + 10 | 35 |
+| 4 | 1:45 to 2:15 | 14 + 3 + 13 | 30 |
+| 5 | 2:15 to 2:45 | 14 + 9 + 7 | 30 |
+| 6 | 2:45 to 2:59 | 5 + 6 + 3 | 14 |
+| Total | | | 179 s, 2:59 |
+
+The end card is inside the total. One second stays free because an export can round up.
+
+Voice length at 147 words a minute, counted from the lines above (391 words):
+
+| Beat | Words | Spoken | Slot |
+|---|---|---|---|
+| 1 | 46 | 19 s | 20 s |
+| 2 | 117 | 48 s | 50 s |
+| 3 | 72 | 29 s | 35 s |
+| 4 | 61 | 25 s | 30 s |
+| 5 | 65 | 27 s | 30 s |
+| 6 | 30 | 12 s | 14 s |
+
+The rest of each slot is for pauses and the 1.2 s gap between parts. If a spoken part runs over its slot, cut a sentence; never speed up the voice.
+
+### If the sale did not happen
+Beat 5 becomes 2:15 to 2:28, `/dashboard` on testnet with earnings, AI cost and "Margin (testnet, nominal)", voice: "All of that was testnet money, which is not real. The model behind each summary is paid for separately, through Overpay." The film ends at 2:42. Nothing says or shows a mainnet payment, and `SPEC.md` and the README must say the same.
+
+### What changed from the kit
+- Times are whole seconds (the kit's `3.8 s` examples are tenths).
+- Voice for beats 5 and 6 is shorter. The draft has 82 and 35 words, too long at 145 to 150 words a minute once pauses and the 3 s end card are counted.
+- Beat 5 shows the sale on `/try` first. The kit's visual plan starts with the testnet dashboard and never shows the sale.
+- "Money a customer paid" became "a teammate paid", because Max is on the team.
+- "Exactly what that call earned" became "minus the network fee", as the top-up works.
+- Beat 4 text adds the number of actions, which is public too, uses the real receipt table in place of still A01, and adds the audit file.
+- Beat 3 says "at phone size", because B04 is a browser in device mode.
+
+---
+
+## Pre-recording checklist
+
+### 1. Sunday 12:00 to 15:00, while things work
+- [ ] Nurs and Askar: record a backup take of beats 2 and 3 on testnet as soon as the first full paid call works, in live mode, with the clock in frame. Save the 402 body and an explorer screenshot too. Every fallback above is this take.
+- [ ] Team: decide 0-conf or the 1-confirmation fallback. Pick the matching S5 voice line.
+- [ ] Nurs: pay one `/try` call from Zingo on testnet (spike S2 is still open). If the QR fails, use the S8 fallback.
+- [ ] Askar: check that Overpay's 100 cent minimum fits inside the mainnet price minus the fee at the day's rate, before Max pays.
+- [ ] Askar and Max: the mainnet sale. Clips B12, B08 and B09 recorded with the time on screen, both txids noted.
+- [ ] Askar: hand the three clips to Nurs by 15:00. Nurs plays each one to the end and scrubs it for secrets.
+
+### 2. By 17:30
+- [ ] Askar: refill the agent wallet and run `npm run agent -- --split 12` at 17:30, 30 minutes before the take. The new notes need 3 or 4 confirmations.
+- [ ] Nurs: Zingo on the phone holds confirmed shielded TAZ for three payments.
+- [ ] Max: Overpay has credit for ten summaries and the daily limit on the key leaves room.
+- [ ] Max: `web/demo/input.txt` and the README disclosure are on `main`.
+
+### 3. At 18:00, on the frozen commit
+- [ ] `npm run build && npm start` in `web/`; no dev badge. `ZCASH_NETWORK=test`, `CHAIN_SOURCE=zecd`, `OVERPAY_SOURCE=live`.
+- [ ] `GET /api/health` says `"source":"zecd"` and the header reads "Live, testnet" on `/`, `/try`, `/dashboard` and the receipt.
+- [ ] The text "Fixture data, no payment was made" is on no page. If it is, stop: that take cannot be used.
+- [ ] Testnet earnings on `/dashboard` do not include the mainnet sale.
+- [ ] `npm run agent`, `npm run topup` and the audit take the flags written in this list; `core-4` and `core-6` were not merged when it was written.
+- [ ] Every page opened once. Operator sign-in done before recording; the token is never typed on camera.
+- [ ] The agent prints at least 3 spendable notes. Keep 3 for retakes.
+- [ ] Count requests: the server refuses more than 10 unpaid calls a minute from one address. Wait a minute between takes.
+
+### 4. Privacy, before every take
+- [ ] Separate browser profile: no bookmarks bar, extensions, saved accounts or address suggestions.
+- [ ] Do Not Disturb on the Mac and the phone. No email, phone number, carrier name or contact visible.
+- [ ] New terminal window, short prompt without user name or path, history cleared from view, 20 pt or larger.
+- [ ] No `.env`, key, seed, viewing key, operator token or Overpay account page anywhere on screen. No wallet backup screen in Zingo.
+
+### 5. After the takes, before the cut
+- [ ] Askar: once the new payments are mined, run `npm run evidence -- --calls` with the earlier demo callIds plus the ones used in the cut, ours only, then `npm run audit:payments` and the `--decrypt` run. Nurs records S10 to S12 after that.
+- [ ] Moderator: agree to commit the updated `docs/evidence.json`, `docs/evidence.md` and `docs/audit-decrypt.txt` after the 18:00 freeze, data only. Otherwise the film shows txids the repo does not list.
+- [ ] Nurs: fill every slot from the chosen take and search `copy.ts` and the voice text for `[N]`, `[date time]` and `[callId]`; none may be left.
+- [ ] Nurs: read each number in the voice against the frame it sits on.
+- [ ] Nurs: `ffprobe` reports 180 s or less. Then section 7, item by item.
+- [ ] Nurs: post before Sunday 22:00 and put the link below.
+
+---
 
 ## Posted video
 (Link to the post in the event channel.)
