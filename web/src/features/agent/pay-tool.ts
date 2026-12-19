@@ -1,8 +1,8 @@
 import { PAYMENT_HEADER, type PaymentRequirements } from "@/features/paywall";
 import { ChainRpcError, ChainUnavailableError, type Network } from "@/lib/zcash";
-import { explain, InputSchema, NotSentError, parsePaid, readCapped, requestKey, RETRY_ADVICE, SIMULATED } from "./pay-schema";
-import { payingFetch, paymentHeader } from "./paying-fetch";
-import { CALL_FEE_ZAT, type SpendClient, type ZecdWallet } from "./spend";
+import { explain, InputSchema, parsePaid, requestKey, RETRY_ADVICE, SIMULATED } from "./pay-schema";
+import { payingFetch, paymentHeader, readCapped } from "./paying-fetch";
+import { CALL_FEE_ZAT, NotSentError, type SpendClient, type ZecdWallet } from "./spend";
 
 export type PayLimits = { origins: string[]; maxZat: number; sessionZat: number };
 export type PayToolOptions = PayLimits & {
@@ -25,6 +25,7 @@ const MAX_OUTPUT_CHARS = 20_000;
 const MAX_ERROR_CHARS = 500;
 const NEVER_PAYS: SpendClient = { send: async () => Promise.reject(new NotSentError("a retry never pays")) };
 
+type Paid = ReturnType<typeof parsePaid>;
 type Payment = { callId: string; txid: string | null; priceZat: number; feeZat: number };
 
 const nothingSent = (err: unknown) => err instanceof ChainRpcError || err instanceof ChainUnavailableError;
@@ -71,7 +72,7 @@ export function createPayTool(opts: PayToolOptions) {
           unanswered.set(key, payment);
           log(`paying call ${callId}: ${payment.priceZat} zat plus about ${payment.feeZat} zat fee`);
           tell(ctx, `paying ${payment.priceZat} zat for call ${callId}`);
-          payment.txid = wallet ? (await wallet.send(req)).txid : "simulated";
+          payment.txid = wallet ? (await wallet.send({ ...req, signal })).txid : "simulated";
           log(`paid call ${callId}: ${wallet ? `txid ${payment.txid}` : "no wallet was called"}`);
           tell(ctx, "paid, waiting for the answer");
           return { txid: payment.txid };
@@ -121,17 +122,19 @@ export function createPayTool(opts: PayToolOptions) {
     }
   }
 
-  function answered(url: URL, text: string, callId: string | undefined, payment: Payment | undefined): ToolResult {
-    const paid = parsePaid(text);
+  function answered(url: URL, paid: Paid, text: string, callId: string | undefined, payment: Payment | undefined): ToolResult {
     const output = paid?.output ?? text;
     const id = callId ?? payment?.callId;
+    const proven = id !== undefined && paid?.call.id === id;
     const own = wallet ? "paid" : SIMULATED;
-    const earlier = wallet ? "no new payment, this call was paid before" : "no new payment, the earlier one was simulated too";
+    const before = wallet ? "this call was paid before" : "the earlier one was simulated too";
+    const earlier = `no new payment, ${proven ? before : "and this answer does not prove that the call was ever paid"}`;
     return result(false, {
       payment: callId ? earlier : payment ? own : "none, the API did not ask for one",
-      ...(id && { call_id: id, price_zat: paid?.call.amountZat }),
+      ...(id && { call_id: id }),
+      ...(proven && { price_zat: paid?.call.amountZat }),
       ...(payment && paymentFields(payment)),
-      ...(id && paid && { receipt_url: `${url.origin}/calls/${id}` }),
+      ...(proven && { receipt_url: `${url.origin}/calls/${id}` }),
       api_output: output.slice(0, MAX_OUTPUT_CHARS),
       ...(output.length > MAX_OUTPUT_CHARS && { api_output_cut_at: MAX_OUTPUT_CHARS }),
     });
@@ -152,7 +155,8 @@ export function createPayTool(opts: PayToolOptions) {
     const { body, max_zat, call_id } = parsed.data;
     const url = new URL(parsed.data.url);
     url.hash = "";
-    if (!origins.includes(url.origin) || url.username || url.password) {
+    // the origin of a blob: url is that of the address inside it
+    if (!/^https?:$/.test(url.protocol) || !origins.includes(url.origin) || url.username || url.password) {
       return refuse(`This url is not allowed. The operator allows ${origins.join(", ")}`);
     }
 
@@ -170,9 +174,10 @@ export function createPayTool(opts: PayToolOptions) {
       const open = unanswered.get(key);
       const payment = callId && open?.callId !== callId ? undefined : open;
       if (status === 200) {
-        // a cancelled request gets no response, so its answer can still be asked for
-        if (payment && !ctx.signal.aborted) unanswered.delete(key);
-        return answered(url, text, callId, payment);
+        const paid = parsePaid(text);
+        // kept after a cancelled request, which gets no response, and after a retry that proves nothing
+        if (payment && !ctx.signal.aborted && (!callId || paid?.call.id === callId)) unanswered.delete(key);
+        return answered(url, paid, text, callId, payment);
       }
       if (payment && !callId) return noAnswer(payment, status);
       const redirected = status >= 300 && status < 400;

@@ -83,6 +83,16 @@ describe("payingFetch", () => {
     expect(t.spend.send).not.toHaveBeenCalled();
   });
 
+  it("stops reading a 402 body at 256 KB and refuses it", async () => {
+    let pulled = 0;
+    const chunk = new TextEncoder().encode(" ".repeat(64 * 1024));
+    const endless = new ReadableStream({ pull: (controller) => (pulled++, controller.enqueue(chunk)) });
+    const opts = { ...setup(challenge(), []).opts, fetch: async () => new Response(endless, { status: 402 }) };
+    await expect(payingFetch(API, INIT, opts)).rejects.toThrow("not a Zatoll payment challenge");
+    expect(opts.spend.send).not.toHaveBeenCalled();
+    expect(pulled).toBeLessThan(8);
+  });
+
   it.each([409, 410])("stops on %i", async (status) => {
     const t = setup(challenge(), [() => json({ error: "no" }, status)]);
     expect((await payingFetch(API, INIT, t.opts)).status).toBe(status);

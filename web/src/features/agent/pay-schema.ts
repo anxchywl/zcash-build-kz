@@ -3,7 +3,7 @@ import { z } from "zod";
 import { PaidResponseSchema } from "@/features/paywall";
 import { ChainRpcError, ChainUnavailableError } from "@/lib/zcash";
 import { PaymentRefusedError } from "./paying-fetch";
-import { NotesPendingError } from "./spend";
+import { NotesPendingError, NotSentError } from "./spend";
 
 export const InputSchema = z.strictObject({
   url: z.url().describe("Address of the paid route. Its origin must be on the operator's list."),
@@ -27,35 +27,13 @@ export const PAY_TOOL = {
 };
 
 export const SIMULATED = "simulated, no payment was made";
-const MAX_ANSWER_BYTES = 256 * 1024;
 const INSUFFICIENT_FUNDS = -6;
-
-/** We stopped before the wallet was asked to send. The parent class is what tells payingFetch so. */
-export class NotSentError extends ChainUnavailableError {}
 
 /** One text for every key order, as the paywall also hashes the body without regard to it. */
 export function requestKey(url: URL, body: unknown): string {
   const sorted = (_key: string, value: unknown) =>
     value !== null && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort()) : value;
   return `${url.href}\n${JSON.stringify(body, sorted)}`;
-}
-
-/** Reads at most MAX_ANSWER_BYTES, so a huge answer cannot fill the memory. */
-export async function readCapped(res: Response): Promise<string> {
-  const reader = res.body?.getReader();
-  const decoder = new TextDecoder();
-  let text = "";
-  let bytes = 0;
-  while (reader) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    text += decoder.decode(value.subarray(0, MAX_ANSWER_BYTES - bytes), { stream: true });
-    bytes += value.byteLength;
-    if (bytes < MAX_ANSWER_BYTES) continue;
-    reader.cancel().catch(() => undefined);
-    break;
-  }
-  return text;
 }
 
 export function parsePaid(text: string) {

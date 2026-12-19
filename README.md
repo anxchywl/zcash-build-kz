@@ -234,11 +234,11 @@ Keep the `-s`. Without it npm prints to the same stream as the protocol. Passwor
 |---|---|---|
 | `--allow-origin` | the only origins the tool may call. Repeat it for more. https, or http on localhost. Redirects are not followed | none, so it is required with `CHAIN_SOURCE=zecd` |
 | `--max-zat` | one call, network fee included. The model can lower it and never raise it | 200000 |
-| `--session-zat` | all calls until the server stops. A payment with an unknown outcome counts as spent | 1000000 |
+| `--session-zat` | all calls of one server process, until it stops. A payment with an unknown outcome counts as spent | 1000000 |
 
-- **The budget starts again when the server restarts.** Keep only as much in the agent's wallet as you can lose, and let your client ask you before each call.
+- **The budget belongs to one server process.** It starts again after a restart, and each client or window that starts its own server gets its own budget. Keep only as much in the agent's wallet as you can lose, and let your client ask you before each call.
 - **The fee is an estimate.** The limits count 10000 zat, or more if the API says so. A wallet with many small notes can pay a higher fee.
-- **An answer can be late.** The tool then says not to pay again and gives a `call_id`. The same request with that `call_id` fetches the answer and never pays. The server also remembers it, so the same request without a `call_id` is not paid twice, until a restart.
+- **An answer can be late.** The tool then says not to pay again and gives a `call_id`. The same request with that `call_id` fetches the answer and never pays. The server also remembers it, so the same request without a `call_id` is not paid twice until its answer was returned, or a restart. After that, the same request is a new call and is paid again.
 - **The answer is untrusted text.** It comes back as data, cut at 20000 characters, but the model still reads it.
 
 Each payment is written to the server's error output, with the call id and the txid, so you can check what the model did.

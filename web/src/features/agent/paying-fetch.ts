@@ -70,12 +70,31 @@ export class PaidCallError extends Error {
   }
 }
 
+const MAX_ANSWER_BYTES = 256 * 1024;
 const ANSWERED = new Set([200, 409, 410]);
 const attempted = new Set<string>();
 
+/** Reads at most MAX_ANSWER_BYTES, so a huge answer cannot fill the memory. */
+export async function readCapped(res: Response): Promise<string> {
+  const reader = res.body?.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value.subarray(0, MAX_ANSWER_BYTES - bytes), { stream: true });
+    bytes += value.byteLength;
+    if (bytes < MAX_ANSWER_BYTES) continue;
+    reader.cancel().catch(() => undefined);
+    break;
+  }
+  return text;
+}
+
 /** Reads a 402 answer and applies every rule that must hold before we pay it. */
 export async function readChallenge(res: Response, maxZat: number, network: Network): Promise<PaymentRequirements> {
-  const parsed = PaymentChallengeSchema.safeParse(await res.json().catch(() => null));
+  const parsed = PaymentChallengeSchema.safeParse(await readCapped(res).then(JSON.parse).catch(() => null));
   if (!parsed.success) throw new PaymentRefusedError("the 402 answer is not a Zatoll payment challenge");
   const challenge = parsed.data.accepts[0];
   const { extra } = challenge;

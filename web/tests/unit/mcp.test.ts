@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../fixtures/api/challenge.json";
 import paid from "../../fixtures/api/paid.json";
-import { createPayTool, PaymentUncertainError, type PayToolOptions } from "@/features/agent";
+import { createPayTool, PaymentUncertainError, zecdSpendClient, type PayToolOptions } from "@/features/agent";
 import { serveMcp } from "@/features/agent/mcp";
 import { PAYMENT_HEADER, PaymentPayloadSchema } from "@/features/paywall";
 import { ChainRpcError, ChainUnavailableError } from "@/lib/zcash";
@@ -16,6 +16,11 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let calls = 0;
+const served = (id: string) => json({ ...paid, call: { ...paid.call, id } });
+const sentCallId = (init?: RequestInit) => {
+  const payment = new Headers(init?.headers).get(PAYMENT_HEADER);
+  return payment && PaymentPayloadSchema.parse(JSON.parse(Buffer.from(payment, "base64url").toString())).payload.callId;
+};
 function challenge(over: object = {}, extra: object = {}) {
   const base = fixture.accepts[0];
   const callId = `mcp${String(++calls).padStart(9, "0")}`;
@@ -24,14 +29,13 @@ function challenge(over: object = {}, extra: object = {}) {
 
 type Seen = { url: string; callId: string | null; body: string };
 /** An API that asks for a new payment each time, and the tool in front of it. */
-function setup(over: Partial<PayToolOptions> = {}, answer: (callId: string) => Response | Promise<Response> = () => json(paid), price: () => Response = () => json(challenge(), 402)) {
+function setup(over: Partial<PayToolOptions> = {}, answer: (callId: string) => Response | Promise<Response> = served, price: () => Response = () => json(challenge(), 402)) {
   const seen: Seen[] = [];
   const log: string[] = [];
   const wallet = { waitForNotes: vi.fn(async () => {}), send: vi.fn(async () => ({ txid: TXID })) };
   const fakeFetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
     init?.signal?.throwIfAborted();
-    const payment = new Headers(init?.headers).get(PAYMENT_HEADER);
-    const callId = payment && PaymentPayloadSchema.parse(JSON.parse(Buffer.from(payment, "base64url").toString())).payload.callId;
+    const callId = sentCallId(init);
     seen.push({ url: String(url), callId, body: await new Response(init?.body).text() });
     expect(init?.redirect).toBe("manual");
     return callId ? answer(callId) : price();
@@ -69,6 +73,7 @@ describe("pay_and_fetch", () => {
     ["another port", "https://api.test:8443/api"],
     ["plain http", "http://api.test/api"],
     ["credentials in the url", "https://user:pw@api.test/api"],
+    ["a blob url, whose origin is the allowed one", `blob:${ORIGIN}/api`],
     ["something that is not a url", "api"],
   ])("sends nothing to %s", async (_name, url) => {
     const t = setup();
@@ -146,15 +151,15 @@ describe("pay_and_fetch", () => {
 
   it("recovers a paid call whose answer is missing, by call id, without paying", async () => {
     let up = false;
-    const t = setup({}, () => (up ? json(paid) : json({ error: "model failed" }, 502)));
+    const t = setup({}, (id) => (up ? served(id) : json({ error: "model failed" }, 502)));
     const first = await t.run();
     expect(first.data).toMatchObject({ error: "The payment was sent, but there is no answer yet. Do not pay again.", txid: TXID });
     const callId = first.data.call_id;
     const still = await t.run({ call_id: callId });
     expect(still.data.error).toContain("This retry did not pay. Do not pay again.");
     up = true;
-    const served = await t.run({ call_id: callId });
-    expect(served.data).toMatchObject({ call_id: callId, txid: TXID, api_output: paid.output, session_left_zat: 1_000_000 - COST });
+    const recovered = await t.run({ call_id: callId });
+    expect(recovered.data).toMatchObject({ call_id: callId, txid: TXID, api_output: paid.output, session_left_zat: 1_000_000 - COST });
     expect(t.seen.filter((s) => s.callId === null)).toHaveLength(1);
     expect(new Set(t.seen.map((s) => s.body)).size).toBe(1);
     expect(t.wallet.send).toHaveBeenCalledOnce();
@@ -162,7 +167,7 @@ describe("pay_and_fetch", () => {
 
   it("treats the same request again as a retry, whatever the key order, until it was answered", async () => {
     let up = false;
-    const t = setup({}, () => (up ? json(paid) : json({}, 503)));
+    const t = setup({}, (id) => (up ? served(id) : json({}, 503)));
     const { data } = await t.run({ body: { a: 1, b: { c: 2, d: 3 } } });
     up = true;
     const again = await t.run({ body: { b: { d: 3, c: 2 }, a: 1 } });
@@ -218,9 +223,65 @@ describe("pay_and_fetch", () => {
     expect(t.wallet.send).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["waits for notes", "listunspent"],
+    ["asks for its own address", "getnewaddress"],
+  ])("sends nothing when cancelled while the real client, inside send, %s", async (_name, cancelAt) => {
+    const stop = new AbortController();
+    const methods: string[] = [];
+    let polls = 0;
+    const rpc = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const { method } = JSON.parse(String(init?.body));
+      methods.push(method);
+      const answer = (result: unknown) => json({ result, error: null });
+      if (method === "getnewaddress") return cancelAt === method && stop.abort(), answer("utest1own");
+      if (method === "listtransactions") return answer([]);
+      if (method !== "listunspent") return answer("opid-1");
+      polls++;
+      if (cancelAt === method && polls === 3) stop.abort();
+      // ready for waitForNotes, gone for two polls inside send, then back
+      const waiting = cancelAt === method && (polls === 2 || polls === 3);
+      return answer([{ txid: "a", amount: 0.01, confirmations: waiting ? 1 : 10, pool: "ironwood" }]);
+    }) as typeof fetch;
+    const cfg = { rpcUrl: "http://zecd", healthUrl: "", wallet: "payer", user: "u", password: "p" };
+    const t = setup({ wallet: zecdSpendClient(cfg, { pollMs: 1, timeoutMs: 500, fetch: rpc }) });
+    const { data } = await t.run({}, stop.signal);
+    await tick(20);
+    expect(polls).toBe(cancelAt === "listunspent" ? 3 : 2);
+    expect(data).toMatchObject({ error: "the request was cancelled. Nothing was paid.", session_left_zat: 1_000_000 });
+    expect(methods).not.toContain("z_sendmany");
+    expect(t.log.at(-1)).toContain("nothing was paid");
+  });
+
+  it.each([
+    ["is for another call", () => json(paid)],
+    ["is not a paid answer", () => json({ hello: 1 })],
+  ])("does not claim an earlier payment when the answer to a retry %s", async (_name, answer) => {
+    const t = setup({}, answer);
+    const { data } = await t.run({ call_id: "unknowncall1" });
+    expect(data.payment).toBe("no new payment, and this answer does not prove that the call was ever paid");
+    expect(data).not.toHaveProperty("price_zat");
+    expect(data).not.toHaveProperty("receipt_url");
+    expect(t.wallet.send).not.toHaveBeenCalled();
+  });
+
+  it("still does not pay again after a retry whose answer proved nothing", async () => {
+    const answers = [json({}, 409), json({ hello: 1 })];
+    const t = setup({}, (id) => answers.shift() ?? served(id));
+    await t.run();
+    expect((await t.run()).data.payment).toContain("does not prove");
+    expect((await t.run()).data).toMatchObject({ payment: "no new payment, this call was paid before", txid: TXID });
+    expect(t.wallet.send).toHaveBeenCalledOnce();
+  });
+
+  it("names a simulated retry as simulated", async () => {
+    const { data } = await setup({ wallet: null }).run({ call_id: "simulated001" });
+    expect(data).toMatchObject({ mode: "simulated, no payment was made", payment: "no new payment, the earlier one was simulated too" });
+  });
+
   it("keeps the answer for a retry when cancelled as it arrives", async () => {
     const stop = new AbortController();
-    const t = setup({}, () => (stop.abort(), json(paid)));
+    const t = setup({}, (id) => (stop.abort(), served(id)));
     await t.run({}, stop.signal);
     expect((await t.run()).data).toMatchObject({ payment: "no new payment, this call was paid before", txid: TXID });
     expect(t.wallet.send).toHaveBeenCalledOnce();

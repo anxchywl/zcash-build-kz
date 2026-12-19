@@ -2,7 +2,13 @@ import { z } from "zod";
 import type { ZecdConfig } from "@/lib/env";
 import { addressNetwork, assertMemo, ChainRpcError, ChainUnavailableError, formatZec, parseZec } from "@/lib/zcash";
 
-export type SendRequest = { address: string; amountZat: number; memo: string };
+export type SendRequest = {
+  address: string;
+  amountZat: number;
+  memo: string;
+  /** Aborting it before the wallet is asked to pay rejects with NotSentError. Later it has no effect. */
+  signal?: AbortSignal;
+};
 
 export interface SpendClient {
   /**
@@ -27,6 +33,9 @@ export class PaymentUncertainError extends Error {
     super(`the payment may have gone out (${opid ?? "no operation id"}): ${reason}`);
   }
 }
+
+/** We stopped before the wallet was asked to pay. */
+export class NotSentError extends ChainUnavailableError {}
 
 /** The wallet has the funds, but they were still waiting for confirmations at the timeout. */
 export class NotesPendingError extends ChainRpcError {}
@@ -73,6 +82,9 @@ export type SpendOptions = {
 
 type Output = { address: string; amount: string; memo?: string };
 
+const stopIfCancelled = (signal?: AbortSignal) => {
+  if (signal?.aborted) throw new NotSentError("the request was cancelled");
+};
 const sum = (values: number[]) => values.reduce((total, zat) => total + zat, 0);
 
 /** Spends shielded notes of the wallet named in cfg, on whatever network that zecd runs. */
@@ -117,9 +129,10 @@ export function zecdSpendClient(cfg: ZecdConfig, opts: SpendOptions = {}): ZecdW
   }
 
   /** Waits until notes worth needZat are spendable and returns the values of all spendable notes. */
-  async function spendableNotes(needZat: number): Promise<number[]> {
+  async function spendableNotes(needZat: number, signal?: AbortSignal): Promise<number[]> {
     const deadline = Date.now() + timeoutMs;
     for (;;) {
+      stopIfCancelled(signal);
       const unspent = await read(UnspentSchema, "listunspent", [0]);
       const history = await read(HistorySchema, "listtransactions", ["*", 1000]);
       const own = new Set(history.filter((tx) => tx.category === "send").map((tx) => tx.txid));
@@ -153,9 +166,11 @@ export function zecdSpendClient(cfg: ZecdConfig, opts: SpendOptions = {}): ZecdW
     }
   }
 
-  async function submit(outputs: Output[]): Promise<string> {
+  async function submit(outputs: Output[], signal?: AbortSignal): Promise<string> {
     // paying from a unified address never touches transparent funds
     ownAddress ??= await newAddress();
+    // the last moment at which stopping is still safe
+    stopIfCancelled(signal);
     let result: unknown;
     try {
       result = await rpc("z_sendmany", [ownAddress, outputs, null, null, "FullPrivacy"]);
@@ -169,8 +184,8 @@ export function zecdSpendClient(cfg: ZecdConfig, opts: SpendOptions = {}): ZecdW
     return opid.data;
   }
 
-  async function sendOnce(outputs: Output[]): Promise<string> {
-    const opid = await submit(outputs);
+  async function sendOnce(outputs: Output[], signal?: AbortSignal): Promise<string> {
+    const opid = await submit(outputs, signal);
     const deadline = Date.now() + timeoutMs;
     for (;;) {
       // zecd keeps working on the operation while we cannot reach it, so ask until the deadline
@@ -199,11 +214,11 @@ export function zecdSpendClient(cfg: ZecdConfig, opts: SpendOptions = {}): ZecdW
       await spendableNotes(needZat);
     },
 
-    async send({ address, amountZat, memo }) {
+    async send({ address, amountZat, memo, signal }) {
       // zecd parses an amount string exactly, so no float is involved
       const output = { address, amount: formatZec(amountZat), memo: Buffer.from(assertMemo(memo)).toString("hex") };
-      await spendableNotes(amountZat + CALL_FEE_ZAT);
-      return { txid: await sendOnce([output]) };
+      await spendableNotes(amountZat + CALL_FEE_ZAT, signal);
+      return { txid: await sendOnce([output], signal) };
     },
 
     async split(count, minNoteZat) {
