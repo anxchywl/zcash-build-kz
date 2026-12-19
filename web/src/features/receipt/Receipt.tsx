@@ -9,7 +9,7 @@ import styles from "./receipt.module.css";
 
 function SourceNote({ source }: { source: ChainSource }) {
   if (source === "unavailable") {
-    return <p className={styles.source}>Data source unknown, the health check did not answer</p>;
+    return <p className={styles.source}>Data source unavailable, the health check did not answer</p>;
   }
   return source.source === "fixture" ? <FixtureBanner /> : <SourceLabel network={source.network} />;
 }
@@ -34,11 +34,14 @@ export function Receipt({ id }: { id: string }) {
     setAttempt((n) => n + 1);
   }
 
+  // a receipt without its source label could pass fixture data off as a real payment
+  const loading = loaded === null || (loaded.state === "ready" && source === null);
+
   return (
     <main className={styles.page}>
       <div className={styles.sourceSlot}>{source && <SourceNote source={source} />}</div>
-      {loaded === null && <ReceiptSkeleton />}
-      {loaded?.state === "ready" && <ReceiptView call={loaded.call} />}
+      {loading && <ReceiptSkeleton />}
+      {!loading && loaded.state === "ready" && <ReceiptView call={loaded.call} />}
       {loaded?.state === "unknown" && (
         <ErrorNote
           title="No call with this id"

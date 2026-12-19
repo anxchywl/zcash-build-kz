@@ -121,6 +121,32 @@ test("loading shows a skeleton, a failure can be retried from the keyboard", asy
   await expect(page.getByText("Paid and served")).toBeVisible();
 });
 
+test("receipt waits for the source label before it claims a payment", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/health", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const call = page.waitForResponse("**/api/calls/*");
+  await page.goto("/calls/fx0000000001");
+  await (await call).finished();
+  // give React time to render the call it already has
+  await page.waitForTimeout(300);
+  await expect(page.getByText("Loading the receipt")).toBeAttached();
+  await expect(page.getByText("Paid and served")).toHaveCount(0);
+  release();
+  await expect(page.getByText("Paid and served")).toBeVisible();
+  await expect(page.getByText("Fixture data, no payment was made")).toBeVisible();
+});
+
+test("receipt still shows when the health check fails, and says so", async ({ page }) => {
+  await page.route("**/api/health", (route) => route.abort());
+  await page.goto("/calls/fx0000000001");
+  await expect(page.getByText("Paid and served")).toBeVisible();
+  await expect(page.getByText("Data source unavailable, the health check did not answer")).toBeVisible();
+});
+
 test("live sources are labelled with their network and no fixture banner", async ({ page }) => {
   for (const [network, label] of [
     ["test", "Live, testnet"],
