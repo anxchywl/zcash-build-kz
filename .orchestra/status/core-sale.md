@@ -1,4 +1,4 @@
-# The mainnet sale, Sunday 13:00: steps for Max
+# The mainnet sale: steps for Max
 
 Rehearsed on my Mac on Dec 19 against main and an empty mainnet watch wallet, nothing sent: health on mainnet, a 402 for 0.003 ZEC, the top-up plan. The docker lines below are written from `compose.yml` and `setup.sh` and have not run on your server, so check the names with `docker ps` and `docker network ls`.
 
@@ -24,7 +24,7 @@ docker run -d --name z402-sale --env-file "$Z402_VARS" -v "$PWD":/app -w /app -p
   node:22-bookworm-slim npm run start -- -p 3000
 ```
 
-`Z402_VARS` must hold `ZECD_MAIN_WATCH_RPC_USER` and `ZECD_MAIN_WATCH_RPC_PASSWORD`. Tunnel from your laptop: `ssh -L 3031:127.0.0.1:3031 <server>`. Check that `http://localhost:3031/api/health` says `"network":"main"` and `"ready":true`, and that `/try` says "Live, mainnet" and 0.003 ZEC.
+`docker run --env-file` keeps quotes as part of a value, while compose removes them. If a value in the variables file is in quotes, use a copy without them. `Z402_VARS` must hold `ZECD_MAIN_WATCH_RPC_USER` and `ZECD_MAIN_WATCH_RPC_PASSWORD`. Tunnel from your laptop: `ssh -L 3031:127.0.0.1:3031 <server>`. Check that `http://localhost:3031/api/health` says `"network":"main"` and `"ready":true`, and that `/try` says "Live, mainnet" and 0.003 ZEC.
 
 ## 2. Pay one call
 
@@ -69,4 +69,4 @@ docker rm -f z402-topup z402-sale
 
 Commit `docs/evidence.json`. I then fill the README sale section and `docs/evidence.md`, and run `npm run audit:payments`. It must say "fully shielded" for both.
 
-**You can try steps 1 and 3 up to the plan before 13:00.** Step 3 with `--manual` in place of `--from-calls <callId>`, and without `--send`, shows a plan without a sale.
+**Try steps 1 and 3 up to the plan before you pay.** Step 3 with `--manual` in place of `--from-calls <callId>`, and without `--send`, shows a plan without a sale.
