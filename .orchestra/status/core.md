@@ -2,7 +2,10 @@
 
 1. Evidence page: done as `pkg/api-5d-evidence`, merged.
 2. `pkg/core-12-mcp-tidy`: merged.
-- **Ready to merge: `pkg/api-5g-readme-process`**, the "How we built it" section. It says that two early packages (core-4, core-6) were merged before their review ended, because "before every merge" would not be true. Keep the `status/*` branches when the repo goes public, the section names them.
+- `pkg/api-5g-readme-process`: merged. No open branches of mine.
+- **For Max, about `.orchestra/redeploy.sh`:**
+  - **Do not run it between the start of the sale and the end of the evidence step.** The live site and both sale containers share `/opt/z402/src/web`, and a redeploy replaces `node_modules` and the build under them. The sale store in `.data/sale` would survive.
+  - The repo goes public, and the script names the server as `root` with its address and the path of the variables file. Please read the host from a variable set on your machine. It stays in the git history, so also check that the server takes SSH keys only, no passwords.
 3. Sale checklist below, commands in `core-sale.md`.
 6. Fresh clone of `666e82f`, README quick start word for word on another port: **no step fails**. Health 200 fixture, agent run ends with a simulated receipt, all listed pages 200, audit 5 of 5, 483 tests, typecheck and build pass. Not run: Playwright.
 - `pkg/api-5f-demo-text`: merged, thank you.

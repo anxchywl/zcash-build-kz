@@ -9,6 +9,8 @@ Rehearsed on my Mac on Dec 19 against main and an empty mainnet watch wallet, no
 
 Leave the live testnet site as it is. The sale gets its own container, its own store (`DATA_DIR=.data/sale`, git-ignored) and no new build, because a build would replace the files the live site runs from.
 
+**No redeploy of the live site from step 1 to the end of step 4:** it replaces the files that both sale containers run from.
+
 ## 1. The sale gateway
 
 From `web/` on the server:
