@@ -1,0 +1,143 @@
+import { ExternalLink } from "lucide-react";
+import { useEffect, useRef } from "react";
+import type { CallPublic } from "@/features/payments";
+import type { PaymentRequirements } from "@/features/paywall";
+import { formatZec } from "@/lib/zcash/zatoshi";
+import { messageFor } from "./messages";
+import { Amount, Button, ErrorNote, Mono, PanelSkeleton } from "./parts";
+import { Qr } from "./qr";
+import { Timeline } from "./timeline";
+import { missingZat as missingFrom, type CallState, type PollFailure } from "./use-call";
+import parts from "./parts.module.css";
+import styles from "./try.module.css";
+
+const FAILURES: Record<PollFailure, { title: string; next: string }> = {
+  unknown: {
+    title: "The server has no status for this call.",
+    next: "After you pay, press Check payment now to get the summary.",
+  },
+  chain: { title: "The Zcash node is unavailable.", next: "Your payment is not lost. Still trying." },
+  unreachable: { title: "Cannot check the payment right now.", next: "Still trying." },
+};
+
+function waitingText(call: CallPublic | null, minConfirmations: number): string {
+  if (call?.payment.status === "confirmed") return "Payment confirmed.";
+  if (call?.payment.status !== "seen") return "Waiting for your payment. This page checks every 2 seconds.";
+  if (minConfirmations === 0) return "Payment seen.";
+  return `Payment seen. Waiting for ${minConfirmations} ${minConfirmations === 1 ? "confirmation" : "confirmations"}, about 75 seconds each.`;
+}
+
+type PaymentPanelProps = {
+  state: CallState;
+  terms: PaymentRequirements;
+  onCheck: () => void;
+  onRenew: () => void;
+  renewing: boolean;
+};
+
+export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: PaymentPanelProps) {
+  const { current, outdated, paid, problem, claiming, pollFailed, checkedUnpaid } = state;
+  const call = paid?.call ?? state.call;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+
+  const { extra } = terms;
+  const network = terms.network === "zcash-mainnet" ? "main" : "test";
+  const unit = network === "main" ? "ZEC" : "TAZ";
+  const priceZat = Number(terms.maxAmountRequired);
+  const status = problem?.status === 410 ? "expired" : (call?.payment.status ?? extra.status);
+  const missingZat = call ? missingFrom(call) : extra.missingZat;
+  const payable = current && !paid && (status === "requested" || status === "underpaid");
+  const expired = messageFor({ status: 410 });
+
+  return (
+    <section className={styles.panel} aria-labelledby="payment-heading">
+      <h2 id="payment-heading" ref={heading} tabIndex={-1}>
+        {paid ? "Paid" : payable ? "Pay for this summary" : "Payment"}
+      </h2>
+      <div>
+        <p className={styles.price}>
+          <Amount zat={missingZat || priceZat} network={network} />{" "}
+          <span className={network === "main" ? styles.realMoney : parts.muted}>
+            {network === "main" ? "mainnet, real ZEC" : "testnet, no real value"}
+          </span>
+        </p>
+        {payable && (
+          <p className={parts.muted}>
+            Your wallet adds a network fee of about {formatZec(extra.feeHintZat)} {unit}.
+          </p>
+        )}
+      </div>
+
+      {current && missingZat > 0 && (
+        <ErrorNote
+          title={`The payment is ${missingZat} zatoshi short.`}
+          help={`Send ${formatZec(missingZat)} ${unit} more to the same address.`}
+        />
+      )}
+      {!paid && status === "expired" && (
+        <ErrorNote {...expired}>
+          <Button pending={renewing} onClick={onRenew}>
+            Get a new request
+          </Button>
+        </ErrorNote>
+      )}
+
+      {payable && outdated && !problem && <p role="status">Getting a new payment code for the amount still due.</p>}
+      {payable && !outdated && (
+        <>
+          <Qr value={extra.uri} label={`QR code to pay ${formatZec(missingZat || priceZat)} ${unit}`} />
+          <a className={parts.primary} href={extra.uri}>
+            Open in wallet
+            <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+          </a>
+          <Mono key={extra.uri} value={extra.uri} copyLabel="Copy payment link" />
+          <p className={parts.muted}>
+            Pay from a shielded balance. A payment straight from a transparent address works, but makes its sender and
+            amount public.
+          </p>
+        </>
+      )}
+
+      {!current && !paid && !problem && !pollFailed && <PanelSkeleton label="Checking the status of this call" />}
+      {!current && !paid && !problem && pollFailed && (
+        <ErrorNote
+          title={FAILURES[pollFailed].title}
+          help="The payment code stays hidden so you do not pay twice. Try again to ask the paid API itself."
+        >
+          <Button pending={claiming} onClick={onCheck}>
+            Try again
+          </Button>
+        </ErrorNote>
+      )}
+
+      {(current || paid) && (
+        <Timeline
+          createdAt={call?.createdAt ?? 0}
+          seenAt={call?.payment.seenAt ?? null}
+          confirmedAt={call?.payment.confirmedAt ?? null}
+          servedAt={call?.servedAt ?? null}
+          status={status}
+          height={call?.payment.height ?? null}
+        />
+      )}
+
+      {current && !paid && status !== "expired" && (
+        <>
+          <p role="status">{claiming && !outdated ? "Asking the server for the summary." : !problem && waitingText(call, extra.minConfirmations)}</p>
+          {checkedUnpaid && <p role="status">No payment seen yet. It can take a few seconds after you send it.</p>}
+          {pollFailed && (
+            <p role="alert">
+              {FAILURES[pollFailed].title} {FAILURES[pollFailed].next}
+            </p>
+          )}
+          {!problem && (
+            <Button variant="secondary" pending={claiming} onClick={onCheck}>
+              Check payment now
+            </Button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

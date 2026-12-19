@@ -41,6 +41,8 @@ const EnvSchema = z.object({
   /** Top up Overpay when its balance falls under this many cents. */
   TOPUP_THRESHOLD_CENTS: z.coerce.number().int().positive().default(200),
   TOPUP_AMOUNT_CENTS: z.coerce.number().int().min(100).default(100),
+  /** Folder of the call store, relative to web/. The e2e suite uses its own, emptied per run. */
+  DATA_DIR: z.string().min(1).default(".data"),
   /** Hours after serving when a call's model output is deleted from the store. */
   PURGE_AFTER_HOURS: z.coerce.number().int().positive().default(24),
   /** Bearer token for the operator view (dashboard, call list, stats). At least 24 chars. */
