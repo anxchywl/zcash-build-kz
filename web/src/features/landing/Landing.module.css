@@ -1,4 +1,6 @@
+/* isolated: the drifting shapes go behind all of its text */
 .main {
+  isolation: isolate;
   display: grid;
   gap: var(--space-8);
   max-width: var(--width-content);
@@ -13,10 +15,8 @@
   gap: var(--space-5);
 }
 
-/* keeps the drifting shapes inside the hero and behind its text */
 .hero {
   position: relative;
-  isolation: isolate;
 }
 
 .intro {

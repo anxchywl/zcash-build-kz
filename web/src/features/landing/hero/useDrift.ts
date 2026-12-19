@@ -5,16 +5,28 @@ const REACH = 54;
 const DAMPING = 0.95;
 /** Pull back to the home place, so shapes never pile up in a corner. */
 const SPRING = 0.0006;
+/** Shapes turn back this far from the side of the page, and this far above and below the layer, px. */
+const PAGE_EDGE = 8;
+const OVERHANG = 40;
 /** A pointer that has not moved for this long pushes nothing, ms. */
 const FRESH = 120;
 
-/** Moves the children of the layer. Adapted from drifters.tsx in anxchywl/GoogleDevelopersGroup (MIT, see README). */
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
+
+/** Moves the children of the layer. Adapted from drifters.tsx in anxchywl/GoogleDevelopersGroup (MIT, Copyright (c) 2026 nu-datathon contributors). */
 export function useDrift(layer: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const node = layer.current;
     if (!node) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const shapes = Array.from(node.children, (el, i) => ({ el: el as SVGSVGElement, phase: i * 1.7, x: 0, y: 0, vx: 0, vy: 0 }));
+    // offsetLeft and offsetTop do not exist on svg, so the home places come from the computed style
+    const homes = () => shapes.map(({ el }) => {
+      const { left, top, width } = getComputedStyle(el);
+      return { left: parseFloat(left), top: parseFloat(top), size: parseFloat(width) };
+    });
+    let home = homes();
+    const onResize = () => { home = homes(); };
     let pointer = { x: -1e4, y: -1e4, dx: 0, dy: 0, at: -1e4 };
     let frame = 0;
     let visible = true;
@@ -32,14 +44,15 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
 
     const step = (now: number) => {
       const fresh = now - pointer.at < FRESH;
-      const origin = fresh ? node.getBoundingClientRect() : null;
-      for (const s of shapes) {
+      const origin = node.getBoundingClientRect();
+      const pageWidth = document.documentElement.clientWidth;
+      shapes.forEach((s, i) => {
+        const { left, top, size } = home[i];
         s.vx += Math.sin(now * 0.00042 + s.phase) * 0.016 - s.x * SPRING;
         s.vy += Math.cos(now * 0.00031 + s.phase) * 0.016 - s.y * SPRING;
-        if (origin) {
-          const size = parseFloat(s.el.style.width);
-          const dx = origin.left + (origin.width * parseFloat(s.el.style.left)) / 100 + s.x + size / 2 - pointer.x;
-          const dy = origin.top + (origin.height * parseFloat(s.el.style.top)) / 100 + s.y + size / 2 - pointer.y;
+        if (fresh) {
+          const dx = origin.left + left + s.x + size / 2 - pointer.x;
+          const dy = origin.top + top + s.y + size / 2 - pointer.y;
           const distance = Math.max(Math.hypot(dx, dy), 1);
           const radius = size / 2 + REACH;
           if (distance < radius) {
@@ -50,10 +63,14 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
         }
         s.vx *= DAMPING;
         s.vy *= DAMPING;
-        s.x += s.vx;
-        s.y += s.vy;
+        const x = clamp(s.x + s.vx, PAGE_EDGE - origin.left - left, pageWidth - PAGE_EDGE - origin.left - left - size);
+        const y = clamp(s.y + s.vy, -OVERHANG - top, origin.height + OVERHANG - top - size);
+        if (x !== s.x + s.vx) s.vx *= -0.5;
+        if (y !== s.y + s.vy) s.vy *= -0.5;
+        s.x = x;
+        s.y = y;
         s.el.style.translate = `${s.x.toFixed(1)}px ${s.y.toFixed(1)}px`;
-      }
+      });
       frame = requestAnimationFrame(step);
     };
     const sync = () => {
@@ -66,6 +83,7 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
     });
 
     observer.observe(node);
+    window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("touchmove", onTouch, { passive: true });
     document.addEventListener("visibilitychange", sync);
@@ -73,6 +91,7 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("touchmove", onTouch);
       document.removeEventListener("visibilitychange", sync);

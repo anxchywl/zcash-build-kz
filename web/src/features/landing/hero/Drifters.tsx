@@ -24,16 +24,16 @@ const TILE = (
   </>
 );
 
-/** Home places in percent of the layer, so the set reads the same on any screen. */
+/** Home places in percent of the free room in the layer: from 0 to 100 a shape fits inside, a little outside is fine. */
 const SHAPES: { art: ReactNode; size: number; x: number; y: number; turn: number; tone: string; wide?: boolean }[] = [
-  { art: COIN, size: 46, x: 30, y: -2, turn: -12, tone: styles.accent, wide: true },
+  { art: COIN, size: 46, x: 30, y: -7, turn: -12, tone: styles.accent, wide: true },
   { art: TILE, size: 64, x: 44, y: 4, turn: 10, tone: styles.ink, wide: true },
   { art: SHIELD, size: 52, x: 90, y: 8, turn: 12, tone: styles.ok },
-  { art: QR, size: 48, x: 12, y: 91, turn: -14, tone: styles.ink, wide: true },
+  { art: QR, size: 48, x: 12, y: 107, turn: -14, tone: styles.ink, wide: true },
   { art: COIN, size: 32, x: 51, y: 52, turn: 16, tone: styles.accent, wide: true },
   { art: COIN, size: 40, x: 95, y: 58, turn: 8, tone: styles.accent },
-  { art: TILE, size: 56, x: 22, y: 90, turn: -8, tone: styles.accent, wide: true },
-  { art: SHIELD, size: 36, x: 48, y: 88, turn: -10, tone: styles.ok, wide: true },
+  { art: TILE, size: 56, x: 30, y: 106, turn: -8, tone: styles.accent, wide: true },
+  { art: SHIELD, size: 36, x: 48, y: 105, turn: -10, tone: styles.ok, wide: true },
   { art: QR, size: 40, x: 72, y: 2, turn: 14, tone: styles.ink, wide: true },
 ];
 
@@ -49,7 +49,7 @@ export function Drifters() {
           key={`${x} ${y}`}
           viewBox="0 0 40 40"
           className={`${styles.shape} ${tone} ${wide ? styles.wide : ""}`}
-          style={{ width: size, height: size, left: `${x}%`, top: `${y}%`, rotate: `${turn}deg` } as CSSProperties}
+          style={{ width: size, height: size, left: `calc((100% - ${size}px) * ${x / 100})`, top: `calc((100% - ${size}px) * ${y / 100})`, rotate: `${turn}deg` } as CSSProperties}
         >
           {art}
         </svg>
