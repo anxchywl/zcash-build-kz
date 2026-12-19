@@ -44,7 +44,7 @@ Then open:
 
 ## Check the real payments
 
-`docs/evidence.json` lists payments our team made itself: five paid testnet calls so far, two of them through our MCP server, each answered by a real model through Overpay. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
+`docs/evidence.json` lists payments our team made itself: five paid testnet calls, two of them through our MCP server, and [one sale on mainnet](#the-real-sale) with the top-up it funded. A real model answered every call, through Overpay. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
 
 ```bash
 npm run audit:payments
@@ -251,13 +251,15 @@ This shows a plan and pays nothing. Only the same line with `--send` at the end 
 
 ## The real sale
 
-On December 20, 2026 the project made one real sale on mainnet, and the money from it bought credits for the next summaries.
+On December 19, 2026 the project made one real sale on mainnet, and the money from it bought credits for the next summaries.
 
-1. **The call.** A teammate paid 0.003 ZEC for one summary from their own shielded wallet, [wallet name], on `/try`. Call `[sale call id]`, txid [`[sale txid]`](https://api.zecblock.com/v1/transactions/[sale txid]), height [sale height]. The summary came from Overpay order `[sale order id]`.
-2. **The top-up.** After 10 confirmations a person ran `npm run topup` with `--send`. It sent [top-up ZEC] ZEC, what the call earned minus the network fee, to our Overpay credit address. Txid [`[top-up txid]`](https://api.zecblock.com/v1/transactions/[top-up txid]), height [top-up height]. The Overpay balance went from [cents before] to [cents after] cents.
+1. **The call.** A teammate paid 0.003 ZEC for one summary on `/try`, from the shielded balance of their own Zillions web wallet (v1.25.0). Call `5b361raewyml`, txid [`b26ceefb62ea...`](https://api.zecblock.com/v1/transactions/b26ceefb62eac111aa99e818cc136c32caea7102a6dc1e6079ec1bdf11856ffa), block 3694120.
+2. **The top-up.** After more than 10 confirmations a person ran `npm run topup` with `--send`. It sent 0.0029 ZEC, what the call earned minus the network fee, worth 1.94 USD at that moment, to our Overpay credit address. Txid [`d9c8ea022629...`](https://api.zecblock.com/v1/transactions/d9c8ea022629134e5aa1a54877b003d05b6323cab3eba79a00daf9e1479b184f), block 3694142. The Overpay balance went from 49.99 to 51.94 USD.
 
-`npm run audit:payments` checks both txids on a public explorer. What to know about this run:
+`npm run audit:payments` checks both on a public explorer: mined, and fully shielded. What to know about this run:
 - The payer is on our team, so this shows that the loop works, not that there is demand.
+- The first try to make the summary failed, because the model provider behind Overpay was not available. Nothing was charged, the payment was kept, and a retry with the same call id got the summary.
+- By our records the server saw the payment 639 seconds after it sent the 402, and a call is open for 600. Zatoll serves a late payment, so it was not lost.
 - The price was 0.003 ZEC instead of 0.001, because Overpay takes no top-up under 1 USD.
 - We raised `TOPUP_THRESHOLD_CENTS` for it. The balance was not low, and with the default the command would have done nothing.
 - The sale ran on its own copy of the app with its own call store. The public site stays on testnet, so its dashboard does not show this call.

@@ -10,7 +10,7 @@ From `web/`, with no key and no daemon:
 npm run audit:payments
 ```
 
-This is Level 1. It asks a public explorer, zecblock.com, about each txid. It shows that the txid is mined at the stated height, and how many transparent inputs and outputs and shielded actions the transaction has. Our five testnet payments have no transparent input or output, and use one shielded pool, so they are fully shielded. It does not show the amount or that the transaction belongs to Zatoll. For a top-up, the stated height came from the same explorer, so Level 1 is not an independent check of it.
+This is Level 1. It asks a public explorer, zecblock.com, about each txid. It shows that the txid is mined at the stated height, and how many transparent inputs and outputs and shielded actions the transaction has. All seven transactions on this page, five testnet calls, the mainnet sale and its top-up, have no transparent input or output, and each uses one shielded pool, so they are fully shielded. It does not show the amount or that the transaction belongs to Zatoll. For a top-up, the stated height came from the same explorer, so Level 1 is not an independent check of it.
 
 Level 2 compares the amount and memo of each testnet call with what our viewing key decrypts. Only we can run it, because the key is never published. It skips mainnet payments and top-ups and says so.
 
@@ -38,10 +38,10 @@ Real ZEC, in tiny amounts.
 
 | Kind | Txid and explorer link | Height | Amount | Call id | Overpay order | Date |
 |---|---|---|---|---|---|---|
-| Paid call | [`[sale txid]`](https://api.zecblock.com/v1/transactions/[sale txid]) | [sale height] | 300000 zat (0.003 ZEC) | `[sale call id]` | `[sale order id]` | [sale date] |
-| Top-up | [`[top-up txid]`](https://api.zecblock.com/v1/transactions/[top-up txid]) | [top-up height] | [top-up zat] zat | funded by `[sale call id]` | none | [top-up date] |
+| Paid call | [`b26ceefb62eac111aa99e818cc136c32caea7102a6dc1e6079ec1bdf11856ffa`](https://api.zecblock.com/v1/transactions/b26ceefb62eac111aa99e818cc136c32caea7102a6dc1e6079ec1bdf11856ffa) | 3694120 | 300000 zat (0.003 ZEC) | `5b361raewyml` | `2760e41b-0e5f-43df-9d8b-0e07946df052` | 2026-12-19 18:45 UTC |
+| Top-up | [`d9c8ea022629134e5aa1a54877b003d05b6323cab3eba79a00daf9e1479b184f`](https://api.zecblock.com/v1/transactions/d9c8ea022629134e5aa1a54877b003d05b6323cab3eba79a00daf9e1479b184f) | 3694142 | 290000 zat (0.0029 ZEC) | funded by `5b361raewyml` | none | 2026-12-19 18:54 UTC |
 
-The payer of the call is on our team. The amounts are our own statement: Level 1 cannot show them, and Level 2 skips mainnet.
+The payer of the call is on our team. The server saw the payment 639 seconds after the 402, when the 600 seconds of the call were over, and served it as a late payment. The first try to make the summary failed at the model provider, with nothing charged, and a retry got it. The amounts are our own statement: Level 1 cannot show them, and Level 2 skips mainnet.
 
 ## Decrypted with our own viewing key
 
