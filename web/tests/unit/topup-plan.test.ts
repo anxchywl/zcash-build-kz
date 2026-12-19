@@ -328,6 +328,32 @@ describe("topupCli", () => {
     expect(await savedTopups()).toHaveLength(1);
   });
 
+  it("keeps the guard when the recorded txid belongs to an earlier top-up", async () => {
+    await saveStore({}, [topup(unix() - 7200, [])]);
+    await cli(["--from-calls", CALL, "--send"], { send: () => Promise.reject(new TypeError("fetch failed")) });
+    expect(existsSync(pending())).toBe(true);
+    const t = await cli(["--record", "cd".repeat(32)]);
+    expect(t).toMatchObject({ code: 1, sends: [] });
+    expect(t.text).toContain("belongs to an earlier top-up");
+    expect(existsSync(pending())).toBe(true);
+    expect((await cli(["--from-calls", CALL, "--send"])).sends).toEqual([]);
+  });
+
+  it("finishes the cleanup when this very top-up is already recorded", async () => {
+    const saved = topup(unix() - 60, [CALL]);
+    await saveStore({}, [saved]);
+    const { txid, ...open } = saved;
+    await writeFile(pending(), JSON.stringify(open));
+    expect((await cli(["--record", txid])).code).toBe(0);
+    expect(existsSync(pending())).toBe(false);
+    expect(await savedTopups()).toHaveLength(1);
+  });
+
+  it.each([["--record", TXID], [`--record=${TXID}`]])("never labels a recorded payment as fixture data: %s", async (...args) => {
+    const given = args.filter((arg) => arg !== undefined);
+    expect((await cli(given, { vars: { OVERPAY_SOURCE: "fixture" } })).text).not.toContain("nothing is sent");
+  });
+
   it("has nothing to record when no top-up is open", async () => {
     expect((await cli(["--record", TXID])).text).toContain("nothing to record");
   });
