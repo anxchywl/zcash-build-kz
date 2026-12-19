@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { env } from "@/lib/env";
 import { createRateLimiter, clientIp } from "@/lib/rate-limit";
 import { ChainUnavailableError } from "@/lib/zcash";
-import { createCall, getCall, isPaid, markServed, refreshCall, toPublic, type Call, type CallResult } from "@/features/payments";
+import { createCall, getCall, isPaid, isPurged, markServed, refreshCall, toPublic, type Call, type CallResult } from "@/features/payments";
 import { toChallenge, toZcashNetwork } from "./challenge";
 import { PAYMENT_HEADER, PaymentPayloadSchema, type ApiError, type PaidResponse } from "./schema";
 
@@ -86,11 +86,6 @@ function readPayment(header: string): string {
   return parsed.data.payload.callId;
 }
 
-/** The store blanks the output when it purges a served call; a served call never has empty output. */
-function isPurged(call: Call): boolean {
-  return call.servedAt !== null && call.result?.output === "";
-}
-
 function nothingSeenAndExpired(call: Call): boolean {
   const expired = call.payment.status === "expired" || Math.floor(Date.now() / 1000) > call.expiresAt;
   return expired && call.payment.paidZat === 0 && call.payment.seenAt === null;
@@ -127,7 +122,9 @@ export function withPaywall<T>(handler: PaywallHandler<T>, options: PaywallOptio
   }
 
   async function serve(req: Request, body: T, callId: string): Promise<Response> {
-    const call = await refreshCall(callId);
+    // A served call answers from the store, so a retry still works while the chain is down.
+    const stored = await getCall(callId);
+    const call = stored?.servedAt != null ? stored : await refreshCall(callId);
     if (!call || call.route !== route) return errorResponse(404, "Unknown call id", "Send the request without X-PAYMENT to get a new call.");
     if (call.requestHash !== hashBody(body)) {
       return errorResponse(409, "This call was issued for a different request body", "Retry with the exact body of the first request.");
