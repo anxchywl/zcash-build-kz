@@ -49,7 +49,8 @@ test("copy button copies the whole route example", async ({ page, context }) => 
   await page.getByRole("button", { name: "Copy code" }).click();
   await expect(page.getByText("Copied", { exact: true })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied.split("\n")).toHaveLength(5);
+  expect(copied.split("\n")).toHaveLength(7);
+  await expect(page.getByRole("heading", { name: "Make your own route paid in 7 lines" })).toBeVisible();
 });
 
 test("health route reports fixture source", async ({ request }) => {

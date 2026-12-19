@@ -1,11 +1,15 @@
 // Same content as the README: when one changes, change the other.
 export const HERO_CODE = `export const POST = withPaywall(handler, {
   route: "summarize", priceZat: 100_000,
+  schema: SummarizeRequestSchema,
+  description: "One summary",
 });`;
 
-export const ROUTE_CODE = `import { withPaywall } from "@/features/paywall";
+export const ROUTE_CODE = `import { SummarizeRequestSchema, withPaywall } from "@/features/paywall";
 import { handler } from "./handler";
 ${HERO_CODE}`;
+
+export const ROUTE_LINES = ROUTE_CODE.split("\n").length;
 
 export const STEPS = [
   "The agent calls your route with no payment.",
