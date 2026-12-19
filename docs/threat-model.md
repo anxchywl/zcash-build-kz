@@ -67,7 +67,7 @@ The light server gets no keys. Payments are decrypted on our side. It can still:
 - hide or delay data, so a payment shows up late or not at all;
 - lie about what is in the mempool or in a block. We have not shown that a light wallet would reject an invented transaction, so Zatoll trusts this server not to invent one.
 
-When zecd is down or still syncing, the server answers `503`. It does not treat a call as paid.
+When zecd is down or still syncing, the server answers `503` for a call it has not served yet. A call it already served is answered from the store, with the last payment state it knew. It does not treat a call as paid.
 
 ## The call id and the receipt link
 

@@ -221,6 +221,19 @@ describe("refreshCall", () => {
     chain.listIncoming.mockResolvedValue([mined(3, { seenAt: now() })]);
     expect((await refreshCall(id))?.payment).toMatchObject({ status: "confirmed", height: 500 });
   });
+  it("returns a served call as stored while the wallet is syncing or down, and reads the chain again later", async () => {
+    const { id } = await create();
+    chain.listIncoming.mockResolvedValue([tx({ seenAt: now() })]);
+    await refreshCall(id);
+    await markServed(id, result);
+    const before = await getCall(id);
+    chain.status.mockResolvedValueOnce({ ready: false });
+    expect(await refreshCall(id)).toEqual(before);
+    chain.status.mockRejectedValueOnce(new ChainUnavailableError("zecd is not reachable"));
+    expect(await refreshCall(id)).toEqual(before);
+    chain.listIncoming.mockResolvedValue([mined(3, { seenAt: now() })]);
+    expect((await refreshCall(id))?.payment.status).toBe("confirmed");
+  });
   it("throws and changes nothing, not even to expired, when the chain cannot be read", async () => {
     const { id } = await create();
     await edit(id, { createdAt: now() - 700, expiresAt: now() - 100 });
