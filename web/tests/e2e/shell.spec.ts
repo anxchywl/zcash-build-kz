@@ -90,6 +90,20 @@ test("header names the network when zecd answers", async ({ page }) => {
   }
 });
 
+test("header says when the node is not ready, and recovers", async ({ page }) => {
+  let answer: { status: number; json: object } = { status: 503, json: { ok: false, error: "zecd is down" } };
+  await page.route("**/api/health", (route) => route.fulfill(answer));
+  const banner = page.getByRole("banner");
+  for (const path of ["/dashboard", "/calls/fx0000000001"]) {
+    await page.goto(path);
+    await expect(banner).toContainText("Chain unavailable");
+  }
+  answer = { status: 503, json: { ok: false, chain: { source: "zecd", network: "test", ready: false } } };
+  await expect(banner).toContainText("Syncing, testnet", { timeout: 10_000 });
+  answer = { status: 200, json: { ok: true, chain: { source: "zecd", network: "test", ready: true } } };
+  await expect(banner).toContainText("Live, testnet", { timeout: 10_000 });
+});
+
 for (const width of [375, 768, 1280, 1600]) {
   test(`landing has no sideways scroll and 44 px targets at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
