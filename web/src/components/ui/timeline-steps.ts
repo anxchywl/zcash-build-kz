@@ -8,8 +8,12 @@ export type TimelineCall = {
   confirmedAt: number | null;
   servedAt: number | null;
   status: PaymentStatus;
+  /** 0: the call is served from the mempool, so its block comes after the answer */
+  minConfirmations: number;
   /** operator views only, the public call has none */
   height?: number | null;
+  /** unix seconds, while somebody waits for this call: the current step then counts up */
+  now?: number | null;
 };
 
 export type StepTone = "done" | "current" | "future" | "failed";
@@ -21,8 +25,8 @@ const FAILURE: Partial<Record<PaymentStatus, string>> = {
 };
 
 /**
- * Steps in the order they happened, each with the time since the 402 was issued. A call served
- * from the mempool is confirmed after it is served, so `confirmed` shows only once it happened.
+ * Steps that happened, in the order they happened, each with the time since the 402 was issued.
+ * Then the steps to come, in the order this call needs them.
  */
 export function timelineSteps(call: TimelineCall): TimelineStep[] {
   const reached = [
@@ -46,8 +50,13 @@ export function timelineSteps(call: TimelineCall): TimelineStep[] {
   const failure = call.servedAt === null ? FAILURE[call.status] : undefined;
   if (failure) return [...steps, { key: call.status, label: call.status, detail: failure, tone: "failed" }];
 
-  steps[steps.length - 1].tone = "current";
-  if (reached.length === 0) steps.push({ key: "seen", label: "seen", tone: "future" });
-  if (call.servedAt === null) steps.push({ key: "served", label: "served", tone: "future" });
-  return steps;
+  const current = steps[steps.length - 1];
+  current.tone = "current";
+  if (call.now && call.servedAt === null) {
+    current.detail = `waiting ${formatElapsed(Math.floor(call.now - (reached.at(-1)?.at ?? call.createdAt)))}`;
+  }
+
+  const order = call.minConfirmations === 0 ? ["seen", "served", "confirmed"] : ["seen", "confirmed", "served"];
+  const missing = order.filter((key) => !reached.some((step) => step.key === key) && (key !== "seen" || reached.length === 0));
+  return [...steps, ...missing.map((key): TimelineStep => ({ key, label: key, tone: "future" }))];
 }

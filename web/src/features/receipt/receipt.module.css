@@ -100,23 +100,17 @@
   color: var(--color-accent);
 }
 
-.danger,
-.failed {
+.danger {
   color: var(--color-danger);
 }
 
-.muted,
-.future {
+.muted {
   color: var(--color-text-muted);
 }
 
 .timeline {
-  display: grid;
-  gap: 4px;
+  width: 100%;
   padding: 24px 0;
-  list-style: none;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
 }
 
 .actions {
@@ -262,17 +256,6 @@
 @media (min-width: 768px) {
   .page {
     padding: 32px 24px 64px;
-  }
-
-  .timeline {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .timeline li + li::before {
-    content: "\2500\2500" / "";
-    margin: 0 12px;
-    color: var(--color-text-muted);
   }
 }
 
