@@ -41,4 +41,4 @@ export const COMPARISON = {
 export const CIPHERPAY_URL = "https://github.com/atmospherelabs-dev/cipherpay-x402";
 
 export const COST =
-  "The payer adds a 10000 zat network fee to a 100000 zat call. The fee is visible on chain, the amount is not. The fee is 10 percent at this price and less at higher prices. One agent wallet split into 12 notes pays for about 3 to 4 calls a minute.";
+  "The payer adds a 10000 zat network fee to a 100000 zat call. The fee is visible on chain, the amount is not. The fee is 10 percent at this price and less at higher prices. One agent wallet split into 12 notes pays for about 12 calls every 2 minutes, while its change confirms.";
