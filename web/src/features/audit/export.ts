@@ -1,18 +1,21 @@
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import sampleOrder from "../../../fixtures/overpay/order-delivered.json";
 import { CallSchema, listTopups, refreshCall, type Call, type Topup } from "@/features/payments";
 import { env } from "@/lib/env";
-import { lookupTx } from "./check";
+import { getChainClient, type ChainClient, type Network } from "@/lib/zcash";
+import { checkMined, lookupTx, provePaid } from "./check";
 import type { CliIo } from "./index";
-import { EvidenceSchema, type Evidence, type EvidenceEntry } from "./schema";
+import { parseEvidence, readEvidence, type Evidence, type EvidenceEntry } from "./schema";
 
 /** The store does not keep a top-up's height, so the caller looks it up; null while not mined. */
 export type TopupWithHeight = Topup & { height: number | null };
 export type Skipped = { kind: "call" | "topup"; id: string; reason: string };
 
-const USAGE = "usage: npm run evidence -- --calls <callId,callId> (only calls the team paid itself)";
+const USAGE = "usage: npm run evidence -- --calls <callId,callId> (only calls the team paid itself, on the network in ZCASH_NETWORK)";
+const NOTHING_WRITTEN = "nothing was written";
 
 function callEntry(call: Call): EvidenceEntry | string {
   const { status, txids, height, paidZat, seenAt } = call.payment;
@@ -20,8 +23,9 @@ function callEntry(call: Call): EvidenceEntry | string {
   if (status !== "confirmed" || height === null) return `payment is "${status}", not confirmed in a block`;
   // the store keeps one height and one total per call, not one per transaction
   if (txids.length !== 1) return `paid by ${txids.length} transactions, an entry describes exactly one`;
-  // a really paid call can still be answered by the Overpay fixture, whose order never existed
-  const orderId = call.result?.overpayOrderId ?? null;
+  // the live Overpay client always returns an order id; the fixture client returns the sample's
+  const orderId = call.result?.overpayOrderId;
+  if (!orderId || orderId === sampleOrder.data.id) return "answered by Overpay fixture data, not by a real order";
   return {
     kind: "call",
     network: call.network,
@@ -30,7 +34,7 @@ function callEntry(call: Call): EvidenceEntry | string {
     amountZat: paidZat,
     memo: call.memo,
     callId: call.id,
-    overpayOrderId: orderId === sampleOrder.data.id ? null : orderId,
+    overpayOrderId: orderId,
     seenAfterSeconds: seenAt === null ? null : Math.max(0, seenAt - call.createdAt),
     fundedByCallIds: [],
     at: call.servedAt,
@@ -59,7 +63,8 @@ function topupEntry(topup: TopupWithHeight, exportedMainCalls: Set<string | null
 
 /**
  * Evidence for the given calls and top-ups; pass only calls the team paid itself. What cannot be
- * stated truthfully is left out and listed in `skipped` with the reason.
+ * stated truthfully is left out and listed in `skipped` with the reason. The memo is the one we
+ * asked for; `provePaid` replaces it with the one on chain.
  */
 export function buildEvidence(
   calls: Call[],
@@ -79,7 +84,7 @@ export function buildEvidence(
     if (typeof entry === "string") skipped.push({ kind: "topup", id: topup.txid, reason: entry });
     else entries.push(entry);
   }
-  return { evidence: EvidenceSchema.parse({ generatedAt: now, entries }), skipped };
+  return { evidence: parseEvidence({ generatedAt: now, entries }, "the export", NOTHING_WRITTEN), skipped };
 }
 
 function readCallIds(args: string[]): string[] {
@@ -93,54 +98,96 @@ function readCallIds(args: string[]): string[] {
 
 async function withHeight(topup: Topup, fetchImpl: typeof fetch): Promise<TopupWithHeight> {
   const tx = await lookupTx(topup.network, topup.txid, fetchImpl);
-  if (tx.state === "unknown") throw new Error(`could not look up top-up ${topup.txid}: ${tx.reason}; nothing was written`);
+  if (tx.state === "unknown") throw new Error(`could not look up top-up ${topup.txid}: ${tx.reason}; ${NOTHING_WRITTEN}`);
   return { ...topup, height: tx.state === "mined" ? tx.height : null };
 }
 
-/** Reads the payment from the chain first; a call of the other network comes back as stored. */
 async function freshCall(id: string): Promise<Call | null> {
   try {
     return await refreshCall(id);
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
-    throw new Error(`could not refresh call ${id} from the chain: ${reason}; nothing was written`, { cause: err });
+    throw new Error(`could not refresh call ${id} from the chain: ${reason}; ${NOTHING_WRITTEN}`, { cause: err });
   }
 }
 
-/** Writes docs/evidence.json from the call store, or nothing at all when a named call cannot go in. */
+/** refreshCall may answer from the store without a chain read, so each call is checked again here. */
+async function prove(entries: EvidenceEntry[], calls: Call[], chain: ChainClient) {
+  const proven: EvidenceEntry[] = [];
+  const problems: string[] = [];
+  for (const stated of entries) {
+    const call = calls.find(({ id }) => id === stated.callId);
+    if (!call) {
+      proven.push(stated); // a top-up: it leaves our wallet, and its height came from the explorer
+      continue;
+    }
+    const { entry, result } = await provePaid(stated, chain, call.address);
+    if (result.status === "pass") proven.push(entry);
+    else problems.push(`call ${call.id}: ${result.detail}`);
+  }
+  return { proven, problems };
+}
+
+/** One run reads one network's wallet. The other network's entries stay if they are still mined. */
+async function keepOtherNetwork(file: string, network: Network, fetchImpl: typeof fetch): Promise<EvidenceEntry[]> {
+  if (!existsSync(file)) return [];
+  const kept = (await readEvidence(file, NOTHING_WRITTEN)).entries.filter((entry) => entry.network !== network);
+  for (const entry of kept) {
+    const { status, detail } = await checkMined(entry, fetchImpl);
+    if (status !== "pass") throw new Error(`cannot keep the entry ${entry.txid} of ${file}: ${detail}; ${NOTHING_WRITTEN}`);
+  }
+  return kept;
+}
+
+/**
+ * Replaces the entries of ZCASH_NETWORK in docs/evidence.json with the named calls and that
+ * network's top-ups, or writes nothing at all when a named call cannot be proven.
+ */
 export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
   const ids = readCallIds(args);
-  if (env().CHAIN_SOURCE !== "zecd") {
+  const { CHAIN_SOURCE, ZCASH_NETWORK: network } = env();
+  if (CHAIN_SOURCE !== "zecd") {
     throw new Error("CHAIN_SOURCE is fixture: calls made in this mode are simulated and are never evidence");
   }
+  const problems: string[] = [];
   const calls: Call[] = [];
-  let refused = false;
   for (const id of ids) {
     const call = await freshCall(id);
-    if (call) calls.push(call);
-    else {
-      io.err(`call ${id}: not in the call store`);
-      refused = true;
-    }
+    if (!call) problems.push(`call ${id}: not in the call store`);
+    else if (call.network !== network) {
+      problems.push(`call ${id}: on the other network, export it in its own run with ZCASH_NETWORK=${call.network}`);
+    } else calls.push(call);
   }
   const topups: TopupWithHeight[] = [];
-  for (const topup of await listTopups()) topups.push(await withHeight(topup, io.fetch));
-  const { evidence, skipped } = buildEvidence(calls, topups, Math.floor(Date.now() / 1000));
-  for (const { kind, id, reason } of skipped) {
-    io.err(`${kind === "call" ? `call ${id}` : `top-up ${id} left out`}: ${reason}`);
-    refused ||= kind === "call";
+  for (const topup of await listTopups()) {
+    if (topup.network === network) topups.push(await withHeight(topup, io.fetch));
   }
-  if (refused) {
-    const stale = calls.find(({ id, network }) => network !== env().ZCASH_NETWORK && skipped.some((s) => s.id === id));
-    if (stale) io.err(`call ${stale.id} was not refreshed; run once with ZCASH_NETWORK=${stale.network} to refresh it`);
-    io.err("nothing was written: every call in --calls must be served and confirmed by one transaction");
+  const now = Math.floor(Date.now() / 1000);
+  const { evidence, skipped } = buildEvidence(calls, topups, now);
+  for (const { kind, id, reason } of skipped) {
+    if (kind === "call") problems.push(`call ${id}: ${reason}`);
+    else io.err(`top-up ${id} left out: ${reason}`);
+  }
+  const { proven, problems: unproven } = await prove(evidence.entries, calls, getChainClient());
+  problems.push(...unproven);
+  if (problems.length > 0) {
+    problems.forEach((problem) => io.err(problem));
+    io.err(`${NOTHING_WRITTEN}: every call in --calls must be proven`);
     return 1;
   }
+
   const file = path.resolve(process.cwd(), "../docs/evidence.json");
+  const kept = await keepOtherNetwork(file, network, io.fetch);
+  const entries = network === "test" ? [...proven, ...kept] : [...kept, ...proven];
+  const checked = parseEvidence({ generatedAt: now, entries }, "the export", NOTHING_WRITTEN);
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, `${JSON.stringify(evidence, null, 2)}\n`);
-  io.out(`wrote ${evidence.entries.length} entries to ${file}`);
-  io.out("top-up heights come from the block explorer, everything else from the call store");
+  await writeFile(file, `${JSON.stringify(checked, null, 2)}\n`);
+  io.out(`wrote ${entries.length} entries to ${file}`);
+  for (const { kind, callId, memo } of proven) {
+    if (kind === "call" && memo === null) io.out(`note: call ${callId} was paid with no memo on chain, its entry says memo null`);
+  }
+  io.out(`network ${network}: ${proven.length} written, calls checked against our wallet, top-up heights from the explorer`);
+  if (kept.length > 0) io.out(`other network: ${kept.length} kept from the old file, only their height was checked again`);
   io.out("next: npm run audit:payments");
   return 0;
 }
