@@ -43,7 +43,7 @@ The one place with an illustration and free motion; every other screen stays cal
 ## Screens and states
 | Screen | Job | Primary action | Empty | Loading | Error | Success |
 |---|---|---|---|---|---|---|
-| `/` landing | explain Zatoll in 10 seconds and show the 3 lines of code | Try a paid call | n/a | static | n/a | n/a |
+| `/` landing | explain Zatoll in 10 seconds and show the route code, the 402 and the retry | Try a paid call | n/a | static | n/a | n/a |
 | `/try` | pay for one summary as a human | Get a summary, then Pay in wallet | text area with a prefilled example the user can clear | skeleton of the challenge panel | ErrorNote next to the step that failed; text kept | summary, timeline, link to the receipt |
 | `/dashboard` sign-in | prove you are the operator | Sign in | one field "Operator token" (password type) | button pending | 401: "This token does not match", input kept; 429: "Too many tries, wait a minute" | the dashboard loads |
 | `/dashboard` | see what the API sold and what AI cost | Try a paid call (only when empty) | one sentence and a link to `/try` | skeleton rows | ErrorNote per panel; Overpay balance can fail alone; 401 returns to sign-in | stats row and the calls table |

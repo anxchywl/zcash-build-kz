@@ -5,12 +5,38 @@ export const HERO_CODE = `export const POST = withPaywall(handler, {
   description: "One summary",
 });`;
 
-/** A whole route file that runs as it is. */
-export const ROUTE_CODE = `import { SummarizeRequestSchema, withPaywall } from "@/features/paywall";
-export const POST = withPaywall(
-  async (_req, { body }) => ({ output: body.text.toUpperCase(), model: "none", costCents: 0 }),
-  { route: "shout", priceZat: 100_000, schema: SummarizeRequestSchema, description: "In capitals" },
-);`;
+/**
+ * A real 402 from the live site, December 19, 2026 (UTC), with some fields left out and the
+ * address shortened. Nobody paid this call, the retry is what `features/agent` sends.
+ */
+export const EXCHANGE_CODE = `POST /api/summarize
+{"text":"Zcash shields the sender, the recipient and the amount of a payment."}
+
+HTTP/2 402
+{
+  "x402Version": 1,
+  "error": "Payment required: 0.001 TAZ to a shielded address, one per call",
+  "accepts": [{
+    "scheme": "zcash-shielded",
+    "network": "zcash-testnet",
+    "maxAmountRequired": "100000",
+    "payTo": "utest1ch2w...wgze47ge",
+    "extra": {
+      "callId": "s8ef25oepg2v",
+      "memo": "z402:s8ef25oepg2v",
+      "minConfirmations": 0
+    }
+  }]
+}
+
+# the agent pays 100000 zat to payTo from its own wallet, then asks again
+
+POST /api/summarize
+X-PAYMENT: this JSON in base64url
+{"x402Version":1,"scheme":"zcash-shielded","network":"zcash-testnet",
+ "payload":{"callId":"s8ef25oepg2v"}}
+
+{"text":"Zcash shields the sender, the recipient and the amount of a payment."}`;
 
 export const STEPS = [
   "The agent calls your route with no payment.",

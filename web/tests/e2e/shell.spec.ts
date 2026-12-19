@@ -117,14 +117,11 @@ for (const width of [375, 768, 1280, 1600]) {
   });
 }
 
-test("copy button copies the whole route example", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("landing shows the 402 and the retry with the same call id", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Copy code" }).click();
-  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied.split("\n")).toHaveLength(5);
-  await expect(page.getByRole("heading", { name: "Make your own route paid in 5 lines" })).toBeVisible();
+  const code = page.getByRole("region", { name: "What the agent sees" }).getByRole("group", { name: "Code" });
+  await expect(code).toContainText("HTTP/2 402");
+  await expect(code).toContainText('"payload":{"callId":"s8ef25oepg2v"}');
 });
 
 test("health route reports fixture source", async ({ request }) => {
