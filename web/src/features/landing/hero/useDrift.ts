@@ -27,7 +27,7 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
     if (!node) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const shapes = Array.from(node.children, (el) => ({
-      el: el as SVGSVGElement, size: 0, homeX: 0, homeY: 0, x: 0, y: 0, vx: 0, vy: 0, left: 0, top: 0,
+      el: el as SVGSVGElement, shown: false, size: 0, homeX: 0, homeY: 0, x: 0, y: 0, vx: 0, vy: 0, left: 0, top: 0,
     }));
     type Shape = (typeof shapes)[number];
     let texts: Box[] = [];
@@ -69,7 +69,9 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
         }
         const { minX, maxX, minY, maxY } = bounds(s.size);
         const fits = s.homeX >= minX && s.homeX <= maxX && s.homeY >= minY && s.homeY <= maxY;
-        s.el.style.opacity = fits && !wayOut(s.homeX, s.homeY, s.size, texts) ? "" : "0";
+        const free = fits && !wayOut(s.homeX, s.homeY, s.size, texts);
+        s.el.style.opacity = free ? "" : "0";
+        s.shown = free && style.visibility !== "hidden";
         Object.assign(s, { x: s.homeX, y: s.homeY, vx: 0, vy: 0 });
         place(s);
       }
@@ -91,6 +93,7 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
       const origin = node.getBoundingClientRect();
       let moving = fresh;
       for (const s of shapes) {
+        if (!s.shown) continue;
         s.vx += (s.homeX - s.x) * SPRING;
         s.vy += (s.homeY - s.y) * SPRING;
         if (fresh) push(s, origin);
@@ -110,7 +113,8 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
         if (!arrived || Math.hypot(s.vx, s.vy) > REST_SPEED) moving = true;
         place(s);
       }
-      frame = moving ? requestAnimationFrame(step) : 0;
+      const onScreen = origin.bottom > 0 && origin.top < window.innerHeight;
+      frame = moving && onScreen ? requestAnimationFrame(step) : 0;
     };
     const wake = () => {
       if (!frame && !reduced.matches) frame = requestAnimationFrame(step);

@@ -34,7 +34,7 @@ const SHAPES: { art: ReactNode; size: number; x: number; y: number; turn: number
   { art: COIN, size: 40, x: 95, y: 58, turn: 8, tone: styles.accent },
   { art: TILE, size: 56, x: 30, y: 106, turn: -8, tone: styles.accent, wide: true },
   { art: SHIELD, size: 36, x: 48, y: 105, turn: -10, tone: styles.ok, wide: true },
-  { art: QR, size: 40, x: 72, y: 2, turn: 14, tone: styles.ink, wide: true },
+  { art: QR, size: 40, x: 62, y: -2, turn: 14, tone: styles.ink, wide: true },
 ];
 
 /** Shapes behind the hero that rest and move out of the way of the cursor. Decoration only. */

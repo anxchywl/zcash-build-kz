@@ -86,6 +86,29 @@ test("shapes rest until the pointer pushes them, also after the window grows", a
   await expect.poll(() => places(page)).not.toEqual(before);
 });
 
+for (const width of [375, 1024, 1280]) {
+  test(`shapes stop asking for frames after a push at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(() => {
+      const ask = window.requestAnimationFrame.bind(window);
+      Object.assign(window, { asked: 0 });
+      window.requestAnimationFrame = (callback) => {
+        (window as unknown as { asked: number }).asked++;
+        return ask(callback);
+      };
+    });
+    await page.goto("/");
+    await page.mouse.move(10, 120);
+    await page.mouse.move(width - 20, 320, { steps: 20 });
+    const asked = () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+    expect(await asked()).toBeGreaterThan(0);
+    await page.waitForTimeout(9000);
+    const before = await asked();
+    await page.waitForTimeout(1000);
+    expect((await asked()) - before).toBe(0);
+  });
+}
+
 for (const width of [375, 768, 1024, 1280, 1600]) {
   test(`no shape covers the hero text at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
