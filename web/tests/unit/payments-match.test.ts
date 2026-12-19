@@ -7,10 +7,10 @@ import { applyIncoming } from "@/features/payments/match";
 import { writeStore } from "@/features/payments/store";
 import { ChainRpcError, ChainUnavailableError, type IncomingTx } from "@/lib/zcash";
 
-const chain = vi.hoisted(() => ({ status: vi.fn(), newAddress: vi.fn(), listIncoming: vi.fn(), getIncoming: vi.fn() }));
+const chain = vi.hoisted(() => ({ source: "zecd", status: vi.fn(), newAddress: vi.fn(), listIncoming: vi.fn(), getIncoming: vi.fn() }));
 vi.mock("@/lib/zcash", async (original) => ({
   ...(await original<typeof import("@/lib/zcash")>()),
-  getChainClient: () => ({ source: "fixture", ...chain }),
+  getChainClient: () => chain,
 }));
 
 const T0 = 1_797_700_000;
@@ -166,7 +166,7 @@ describe("refreshCall", () => {
   beforeEach(async () => {
     dir = await mkdtemp(path.join(tmpdir(), "z402-"));
     vi.spyOn(process, "cwd").mockReturnValue(dir);
-    chain.status.mockReset().mockResolvedValue({ network: "test", source: "fixture", tipHeight: 1, ready: true });
+    chain.status.mockReset().mockResolvedValue({ network: "test", source: "zecd", tipHeight: 1, ready: true });
     chain.newAddress.mockReset().mockResolvedValue(base.address);
     chain.listIncoming.mockReset().mockResolvedValue([]);
   });
@@ -227,6 +227,31 @@ describe("refreshCall", () => {
       expect(await getCall(id)).toEqual(before);
     }
     expect((await refreshCall(id))?.payment.status).toBe("expired");
+  });
+  describe("simulated payment", () => {
+    afterEach(() => {
+      chain.source = "zecd";
+    });
+
+    it("fixture mode: a new call waits, then is seen without a txid, and stays seen after its expiry", async () => {
+      chain.source = "fixture";
+      const { id, createdAt } = await create();
+      expect((await refreshCall(id))?.payment.status).toBe("requested");
+      vi.spyOn(Date, "now").mockReturnValue((createdAt + 5) * 1000);
+      const call = await refreshCall(id);
+      expect(call?.payment).toMatchObject({ status: "seen", paidZat: 100_000, txids: [], height: null, confirmedAt: null });
+      expect(isPaid(call!)).toBe(true);
+      vi.spyOn(Date, "now").mockReturnValue((createdAt + 1200) * 1000);
+      expect((await refreshCall(id))?.payment).toEqual(call?.payment);
+    });
+
+    it("live mode: a call nobody paid is never paid", async () => {
+      const { id, createdAt } = await create();
+      for (const age of [5, 60, 599]) {
+        vi.spyOn(Date, "now").mockReturnValue((createdAt + age) * 1000);
+        expect((await refreshCall(id))?.payment).toMatchObject({ status: "requested", paidZat: 0 });
+      }
+    });
   });
   it("shares one chain read between overlapping refreshes", async () => {
     const { id } = await create();
