@@ -11,3 +11,4 @@ One line per notable event: research waves, decisions, packages and who built th
 - Dec 19 07:30 Max squashed main into four commits and force-pushed (files identical to 8961d49; S1 authorship kept). From now on: small commits only, no history rewrites, delete each branch on GitHub and locally after merge.
 - Dec 19 07:35 watch.sh started under Monitor. Top 3 outlines (lanes, first briefs, 5-step demos) added to local OPTIONS.md. Opening-call questions in STATUS.md.
 - Dec 19 08:55 CI sped up: e2e reuses the build, Playwright browser cached, apt only when chromium cannot start, no auto-cancel on main. e2e step 32 s to 6 s, check job about 66 s (was about 80 s).
+- Dec 19 19:30 Idea chosen by the team: z402, shielded pay per call (VI Developer Tools + Overpay). SPEC.md, DESIGN.md, 15 briefs, frozen schemas, API fixtures, route stubs; tsx and lucide-react added.

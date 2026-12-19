@@ -1,0 +1,32 @@
+{
+  "output": "Fixture summary. The real text comes from the model through Overpay once api-3 lands.",
+  "model": "openai/gpt-5-mini",
+  "call": {
+    "id": "fx0000000001",
+    "route": "summarize",
+    "network": "test",
+    "address": "utest1fixtureaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "amountZat": 100000,
+    "memo": "z402:fx0000000001",
+    "minConfirmations": 0,
+    "createdAt": 1766152800,
+    "expiresAt": 1766153400,
+    "payment": {
+      "status": "confirmed",
+      "paidZat": 100000,
+      "txids": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "seenAt": 1766152804,
+      "confirmedAt": 1766152852,
+      "height": 4760290,
+      "late": false
+    },
+    "servedAt": 1766152806,
+    "result": {
+      "model": "openai/gpt-5-mini",
+      "costCents": 0.08
+    }
+  },
+  "receiptUrl": "/calls/fx0000000001"
+}

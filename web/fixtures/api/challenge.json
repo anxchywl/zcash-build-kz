@@ -1,0 +1,14 @@
+{
+  "version": "z402/1",
+  "callId": "fx0000000004",
+  "network": "test",
+  "uri": "zcash:utest1fixtureaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?amount=0.001&memo=ejQwMjpmeDAwMDAwMDAwMDQ",
+  "address": "utest1fixtureaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "amountZat": 100000,
+  "memo": "z402:fx0000000004",
+  "minConfirmations": 0,
+  "expiresAt": 1766153400,
+  "status": "requested",
+  "missingZat": 0,
+  "statusUrl": "/api/calls/fx0000000004"
+}

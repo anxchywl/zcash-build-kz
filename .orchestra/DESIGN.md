@@ -1,3 +1,48 @@
-# Design
+# Design: z402
 
-Seeded by the moderator at the spec phase from `STANDARDS.md` Part B: tokens, components, screens with their states, and one signature detail specific to this product.
+A developer tool that reads like a well made terminal and a clean bank statement: calm surfaces, real numbers, monospace where the protocol shows through. Rules are in `STANDARDS.md` Part B; this file fixes the values.
+
+## Tokens (`web/src/app/globals.css`, owned by ui-1)
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--color-bg` | `#fbfaf8` | `#151514` | page |
+| `--color-surface` | `#ffffff` | `#1d1d1b` | raised panels (one level only) |
+| `--color-text` | `#1c1b19` | `#ecebe8` | body |
+| `--color-text-muted` | `#5d5a54` | `#a6a39c` | secondary text, at least 4.5:1 on bg |
+| `--color-border` | `#dedad3` | `#33322f` | hairlines, 1 px |
+| `--color-accent` | `#8f5200` | `#f0b25a` | primary button, current state, links |
+| `--color-on-accent` | `#ffffff` | `#1c1b19` | text on accent |
+| `--color-ok` | `#1f6b45` | `#7fc4a3` | served, confirmed |
+| `--color-danger` | `#a3271f` | `#f08a80` | expired, underpaid, errors |
+
+- **Type.** Inter with Cyrillic subsets through `next/font/google` for text; `ui-monospace` stack for addresses, txids, amounts, URIs and code. Sizes 13, 15, 17, 22, 32 px; weights 400 and 600. Tabular figures for every number.
+- **Spacing.** 4 px grid: 4, 8, 12, 16, 24, 32, 48, 64. Content max width 1120 px; reading measure 68ch.
+- **Radii.** 6 px controls, 10 px panels. No third radius.
+- **Icons.** Lucide, stroke 1.5, sizes 16 and 20, `currentColor`. Used only for copy, external link, back, check and alert.
+- **Motion.** 180 ms ease-out on state changes in the call timeline; none with `prefers-reduced-motion`.
+- **Breakpoints.** 375 one column; 768 two columns where a screen has a side panel; 1280 and 1600 the same layout with the max width, never stretched.
+
+## Components (`web/src/components/ui/`, ui-1)
+`Button` (primary filled accent, secondary outline, text; pending state with disabled double submit), `Field` (label above, inline error on blur), `Mono` (monospace span with optional copy button and middle truncation that keeps the first 10 and last 8 characters), `Amount` (integer zatoshi in, ZEC out with up to 8 decimals and the unit, tabular), `Status` (text plus a 8 px dot in the status color, never a pill cluster), `Timeline` (the signature detail below), `Skeleton`, `ErrorNote` (what happened, what to do, retry button), `FixtureBanner` (one line, "Fixture data, not from the chain", shown whenever `source` is `fixture`).
+
+## Signature detail: the call timeline
+Every call shows one horizontal line of its life, in monospace, with real elapsed seconds between steps:
+
+```
+402 issued ── seen 3.8 s ── served 6.1 s
+```
+
+Steps: `402 issued`, `seen` (mempool), `confirmed` (block N), `served`. Future steps are muted, the current one is in the accent, failures (`expired`, `underpaid`) in danger with the reason. At 375 px it wraps to a vertical list with the same labels. It appears on `/try`, on each dashboard row (compact, no labels for future steps) and on the receipt. It is the one place the product shows how fast a shielded payment is seen.
+
+## Screens and states
+| Screen | Job | Primary action | Empty | Loading | Error | Success |
+|---|---|---|---|---|---|---|
+| `/` landing | explain z402 in 10 seconds and show the 3 lines of code | Try a paid call | n/a | static | n/a | n/a |
+| `/try` | pay for one summary as a human | Get a summary, then Pay in wallet | text area with a prefilled example the user can clear | skeleton of the challenge panel | ErrorNote next to the step that failed; text kept | summary, timeline, link to the receipt |
+| `/dashboard` | see what the API sold and what AI cost | Try a paid call (only when empty) | one sentence and a link to `/try` | skeleton rows | ErrorNote per panel; Overpay balance can fail alone | stats row and the calls table |
+| `/calls/[id]` | prove one call was paid and served | Copy txid | n/a | skeleton | "No call with this id" with a link to the dashboard | receipt table, timeline, hidden and visible table |
+
+Layout notes:
+- `/try` on desktop: text and result on the left, the payment panel (QR 240 px, URI, amount, timeline) on the right. On phones the payment panel follows the text, QR full width up to 320 px, primary action in the lower half.
+- `/dashboard`: stats as plain numbers in one row (earned, served calls, AI cost, Overpay balance), then a table: time, status, amount, timeline, receipt link. Numbers right-aligned. On phones the table becomes a list of rows with the same fields.
+- Copy: English first; `/try` gets Russian and Kazakh if nice-to-have 4 lands.

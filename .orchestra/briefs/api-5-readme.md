@@ -1,0 +1,55 @@
+# Brief api-5-readme: README and threat model
+
+**Lane:** api
+**Executor:** Max
+**Branch:** `pkg/api-5-readme`, in its own worktree, cut from `main` after `docs: z402 spec, design and briefs`
+**Depends on:** all packages for final numbers; start the skeleton now
+
+Read this brief and `.orchestra/SPEC.md`. For any screen, also read `.orchestra/DESIGN.md`. For edge cases, `.orchestra/STANDARDS.md` Part C.
+Do not read the rest of the repository unless a file below points you there.
+
+## Goal
+A judge who only reads the README understands what z402 does, runs it in fixture mode in 5 minutes, and sees exactly how Zcash is used and what still leaks. Code and docs 10 points, Use of Zcash 25.
+
+## Context
+- Follow `.orchestra/local/sources/PROJECT-README-TEMPLATE.md` sections and the README checklist (guide section 15). Never copy names or chat text from `.orchestra/local`.
+- Sections: what and why, 60-second quick start (fixture), testnet setup (zecd from `infra/zecd/`, faucet), how Zcash is used (the table from SPEC.md), threat model and 0-conf trust, the two wallets (testnet for payments, mainnet for the Overpay top-up), Overpay usage, limitations, AI and existing work disclosure, submitted commit and video link, real txids.
+- `docs/threat-model.md` holds the long version; README links it.
+
+## Files you own
+Create or change only these (paths under `web/` unless they start with `.`):
+- `README.md (repository root)`
+- `docs/threat-model.md`
+
+If you need to change a file not on this list, stop and ask the moderator.
+
+## Interfaces to respect
+Commands and names exactly as in `web/package.json` and SPEC.md.
+
+## Steps
+1. Write the skeleton with every section and TODO markers only where numbers come later.
+2. Fill txids, timings and screenshots after the first testnet run.
+3. Have the `judge` subagent read it; fold its cheapest fixes.
+
+Every step must be verifiable. Never "improve", "clean up" or "make it nice".
+
+## Edge cases to cover
+- Privacy claims: every claim says what Zcash protects and what still leaks (IP, timing, prompt text at Overpay).
+
+## Acceptance checks
+Run each one and paste the real output in your report.
+1. `npm run build` passes.
+2. A fresh clone with only the README steps reaches `GET /api/health` 200 in fixture mode; paste the commands.
+5. `.orchestra/check.sh` exits 0 (secrets, copy rules, typecheck).
+6. `npm test` passes, including the new tests named above.
+
+## Out of scope
+Marketing copy. Claims the code does not back.
+
+## When you are done
+- Commit on your branch in small conventional commits (`feat:`, `fix:`): lowercase,
+  imperative, subject only. Push the branch; do not merge.
+- Report in at most 150 words: what you built, the check outputs, and anything left. Put
+  longer notes next to the brief.
+- Stop and ask the moderator instead of guessing if a step conflicts with `SPEC.md`, an
+  interface, or a file you do not own.

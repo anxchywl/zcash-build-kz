@@ -11,6 +11,22 @@ const EnvSchema = z.object({
   ZECD_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("watch"),
   ZECD_RPC_USER: z.string().optional(),
   ZECD_RPC_PASSWORD: z.string().optional(),
+  /** Testnet spending wallet in the same zecd, used only by scripts/agent.ts. */
+  ZECD_AGENT_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("agent"),
+  /** Mainnet zecd with the treasury wallet, used only by scripts/topup.ts. */
+  ZECD_MAIN_RPC_URL: z.url().default("http://127.0.0.1:8232"),
+  ZECD_MAIN_WALLET: z.string().regex(/^[A-Za-z0-9_-]+$/).default("treasury"),
+  ZECD_MAIN_RPC_USER: z.string().optional(),
+  ZECD_MAIN_RPC_PASSWORD: z.string().optional(),
+  OVERPAY_SOURCE: z.enum(["fixture", "live"]).default("fixture"),
+  OVERPAY_API_URL: z.url().default("https://overpay.com/api/v1"),
+  OVERPAY_API_KEY: z.string().optional(),
+  OVERPAY_MODEL: z.string().min(1).default("openai/gpt-5-mini"),
+  /** Price of one summarize call in zatoshi (0.001 ZEC). */
+  PRICE_ZAT: z.coerce.number().int().positive().default(100_000),
+  /** Top up Overpay when its balance falls under this many cents. */
+  TOPUP_THRESHOLD_CENTS: z.coerce.number().int().positive().default(200),
+  TOPUP_AMOUNT_CENTS: z.coerce.number().int().min(100).default(100),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -39,4 +55,33 @@ export function zecdConfig(): ZecdConfig {
     user: e.ZECD_RPC_USER,
     password: e.ZECD_RPC_PASSWORD,
   };
+}
+
+/** The testnet spending wallet for scripts/agent.ts: same daemon and credentials, another wallet. */
+export function zecdAgentConfig(): ZecdConfig {
+  return { ...zecdConfig(), wallet: env().ZECD_AGENT_WALLET };
+}
+
+/** Throws when the mainnet daemon credentials are missing; only scripts/topup.ts calls it. */
+export function zecdMainConfig(): ZecdConfig {
+  const e = env();
+  if (!e.ZECD_MAIN_RPC_USER || !e.ZECD_MAIN_RPC_PASSWORD) {
+    throw new Error("npm run topup needs ZECD_MAIN_RPC_USER and ZECD_MAIN_RPC_PASSWORD in web/.env");
+  }
+  return {
+    rpcUrl: e.ZECD_MAIN_RPC_URL.replace(/\/$/, ""),
+    healthUrl: "",
+    wallet: e.ZECD_MAIN_WALLET,
+    user: e.ZECD_MAIN_RPC_USER,
+    password: e.ZECD_MAIN_RPC_PASSWORD,
+  };
+}
+
+export type OverpayConfig = { apiUrl: string; apiKey: string; model: string };
+
+/** Throws when OVERPAY_SOURCE=live has no key; call it only on the live code path. */
+export function overpayConfig(): OverpayConfig {
+  const e = env();
+  if (!e.OVERPAY_API_KEY) throw new Error("OVERPAY_SOURCE=live needs OVERPAY_API_KEY in web/.env");
+  return { apiUrl: e.OVERPAY_API_URL.replace(/\/$/, ""), apiKey: e.OVERPAY_API_KEY, model: e.OVERPAY_MODEL };
 }

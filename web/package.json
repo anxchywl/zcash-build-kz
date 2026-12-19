@@ -9,9 +9,12 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "agent": "tsx scripts/agent.ts",
+    "topup": "tsx scripts/topup.ts"
   },
   "dependencies": {
+    "lucide-react": "1.94.0",
     "next": "15.5.31",
     "qrcode": "^1.5.4",
     "react": "19.1.0",
@@ -27,6 +30,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.31",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },

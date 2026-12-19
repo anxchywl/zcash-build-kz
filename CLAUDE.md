@@ -9,7 +9,7 @@ Every session in this repo loads this file on every turn: the moderator, builder
 - Hard rules: real Zcash functionality on testnet (TAZ) or mainnet with tiny amounts; never show a mocked transaction as real; disclose AI help and reused code in the README; no keys, seeds or contact details in the repo or the video.
 
 ## Project
-- What we build: (filled at spec, one sentence; the idea is not chosen yet)
+- What we build: z402, an HTTP 402 paywall so AI agents pay per API call in shielded ZEC (VI Developer Tools + Overpay challenge).
 - Stack: Next.js 15 (App Router, TypeScript strict) in `web/`, zod, qrcode, Vitest, Playwright. Chain access through zecd 0.11.0-rc1 in light mode against `testnet.zec.rocks`, behind `ChainClient`.
 - Layout of `web/`: `src/app/` routes and pages; `src/features/<name>/` one folder per feature (added at spec); `src/lib/zcash/` chain interface, ZIP-321, memo, address, zatoshi; `src/lib/env.ts` the only reader of process.env; `fixtures/chain/` chain fixtures; `tests/unit/`, `tests/e2e/`.
 - Chain data comes only through `getChainClient()` from `@/lib/zcash`. `CHAIN_SOURCE=fixture` (default, CI) serves `fixtures/chain/default.json`, which is synthetic; the UI must label fixture data as such. `CHAIN_SOURCE=zecd` reads testnet through zecd 0.11.0-rc1 and a watch-only wallet (`ZECD_*` in `web/.env.example`; daemon setup in `.orchestra/research/spike-1.md`). Received funds are spendable only after 10 confirmations; never build a flow that spends what it just received.
