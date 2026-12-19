@@ -50,6 +50,28 @@ function setup(body: ReturnType<typeof challenge>, answers: Array<() => Response
   return { spend, retries, bodies, opts };
 }
 
+describe("a demo server that simulates payments", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it.each([
+    ["zecd", "fixture", 0],
+    ["zecd", "zecd", 1],
+    ["zecd", undefined, 1],
+    ["fixture", "fixture", 1],
+  ])("agent on %s, server says %s: %i payments", async (own, source, payments) => {
+    vi.stubEnv("CHAIN_SOURCE", own);
+    vi.resetModules();
+    const agent = await import("@/features/agent");
+    const t = setup(challenge({}, { source }), [() => json(paid)]);
+    const answer = await agent.payingFetch(API, INIT, t.opts).catch((err: Error) => err.message);
+    expect(t.spend.send).toHaveBeenCalledTimes(payments);
+    if (payments === 0) expect(answer).toMatch(/a demo that simulates payments/);
+  });
+});
+
 describe("payingFetch", () => {
   it("pays once, retries with the call header and the same body until 200", async () => {
     const c = challenge();

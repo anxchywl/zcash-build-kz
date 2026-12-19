@@ -29,12 +29,12 @@ export const PriceListSchema = z.object({
 export type PriceList = z.infer<typeof PriceListSchema>;
 
 /** Takes the route handlers themselves, so a listed price is always the price the route asks. */
-export function priceList(routes: Array<{ offer: Offer }>): PriceList {
+export function priceList(routes: Array<{ offer: () => Offer }>): PriceList {
   return PriceListSchema.parse({
     x402Version: X402_VERSION,
     scheme: SCHEME,
     network: toZcashNetwork(env().ZCASH_NETWORK),
     feeHintZat: FEE_HINT_ZAT,
-    paid: routes.map(({ offer }) => offer),
+    paid: routes.map(({ offer }) => offer()),
   });
 }
