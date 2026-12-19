@@ -25,7 +25,7 @@ Testnet coins have no value.
 | [`0517524609a1d83a48e6cc63ec22b12006dfdb3bcc098538161c0542b5280dee`](https://api.testnet.zecblock.com/v1/transactions/0517524609a1d83a48e6cc63ec22b12006dfdb3bcc098538161c0542b5280dee) | 4762873 | 100000 zat (0.001 TAZ) | `jw72ntg3mg5b` | 2 s | `01c8bec2-a493-4f59-b01d-5abf047459b1` | 2026-12-19 15:48 UTC |
 | [`9fd89dca867215a7dbe0376c414908bfbba76ea860fc42b1bd09fd1e18d76834`](https://api.testnet.zecblock.com/v1/transactions/9fd89dca867215a7dbe0376c414908bfbba76ea860fc42b1bd09fd1e18d76834) | 4763003 | 100000 zat (0.001 TAZ) | `l14dhho1bfbd` | 20 s | `66f1efd3-0bd5-4459-b3d6-38168560b9c9` | 2026-12-19 16:41 UTC |
 | [`fea068c6a5540c29566221f50f2bc83afc9058a160ae9cb5266d15c216929cef`](https://api.testnet.zecblock.com/v1/transactions/fea068c6a5540c29566221f50f2bc83afc9058a160ae9cb5266d15c216929cef) | 4763012 | 100000 zat (0.001 TAZ) | `fznxrgnvs5dh` | 3 s | `d98f32f8-e131-4bee-b018-962db49d77a3` | 2026-12-19 16:48 UTC |
-| [`19a0187c0250a73b6815de56c4c4354a50e0bef965493bc0ae6f3d0784689d85`](https://api.testnet.zecblock.com/v1/transactions/19a0187c0250a73b6815de56c4c4354a50e0bef965493bc0ae6f3d0784689d85) | 4763430 | 100000 zat (0.001 TAZ) | `a5tdeap75g2c` | 2 s | `[order id]` | 2026-12-19 19:50 UTC |
+| [`19a0187c0250a73b6815de56c4c4354a50e0bef965493bc0ae6f3d0784689d85`](https://api.testnet.zecblock.com/v1/transactions/19a0187c0250a73b6815de56c4c4354a50e0bef965493bc0ae6f3d0784689d85) | 4763430 | 100000 zat (0.001 TAZ) | `a5tdeap75g2c` | 2 s | `c2dd7c32-9f05-40bd-8022-9d8830d3c422` | 2026-12-19 19:50 UTC |
 
 The first three calls were paid by `npm run agent`. The other three, `l14dhho1bfbd`, `fznxrgnvs5dh` and `a5tdeap75g2c`, were paid through our MCP server by a small test client, not by a language model.
 

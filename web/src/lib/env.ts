@@ -34,7 +34,7 @@ const EnvSchema = z.object({
   OVERPAY_SOURCE: z.enum(["fixture", "live"]).default("fixture"),
   OVERPAY_API_URL: z.url().default("https://overpay.com/api/v1"),
   OVERPAY_API_KEY: z.string().optional(),
-  OVERPAY_MODEL: z.string().min(1).default("openai/gpt-5-mini"),
+  OVERPAY_MODEL: z.string().min(1).default("deepseek/deepseek-chat"),
   /** Price of one summarize call in zatoshi (0.001 ZEC). The mainnet run sets it high enough to
    *  cover TOPUP_AMOUNT_CENTS plus the fee at the day's rate. */
   PRICE_ZAT: z.coerce.number().int().positive().default(100_000),
