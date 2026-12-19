@@ -14,7 +14,7 @@ test("landing explains z402 and links to the try page and the dashboard", async 
   await expect(main.getByRole("table", { name: "How it compares" }).getByRole("row")).toHaveCount(5);
 });
 
-for (const path of ["/", "/dashboard", "/calls/fx0000000001"]) {
+for (const path of ["/", "/try", "/dashboard", "/calls/fx0000000001"]) {
   test(`title of ${path} names z402 once`, async ({ page }) => {
     await page.goto(path);
     expect((await page.title()).match(/z402/g)).toHaveLength(1);
