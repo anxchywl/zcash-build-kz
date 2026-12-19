@@ -1,0 +1,101 @@
+.container {
+  container-type: inline-size;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-13);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.step {
+  transition: color var(--motion);
+  animation: appear var(--motion);
+}
+
+.step + .step::before {
+  content: "";
+  display: block;
+  width: 1px;
+  height: var(--space-3);
+  margin: var(--space-1) 0 var(--space-1) 1ch;
+  background: var(--color-text-muted);
+}
+
+.current {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.future {
+  color: var(--color-text-muted);
+}
+
+.failed {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@container (min-width: 640px) {
+  .full {
+    flex-direction: row;
+  }
+
+  .full .step {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .full .step + .step::before {
+    width: var(--space-5);
+    height: 1px;
+    margin: 0 var(--space-2);
+  }
+}
+
+@media (min-width: 768px) {
+  .compact {
+    flex-flow: row wrap;
+  }
+
+  .compact .step {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .compact .step + .step::before {
+    width: var(--space-4);
+    height: 1px;
+    margin: 0 var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    transition: none;
+    animation: none;
+  }
+}
