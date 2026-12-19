@@ -22,6 +22,44 @@ for (const path of ["/", "/try", "/dashboard", "/calls/fx0000000001"]) {
   });
 }
 
+test("the toll keeper takes a coin when the hero button is pointed at, then rests", async ({ page }) => {
+  await page.goto("/");
+  const keeper = page.getByTestId("keeper");
+  await expect(keeper).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Try a paid call" }).first().hover();
+  await expect(keeper).toHaveAttribute("data-act", "paid");
+  await expect(keeper).not.toHaveAttribute("data-act", "paid", { timeout: 6000 });
+});
+
+test("a payment waits for the running action to end", async ({ page }) => {
+  await page.goto("/");
+  const keeper = page.getByTestId("keeper");
+  await expect(keeper).toHaveAttribute("data-act", /look|tip|guard|beep/, { timeout: 9000 });
+  await page.getByRole("main").getByRole("link", { name: "Try a paid call" }).first().hover();
+  expect(await keeper.getAttribute("data-act")).not.toBe("paid");
+  await expect(keeper).toHaveAttribute("data-act", "paid", { timeout: 1000 });
+});
+
+test("nothing moves in the hero with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Try a paid call" }).first().hover();
+  await expect(page.getByTestId("keeper")).not.toHaveAttribute("data-act");
+  const moving = () => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length);
+  expect(await moving()).toBe(0);
+  expect(await page.locator("main svg[style*=translate]").count()).toBe(0);
+});
+
+test("shapes hidden on a phone drift after the window grows", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByTestId("drifters").locator("svg:not([style*=translate])")).toHaveCount(0);
+  const places = () => page.getByTestId("drifters").locator("svg").evaluateAll((all) => all.map((el) => (el as SVGElement).style.translate));
+  const before = await places();
+  await expect.poll(async () => (await places()).every((place, i) => place !== before[i])).toBe(true);
+});
+
 test("long code scrolls inside its panel on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");

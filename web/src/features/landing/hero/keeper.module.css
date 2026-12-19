@@ -1,0 +1,144 @@
+.scene {
+  --ink: var(--color-text);
+  --coat: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface));
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line,
+.limb,
+.happy,
+.robotHappy {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.coat,
+.belt,
+.paper,
+.hat,
+.badge,
+.shieldFace,
+.robotBody,
+.antenna,
+.coinFace,
+.stripe {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+}
+
+.coat { fill: var(--coat); }
+.hat,
+.belt { fill: color-mix(in srgb, var(--color-ok) 70%, var(--color-surface)); }
+.paper { fill: var(--color-surface); }
+.badge,
+.antenna,
+.coinFace { fill: color-mix(in srgb, var(--color-accent) 25%, var(--color-surface)); }
+.shieldFace,
+.stripe { fill: var(--color-accent); }
+.robotBody { fill: var(--color-border); }
+.screen,
+.pupils,
+.moustache { fill: var(--ink); }
+
+.keyhole { fill: var(--color-on-accent); }
+.keyslot { stroke: var(--color-on-accent); stroke-width: 5; }
+.coinMark { fill: none; stroke: var(--ink); stroke-width: 3; }
+.robotEyes { stroke: var(--color-bg); stroke-width: 6; }
+.robotHappy { stroke: var(--color-bg); }
+.happy,
+.robotHappy { opacity: 0; }
+
+.eyes { transform-origin: 113px 139px; }
+.cap { transform-origin: 70px 104px; }
+.shield { transform-origin: 64px 178px; }
+.hand { transform-origin: 162px 184px; }
+.bar { transform-origin: 215px 219px; }
+.robot { transform-origin: 327px 262px; }
+.antenna { transform-origin: 327px 109px; }
+.robotHead { transform-origin: 327px 186px; }
+.breath { transform-origin: 111px 262px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gaze { transition: transform 120ms ease-out; }
+  .breath { animation: breathe 2.6s ease-in-out infinite; }
+  .robot { animation: breathe 2.2s ease-in-out 0.4s infinite; }
+  .scene[data-blink] .eyes { animation: blink 0.2s ease-in-out; }
+
+  .scene[data-act="look"] .pupils { animation: look 2s ease-in-out; }
+  .scene[data-act="tip"] .cap { animation: tip 1.4s ease-in-out; }
+  .scene[data-act="guard"] .shield { animation: guard 1.6s ease-in-out; }
+  .scene[data-act="beep"] .robotHead { animation: nod 1.4s ease-in-out; }
+  .scene[data-act="beep"] .antenna { animation: beep 0.7s ease-in-out 2; }
+
+  .scene[data-act="paid"] .coin { animation: toss 3s ease-in-out; }
+  .scene[data-act="paid"] .hand { animation: catch 3s ease-in-out; }
+  .scene[data-act="paid"] .bar { animation: lift 3s ease-in-out; }
+  .scene[data-act="paid"] .robot { animation: hop 3s ease-in-out; }
+  .scene[data-act="paid"] .eyes,
+  .scene[data-act="paid"] .robotEyes { animation: hide 3s step-end; }
+  .scene[data-act="paid"] .happy,
+  .scene[data-act="paid"] .robotHappy { animation: show 3s step-end; }
+}
+
+@keyframes breathe { 50% { transform: scale(1.012, 0.982); } }
+@keyframes blink { 50% { transform: scaleY(0.08); } }
+@keyframes look {
+  15%, 40% { transform: translate(-6px, 1px); }
+  55%, 85% { transform: translate(6px, 1px); }
+}
+@keyframes tip {
+  30%, 60% { transform: translateY(-12px) rotate(-14deg); }
+}
+@keyframes guard {
+  25%, 70% { transform: translate(6px, -14px) rotate(-6deg); }
+}
+@keyframes nod {
+  25%, 65% { transform: rotate(-7deg); }
+  45% { transform: rotate(5deg); }
+}
+@keyframes beep { 50% { transform: scale(1.5); } }
+
+/* paid: the coin flies (0 to 25%), the bar goes up (30 to 42%), the agent hops, the bar comes down */
+@keyframes toss {
+  0% { transform: none; opacity: 1; }
+  12% { transform: translate(-36px, -44px); }
+  25% { transform: translate(-72px, 2px); opacity: 1; }
+  30% { transform: translate(-72px, 8px); opacity: 0; }
+  88% { transform: none; opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes catch {
+  12% { transform: rotate(-8deg); }
+  25% { transform: rotate(6deg); }
+  36%, 80% { transform: rotate(-12deg); }
+}
+@keyframes lift {
+  0%, 30% { transform: none; }
+  42% { transform: rotate(-74deg); }
+  47%, 80% { transform: rotate(-70deg); }
+  94% { transform: none; }
+}
+@keyframes hop {
+  0%, 44%, 60%, 76% { transform: none; }
+  52%, 68% { transform: translateY(-12px); }
+}
+@keyframes hide {
+  0%, 85% { opacity: 1; }
+  28% { opacity: 0; }
+}
+@keyframes show {
+  0%, 85% { opacity: 0; }
+  28% { opacity: 1; }
+}

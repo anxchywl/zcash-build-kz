@@ -365,6 +365,8 @@ The command ends with `result: every check that ran passed`. It exits with 1 whe
 | Development | tsx, Vitest, ESLint | MIT |
 | Zcash wallet daemon | zecd 0.11.0-rc1, run from its Docker image | MIT or Apache-2.0 |
 
+The drifting shapes on the landing page are adapted from our teammate's earlier site, [anxchywl/GoogleDevelopersGroup](https://github.com/anxchywl/GoogleDevelopersGroup) (MIT). The toll keeper is a new drawing made with Claude. Its action scheduler, the way its eyes follow the mouse and some of its CSS animations are adapted from the mascot in the same teammate's [anxchywl/Shumy](https://github.com/anxchywl/Shumy), at their request.
+
 We also use services we did not build: Overpay for the model, a public light server for chain data, zecblock.com for the audit and CoinGecko for the ZEC price in the top-up. The 402 layout comes from x402. The agent skills `frontend-design` and `webapp-testing` in `.claude/skills/` are third-party and carry their license files.
 
 ## Submitted version and demo

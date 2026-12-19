@@ -2,13 +2,16 @@ import Link from "next/link";
 import { Button, Mono } from "@/components/ui";
 import { Comparison } from "./Comparison";
 import { COMPARISON_SOURCE, COST, HERO_CODE, ROUTE_CODE, STEPS } from "./content";
+import { Drifters } from "./hero/Drifters";
+import { Keeper } from "./hero/Keeper";
 import { Proof } from "./Proof";
 import styles from "./Landing.module.css";
 
 export function Landing() {
   return (
     <main className={styles.main}>
-      <div className={styles.hero}>
+      <div className={styles.hero} data-hero>
+        <Drifters />
         <div className={styles.intro}>
           <h1>Let AI agents pay for your API, one call at a time</h1>
           <p className={styles.lead}>
@@ -16,12 +19,15 @@ export function Landing() {
             account, API key or card, and when it pays from a shielded balance, nobody watching the chain learns who paid, whom or how much.
           </p>
           <div className={styles.actions}>
-            <Button href="/try">Try a paid call</Button>
+            <span data-pay>
+              <Button href="/try">Try a paid call</Button>
+            </span>
             <Button href="https://z402.anxchywl.dev/calls/a5tdeap75g2c" variant="text">See a paid receipt</Button>
           </div>
           <Proof />
           <p className={styles.note}>Zatoll was called z402 while we built it, so the address and the repository keep that name.</p>
         </div>
+        <Keeper />
         <figure className={styles.code}>
           <Mono value={HERO_CODE} block />
           <figcaption>This makes a Next.js route paid. The handler is your own function. 100000 zat is 0.001 ZEC.</figcaption>
