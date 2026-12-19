@@ -1,8 +1,10 @@
 # Zatoll
 
-Zatoll is an HTTP 402 paywall for APIs. An AI agent pays for each call in shielded ZEC, with no account, API key or card, and the chain does not show who paid, whom or how much.
+Zatoll is an HTTP 402 paywall for APIs. An AI agent pays for each call in shielded ZEC, with no account, API key or card. When the agent pays from a shielded balance, the chain does not show who paid, whom or how much.
 
 **No third party checks the payment.** There is no facilitator and no payment company. The seller runs one app and one watch-only wallet, and the viewing key never leaves the seller's server. The agent can pay from any shielded balance.
+
+**An AI agent can use it today.** Zatoll has an [MCP server](#use-it-from-an-ai-agent-mcp) with one tool. An agent that speaks MCP, such as Claude Code, can call a paid API and pay for it, within spending limits that a person sets.
 
 Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z402](https://github.com/oynozan/z402).
 
@@ -60,14 +62,6 @@ There are two levels, and they prove different things:
 We do not publish a viewing key, in this repository or outside it. It would reveal every payment to that wallet, not only the ones in the list.
 
 The command ends with `result: every check that ran passed`. It exits with 1 when an entry fails or the explorer cannot be reached.
-
-## Team
-
-| Who | Lane |
-|---|---|
-| Maxim Egof | API, Overpay, server, coordination and merging |
-| Askar Shilderkhan | Zcash: wallets, payment matching, agent, top-up, audit |
-| Nursultan Ramazanov | Interface: pages, design, video |
 
 ## What it does and for whom
 
@@ -301,6 +295,14 @@ npm run test:e2e
 | Zcash wallet daemon | zecd 0.11.0-rc1, run from its Docker image | MIT or Apache-2.0 |
 
 We also use services we did not build: Overpay for the model, a public light server for chain data, zecblock.com for the audit and CoinGecko for the ZEC price in the top-up. The 402 layout comes from x402. The agent skills `frontend-design` and `webapp-testing` in `.claude/skills/` are third-party and carry their license files.
+
+## Team
+
+| Who | Lane |
+|---|---|
+| Maxim Egof | API, Overpay, server, coordination and merging |
+| Askar Shilderkhan | Zcash: wallets, payment matching, agent, top-up, audit |
+| Nursultan Ramazanov | Interface: pages, design, video |
 
 ## Submitted version and demo
 
