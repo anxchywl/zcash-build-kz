@@ -131,7 +131,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
               {FAILURES[pollFailed].title} {FAILURES[pollFailed].next}
             </p>
           )}
-          {!problem && (
+          {pollFailed && !problem && (
             <Button variant="secondary" pending={claiming} onClick={onCheck}>
               Check payment now
             </Button>

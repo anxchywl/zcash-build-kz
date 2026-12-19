@@ -56,6 +56,7 @@ test("shows the QR and amount of a real 402, then the paid summary", async ({ pa
   await expect(qr(page)).toBeVisible();
   await expect(page.getByText("0.001 TAZ")).toBeVisible();
   await expect(page.getByText("testnet, no real value")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Check payment now" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveAttribute("href", accepts[0].extra.uri);
   await expectNoSidewaysScroll(page);
 
@@ -63,6 +64,7 @@ test("shows the QR and amount of a real 402, then the paid summary", async ({ pa
   await expect(receipt(page)).toHaveAttribute("href", `/calls/${accepts[0].extra.callId}`);
   await expect(page.getByRole("heading", { name: "Summary", exact: true })).toBeFocused();
   await expect(page.getByLabel("Call timeline")).toContainText("seen 4 s");
+  await expect(main(page).getByText("Fixture data, no payment was made")).toBeVisible();
   await expect(qr(page)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 });
@@ -152,8 +154,7 @@ test("keeps the payment when the model fails and retries", async ({ page }) => {
 test("offers to restore the text on 409", async ({ page }) => {
   await stubRetry(page, 409, { error: "body changed" });
   await openRequest(page);
-  await page.getByRole("button", { name: "Check payment now" }).click();
-  await expect(page.getByText("This text differs from the one the call was issued for.")).toBeVisible();
+  await expect(page.getByText("This text differs from the one the call was issued for.")).toBeVisible(PAID);
   await page.unrouteAll();
   await page.getByRole("button", { name: "Restore the original text" }).click();
   await expect(receipt(page)).toBeVisible(PAID);
@@ -245,9 +246,6 @@ test("shows no payment code after back and forward until the status is known", a
   });
   await openRequest(page);
   await expect(qr(page)).toBeVisible();
-  // a new code from the paid route is fresh for this view only
-  await page.getByRole("button", { name: "Check payment now" }).click();
-  await expect(page.getByText("No payment seen yet.")).toBeVisible();
   for (let visit = 0; visit < 2; visit++) {
     await page.goBack();
     await expect(getSummary(page)).toBeVisible();
@@ -324,8 +322,6 @@ test("works with the keyboard only", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Pay for this summary" })).toBeFocused();
   await tabTo("Open in wallet");
   await tabTo("Copy payment link");
-  await tabTo("Check payment now");
-  await page.keyboard.press("Space");
   answer();
   await expect(page.getByRole("heading", { name: "Summary", exact: true })).toBeFocused(PAID);
   await tabTo("Open the receipt");
