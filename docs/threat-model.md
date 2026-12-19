@@ -30,6 +30,8 @@ Public: that a transaction happened, its fee, its number of actions and its bloc
 
 The public receipt shows the status, the amount, the block height, the times, the model and its cost. It leaves out the address, the memo and the txids.
 
+This still leaks something. The block height and the time narrow the payment down to the shielded transactions of one block, which on a quiet chain can be a single one. Someone with the receipt link can then guess the txid. The chain still hides the payer, the seller and the amount of that transaction, but the receipt states the amount. Share a receipt link only with people who may know this.
+
 ## What a stolen viewing key reveals
 
 The server's watch-only wallet is imported from a unified full viewing key (UFVK), because that is the only import zecd 0.11.0-rc1 offers. Nobody can spend with it. But whoever steals it can read, for the past and the future:
@@ -99,7 +101,8 @@ It stays on the server. A thief could spend Overpay credits up to the limit set 
 
 - A caller may create 10 calls a minute per IP address. The address is the last `x-forwarded-for` entry, the one our single proxy adds, so entries a caller sends are ignored. This holds only while the app port is not public. A caller with many IPv6 addresses can still get around it. The counters live in memory, for at most 10000 addresses.
 - The body may be 64 KB. The server refuses a larger one by its stated length before reading it, and stops reading when a false or missing length hides the size. The operator sign-in route has no such limit, so set one in the proxy too.
-- Reading a receipt is not limited, and it can start a read of the chain.
+- Reading a receipt is not limited, and it can start a read of the chain. Each read lists all payments of the wallet.
+- Every 402 creates a new address and a row in the store, also when nobody pays. Neither is removed.
 
 ## Other services that learn something
 

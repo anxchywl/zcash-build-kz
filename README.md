@@ -2,6 +2,8 @@
 
 Zatoll is an HTTP 402 paywall for APIs. An AI agent pays for each call in shielded ZEC, with no account, API key or card, and the chain does not show who paid, whom or how much.
 
+**No third party checks the payment.** There is no facilitator and no payment company. The seller runs one app and one watch-only wallet, and the viewing key never leaves the seller's server. The agent can pay from any shielded balance.
+
 Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z402](https://github.com/oynozan/z402).
 
 The demo sells one thing: a short summary of a text, for 0.001 ZEC. It runs on Zcash testnet at [z402.anxchywl.dev](https://z402.anxchywl.dev).
@@ -61,7 +63,13 @@ The command ends with `result: every check that ran passed`. It exits with 1 whe
 
 ## Team
 
-**TODO(team):** names and roles.
+| Who | Lane |
+|---|---|
+| Max | API, Overpay, server, coordination and merging |
+| Askar | Zcash: wallets, payment matching, agent, top-up, audit |
+| Nurs | Interface: pages, design, video |
+
+**TODO(team):** full names.
 
 ## What it does and for whom
 
@@ -134,6 +142,7 @@ All chain access goes through [zecd](https://github.com/zecrocks/zecd) 0.11.0-rc
 | Payer, seller and amount | hidden on the public chain | the 402 states the price, so the amount is easy to guess. The fee, the number of actions and the block time are public |
 | Amount and memo of each payment | the API operator, through the viewing key | a stolen viewing key shows every incoming payment, and the outgoing ones if that wallet spends. It cannot spend |
 | Who called the API | the API server sees the IP address and the time | the server can tie an IP address to a payment by timing |
+| The public receipt | anyone with its link | the amount, the block height and the times, but not the address, memo or txid. The height and time narrow the payment down to a few transactions |
 | The text you send | the API server, Overpay and the model provider | it is not end-to-end private. We store only its hash and delete the output 24 hours after serving |
 | The wallets' network traffic | the light server (`testnet.zec.rocks`) | it sees the daemon's IP address and when it syncs or sends |
 
@@ -162,7 +171,7 @@ From each project's own documentation, read on December 19, 2026. We have not ru
 | [Kage](https://github.com/nickthelegend/zec-shielded-x402) | no, shielded ZEC | no | none for the payer | a facilitator, with the seller's incoming viewing key |
 | [oynozan/z402](https://github.com/oynozan/z402), a separate project that uses our working name | no, shielded deposits | deposits hidden; calls are not on chain | the seller registers with the facilitator | a facilitator, by signed vouchers |
 
-Paying for HTTP calls in shielded ZEC is not new. Zatoll tries the version without a third party: the seller runs one app and one watch-only wallet. The cost is an on-chain payment for every call. Voucher designs such as oynozan/z402 avoid that.
+Other projects also charge for HTTP calls in shielded ZEC. What differs here is who has to be trusted: in the projects above, a service run by someone else holds the seller's viewing key or checks the vouchers. With Zatoll the seller keeps the key and needs nobody to get paid. The cost of that choice is an on-chain payment for every call, which voucher designs such as oynozan/z402 avoid.
 
 ### Cost and speed
 
@@ -235,6 +244,7 @@ npm run test:e2e
 - **One process, one file.** Calls live in `web/.data/z402.json` with no database, and the locks and rate limits live in memory. Do not run two copies on one store.
 - **Records are kept.** The store holds each call's address, memo, txids and amount with no end date. Only the model output is deleted.
 - **The rate limit needs one proxy in front.** It reads the address that the proxy adds last to `x-forwarded-for`, so the app port must not be public. A caller with many IPv6 addresses can still get around it.
+- **Every 402 leaves a trace.** An unpaid call also uses up a new address and a row in the store, and both stay. Each status check reads the wallet's whole payment list. This is fine for a demo, not for heavy traffic.
 - **Text answers only.** A paid route returns one text output with a model name and a cost.
 - **Early software.** zecd is a release candidate. Zatoll has had no outside security audit.
 - **Simulated parts.** In fixture mode the payments, the summaries, the five dashboard calls and the Overpay balance are not real.
@@ -243,7 +253,7 @@ npm run test:e2e
 
 **Before the build window.** The build window opened on December 19, 2026 at 11:00 (UTC+5). Earlier that day the repository already held a team workflow kit (rules, checks, CI, secret scan), research on zecd and Zcash names, and an app scaffold with the chain client, ZIP-321 and memo helpers, fixtures and tests. The paywall, agent, dashboard, receipts, top-up and audit were built after that.
 
-**AI assistance.** This project was built with AI coding agents, and they wrote most of the code and documents, this README included. The main one was Claude Code with Claude Opus 5.5. OpenAI Codex with GPT-6.2 did one research spike. Claude subagents also did research, code review and scoring of the plan. People chose the idea and the scope, and they handle the wallets and real payments. Changes were checked with type checks, unit and browser tests, a secret scan and a review before merging. The briefs and the build log are in [.orchestra/](.orchestra/).
+**AI assistance.** This project was built with AI coding agents, and they wrote most of the code and documents, this README included. All three of us used Claude Code, OpenAI Codex and Antigravity. The main one was Claude Code with Claude Opus 5.5. Claude subagents also did research, code review and scoring of the plan. People chose the idea and the scope, and they handle the wallets and real payments. Changes were checked with type checks, unit and browser tests, a secret scan and a review before merging. The briefs and the build log are in [.orchestra/](.orchestra/).
 
 **Libraries and tools.**
 
