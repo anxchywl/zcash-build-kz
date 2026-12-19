@@ -1,4 +1,5 @@
-# Testnet zecd in light mode. Started by setup.sh, which sets the variables below.
+# One zecd daemon in light mode. setup.sh starts it twice per network, once for the spending wallet
+# and once for the watch-only wallet, each with its own project name, datadir, ports and password.
 services:
   zecd:
     image: ghcr.io/zecrocks/zecd:0.11.0-rc1
@@ -7,11 +8,11 @@ services:
     user: "${Z402_UID:?run setup.sh}:${Z402_GID:?run setup.sh}"
     volumes:
       - type: bind
-        source: "${Z402_ZECD_DATA:?run setup.sh}"
+        source: "${Z402_DATADIR:?run setup.sh}"
         target: /var/lib/zecd
         bind:
           create_host_path: false
     ports:
-      - "127.0.0.1:${Z402_RPC_PORT:-18232}:18232"
-      - "127.0.0.1:${Z402_HEALTH_PORT:-9233}:9233"
+      - "127.0.0.1:${Z402_RPC_PORT:?run setup.sh}:18232"
+      - "127.0.0.1:${Z402_HEALTH_PORT:?run setup.sh}:9233"
     restart: unless-stopped
