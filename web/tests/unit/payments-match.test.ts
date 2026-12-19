@@ -203,14 +203,23 @@ describe("refreshCall", () => {
     chain.listIncoming.mockResolvedValue([]);
     expect(await refreshCall(id)).toMatchObject({ servedAt, result, payment: { status: "requested", txids: [] } });
   });
-  it("skips the chain for calls served over an hour ago and calls of the other network", async () => {
+  it("skips the chain for confirmed calls served over an hour ago and calls of the other network", async () => {
     const [old, main] = [await create(), await create()];
     await markServed(old.id, result);
-    await edit(old.id, { servedAt: now() - 3601 });
+    await edit(old.id, { servedAt: now() - 3601, payment: { ...base.payment, status: "confirmed", paidZat: 100_000, txids: [A] } });
     await edit(main.id, { network: "main" });
     expect((await refreshCall(old.id))?.id).toBe(old.id);
     expect((await refreshCall(main.id))?.id).toBe(main.id);
     expect(chain.status).not.toHaveBeenCalled();
+  });
+  it("still confirms a payment that was only seen when the call was served hours ago", async () => {
+    const { id } = await create();
+    chain.listIncoming.mockResolvedValue([tx({ seenAt: now() })]);
+    await refreshCall(id);
+    await markServed(id, result);
+    await edit(id, { servedAt: now() - 7200 });
+    chain.listIncoming.mockResolvedValue([mined(3, { seenAt: now() })]);
+    expect((await refreshCall(id))?.payment).toMatchObject({ status: "confirmed", height: 500 });
   });
   it("throws and changes nothing, not even to expired, when the chain cannot be read", async () => {
     const { id } = await create();

@@ -40,7 +40,8 @@ function simulatePayment(call: Call, found: Payment, at: number): Payment {
 async function refresh(id: string): Promise<Call | null> {
   const call = await getCall(id);
   if (!call) return null;
-  if (call.servedAt !== null && now() - call.servedAt > SETTLED_AFTER_SECONDS) return call;
+  const servedLongAgo = call.servedAt !== null && now() - call.servedAt > SETTLED_AFTER_SECONDS;
+  if (servedLongAgo && call.payment.status === "confirmed") return call;
   // a testnet call in the store means nothing to the mainnet wallet, and the other way round
   if (call.network !== env().ZCASH_NETWORK) return call;
   const client = getChainClient();
