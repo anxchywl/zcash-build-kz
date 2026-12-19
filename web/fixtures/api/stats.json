@@ -4,11 +4,11 @@
   "callsServed": 1,
   "earnedZat": 100000,
   "aiCostCents": 0.08,
-  "overpayBalanceCents": 4992,
+  "overpayBalanceCents": 4980,
   "overpaySource": "fixture",
   "lastTopup": {
     "txid": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
-    "network": "main",
+    "network": "test",
     "amountZat": 250000,
     "amountCents": 100,
     "at": 1766149200

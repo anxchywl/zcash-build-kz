@@ -11,7 +11,8 @@ async function stub(page: Page, replies: { stats?: () => Reply; calls?: () => Re
   await page.route("**/api/calls?*", (route) => route.fulfill(replies.calls?.() ?? { json: callsFixture }));
 }
 
-const rows = (page: Page) => page.getByTestId("call-row");
+// Seed rows only: other specs add requested calls to the shared store during the run.
+const rows = (page: Page) => page.getByTestId("call-row").filter({ has: page.locator('a[href^="/calls/fx"]') });
 
 test("fixtures show totals and five rows, one per status", async ({ page }) => {
   const errors: string[] = [];
@@ -24,7 +25,7 @@ test("fixtures show totals and five rows, one per status", async ({ page }) => {
   await expect(totals).toContainText("0.001 ZEC");
   await expect(totals).toContainText("$0.0008");
   await expect(totals).toContainText("Margin (testnet, nominal)$0.40");
-  await expect(totals).toContainText("$49.92");
+  await expect(totals).toContainText("$49.80");
   await expect(totals).toContainText("dddddddddd...dddddddd");
 
   await expect(rows(page)).toHaveCount(5);
