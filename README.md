@@ -19,14 +19,14 @@ npm ci
 npm run dev
 ```
 
-In a second terminal, from `web/`:
+When it prints `Ready`, open a second terminal in `web/`:
 
 ```bash
 curl -i http://localhost:3000/api/health
 npm run agent -- --text "$(cat demo/input.txt)"
 ```
 
-The first command answers `200` with `"source":"fixture"`. The second runs the whole loop: it gets a 402, skips the payment, retries and prints the answer. Each line the agent prints starts with `simulated, no payment was made:`.
+The first command answers `200` with `"source":"fixture"`. The second runs the whole loop: it gets a 402, skips the payment, retries and prints the answer. Each line the agent prints starts with `simulated, no payment was made:`. Node may first say that a variables file was not found. That is fine in this mode.
 
 If port 3000 is taken, start with `PORT=3017 npm run dev`, use 3017 in the links below and add `--url http://localhost:3017/api/summarize` to the agent command.
 
