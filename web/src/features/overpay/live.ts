@@ -40,18 +40,23 @@ export type LiveOptions = {
 };
 
 export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, timeoutMs = 60_000 }: LiveOptions): OverpayClient {
-  async function call<S extends z.ZodType>(path: string, schema: S, init?: RequestInit): Promise<z.infer<S>> {
+  /** Every request, body included, is aborted at the deadline, so a hung connection still ends in a timeout. */
+  async function call<S extends z.ZodType>(path: string, schema: S, deadline: number, init?: RequestInit): Promise<z.infer<S>> {
+    const signal = AbortSignal.timeout(Math.max(0, deadline - Date.now()));
+    const timedOut = () => new OverpayTimeoutError(`Overpay did not answer ${path} in ${timeoutMs / 1000} s`);
     let res: Response;
     try {
       res = await f(`${config.apiUrl}${path}`, {
         ...init,
         headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
         cache: "no-store",
+        signal,
       });
     } catch {
-      throw new OverpayError(`Overpay could not be reached for ${path}`);
+      throw signal.aborted ? timedOut() : new OverpayError(`Overpay could not be reached for ${path}`);
     }
     const body: unknown = await res.json().catch(() => undefined);
+    if (signal.aborted) throw timedOut();
     if (res.status === 401) throw new OverpayAuthError("Overpay refused the API key");
     if (res.status === 402) throw creditsError(ErrorBodySchema.safeParse(body).data?.code);
     if (!res.ok) {
@@ -66,7 +71,7 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
   return {
     async infer({ model, prompt }) {
       const deadline = Date.now() + timeoutMs;
-      const created = await call("/orders", CreateOrderResponseSchema, {
+      const created = await call("/orders", CreateOrderResponseSchema, deadline, {
         method: "POST",
         body: JSON.stringify({
           listing_id: AI_INFERENCE_LISTING_ID,
@@ -83,20 +88,20 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
         }
         if (Date.now() >= deadline) throw new OverpayTimeoutError(`Overpay order ${order.id} not delivered in ${timeoutMs / 1000} s`);
         await new Promise((r) => setTimeout(r, pollMs));
-        order = (await call(`/orders/${encodeURIComponent(order.id)}`, OrderResponseSchema)).data;
+        order = (await call(`/orders/${encodeURIComponent(order.id)}`, OrderResponseSchema, deadline)).data;
       }
       return resultFromOrder(order, model);
     },
 
     async balance() {
-      const { data } = await call("/merchant_credits", MerchantCreditsResponseSchema);
+      const { data } = await call("/merchant_credits", MerchantCreditsResponseSchema, Date.now() + timeoutMs);
       // The list holds only balances above zero, so no core row means zero.
       const core = data.find((c) => c.holder_type === "organization" && c.core);
       return { balanceCents: core?.balance_cents ?? 0 };
     },
 
     async allowanceAddress() {
-      const { data } = await call("/merchant_credits/allowance_address", AllowanceAddressResponseSchema);
+      const { data } = await call("/merchant_credits/allowance_address", AllowanceAddressResponseSchema, Date.now() + timeoutMs);
       return { address: data.address, requiredConfirmations: data.required_confirmations };
     },
   };

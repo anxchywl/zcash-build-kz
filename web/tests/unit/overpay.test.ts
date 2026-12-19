@@ -77,6 +77,24 @@ describe("live Overpay client", () => {
     await expect(client.infer(input)).rejects.toBeInstanceOf(OverpayTimeoutError);
   });
 
+  it("times out when a request hangs and never resolves", async () => {
+    const hang = ((_url: string, init?: RequestInit) =>
+      new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)))) as typeof fetch;
+    const client = createLiveClient({ config, fetch: hang, pollMs: 1, timeoutMs: 20 });
+    await expect(client.infer(input)).rejects.toBeInstanceOf(OverpayTimeoutError);
+    await expect(client.balance()).rejects.toBeInstanceOf(OverpayTimeoutError);
+  });
+
+  it("times out when a poll hangs after the order is placed", async () => {
+    let n = 0;
+    const f = ((_url: string, init?: RequestInit) =>
+      n++ === 0
+        ? Promise.resolve(new Response(JSON.stringify(created(order("processing")).body), { status: 201 }))
+        : new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)))) as typeof fetch;
+    const client = createLiveClient({ config, fetch: f, pollMs: 1, timeoutMs: 20 });
+    await expect(client.infer(input)).rejects.toBeInstanceOf(OverpayTimeoutError);
+  });
+
   it.each([
     ["not json", { status: 201, body: "<html>" }],
     ["unknown shape", { status: 201, body: { data: { id: "ord-1" } } }],
