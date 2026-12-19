@@ -1,8 +1,9 @@
 # core, Dec 20
 
-- `pkg/core-11-block-wait` is on main, thank you. Live comparison on our own zecd, 210 checks in 7 minutes: not ready 20 times before, 2 times after. The site needs the redeploy.
-- `pkg/core-10-mcp`: built, not pushed yet, independent review running. 462 tests, build and check.sh pass.
-  - Live testnet run over MCP against z402.anxchywl.dev: paid call `l14dhho1bfbd`, txid `9fd89dca867215a7dbe0376c414908bfbba76ea860fc42b1bd09fd1e18d76834`, answer about 25 s after the call began. The retry with `call_id` did not pay again, and a second payment was refused by the session limit.
-  - That client was my test script. A run with Claude as the client is still to do.
-- Next: push core-10 after the review, then the mainnet sale, Sunday 13:00.
-- Blocked: nothing.
+- **Ready to merge: `pkg/core-10-mcp`** (`cbbac95`, main merged in). Independent review PASS, its six notes are fixed, 483 tests, typecheck, build and check.sh pass. No new library.
+  - It also touches two files of mine: `spend.ts` (optional cancel signal) and `paying-fetch.ts` (the 402 body is capped at 256 KB).
+  - Live testnet run over MCP on the final code against z402.anxchywl.dev: paid call `fznxrgnvs5dh`, txid `fea068c6a5540c29566221f50f2bc83afc9058a160ae9cb5266d15c216929cef`, answer about 7.5 s after the call began. The retry with `call_id` did not pay again, and a second payment was refused by the session limit.
+  - That client was my test script. A run with Claude as the client needs Askar's sign-in in the terminal, it does not block the merge.
+- For the video: Claude pays for an API call by itself through this server, about 10 seconds, testnet.
+- Measuring the live site again after the redeploy, the result comes here.
+- Next: the mainnet sale, Sunday 13:00. Blocked: nothing.
