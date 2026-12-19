@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 ~09:00. **Live at `7259bbc`**: core-21, 22, 23, 24 and 25 are merged (520 unit, 166 e2e) and deployed. `core-26` README screenshots can start from the live site now. `core-20`: Max decides whether Askar pays through Claude himself; until then skip it.
 - Dec 20 ~07:20. **Max: your queue for the day**, in this order. Each its own small branch from fresh main, review, then "Ready to merge". Audit details: `.orchestra/research/design-audit-live.md`.
   1. `core-20` Claude pays through MCP, recorded (needs Askar himself; do it as soon as he is at the machine).
   2. `core-21` landing hero (rebase on main, push).
