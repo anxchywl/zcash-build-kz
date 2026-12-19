@@ -208,6 +208,43 @@ This path needs Docker, test coins and, for real summaries, an Overpay key.
 
 The agent refuses a call that costs more than 200000 zat with the fee. Change that with `--max-zat`. `--dry-run` shows the price and stops before paying. To pay a Zatoll API on another host, add `--url`.
 
+## Use it from an AI agent (MCP)
+
+`npm run -s mcp` is an MCP server over stdio with one tool, `pay_and_fetch`. An agent that speaks MCP, such as Claude Code or Claude Desktop, can use it to call a Zatoll-paid route and pay from its own testnet wallet. Add this to the client's MCP configuration, with your own path and origin:
+
+```json
+{
+  "mcpServers": {
+    "zatoll": {
+      "command": "npm",
+      "args": [
+        "--prefix", "/path/to/zcash-build-kz/web", "run", "-s", "mcp", "--",
+        "--allow-origin", "http://localhost:3000",
+        "--max-zat", "200000",
+        "--session-zat", "1000000"
+      ]
+    }
+  }
+}
+```
+
+Keep the `-s`. Without it npm prints to the same stream as the protocol. Passwords do not belong in this file: the server reads `web/.env`, as `npm run agent` does. In fixture mode it calls no wallet and labels every result as simulated, so you can try it without coins.
+
+**A language model decides when to pay.** A web page or an API answer can talk it into a payment you did not want. These limits are the protection, and only the person who starts the server sets them:
+
+| Flag | What it limits | Default |
+|---|---|---|
+| `--allow-origin` | the only origins the tool may call. Repeat it for more. https, or http on localhost. Redirects are not followed | none, so it is required with `CHAIN_SOURCE=zecd` |
+| `--max-zat` | one call, network fee included. The model can lower it and never raise it | 200000 |
+| `--session-zat` | all calls until the server stops. A payment with an unknown outcome counts as spent | 1000000 |
+
+- **The budget starts again when the server restarts.** Keep only as much in the agent's wallet as you can lose, and let your client ask you before each call.
+- **The fee is an estimate.** The limits count 10000 zat, or more if the API says so. A wallet with many small notes can pay a higher fee.
+- **An answer can be late.** The tool then says not to pay again and gives a `call_id`. The same request with that `call_id` fetches the answer and never pays. The server also remembers it, so the same request without a `call_id` is not paid twice, until a restart.
+- **The answer is untrusted text.** It comes back as data, cut at 20000 characters, but the model still reads it.
+
+Each payment is written to the server's error output, with the call id and the txid, so you can check what the model did.
+
 ## The two wallets and the Overpay top-up
 
 Testnet and mainnet never mix. Testnet coins (TAZ) have no value, so testnet earnings on the dashboard are nominal. Overpay takes only mainnet ZEC.
