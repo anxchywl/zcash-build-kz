@@ -116,6 +116,15 @@ describe("live Overpay client", () => {
     await expect(client.infer(input)).rejects.toBeInstanceOf(OverpayOutputError);
   });
 
+  it("lets a short code into an error message, and no other text of a third party", async () => {
+    const message = (o: object) => live([created(o as never)]).client.infer(input).then(() => "", (err: Error) => err.message);
+    expect(await message(order("failed", { fulfillment_error: "upstream_unavailable" }))).toBe("Overpay order failed: upstream_unavailable");
+    expect(await message(order("failed", { fulfillment_error: "bad prompt:\nmy secret text" }))).toBe("Overpay order failed: no readable code");
+    expect(await message(order("delivered", delivery({ error: true, reason_code: "\u001b[2Jx" })))).toBe("The model failed: no readable code");
+    const { client } = live([created({ ...order("processing"), id: "my secret text" }), { status: 500, body: { code: "down" } }]);
+    await expect(client.infer(input)).rejects.toThrow("Overpay answered 500 (no readable code) for /orders/{id}");
+  });
+
   it("balance is the core organization row, zero when absent", async () => {
     const rows = [
       { holder_type: "seller", balance_cents: 900 },

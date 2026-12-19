@@ -30,6 +30,9 @@ export class OverpayTimeoutError extends OverpayError {}
 /** The order ended without usable output: failed, refused by the seller, empty or malformed. */
 export class OverpayOutputError extends OverpayError {}
 
+/** Error messages reach the server log. Overpay and its sellers may send any text, so only short codes and ids pass. */
+const safe = (text: string | null | undefined) => (text && /^[a-z0-9_-]{1,64}$/.test(text) ? text : "no readable code");
+
 const DONE_WITHOUT_OUTPUT = new Set(["failed", "cancelled", "rejected"]);
 
 export type LiveOptions = {
@@ -43,7 +46,8 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
   /** Every request, body included, is aborted at the deadline, so a hung connection still ends in a timeout. */
   async function call<S extends z.ZodType>(path: string, schema: S, deadline: number, init?: RequestInit): Promise<z.infer<S>> {
     const signal = AbortSignal.timeout(Math.max(0, deadline - Date.now()));
-    const timedOut = () => new OverpayTimeoutError(`Overpay did not answer ${path} in ${timeoutMs / 1000} s`);
+    const label = path.replace(/^\/orders\/.+/, "/orders/{id}");
+    const timedOut = () => new OverpayTimeoutError(`Overpay did not answer ${label} in ${timeoutMs / 1000} s`);
     let res: Response;
     try {
       res = await f(`${config.apiUrl}${path}`, {
@@ -53,18 +57,18 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
         signal,
       });
     } catch {
-      throw signal.aborted ? timedOut() : new OverpayError(`Overpay could not be reached for ${path}`);
+      throw signal.aborted ? timedOut() : new OverpayError(`Overpay could not be reached for ${label}`);
     }
     const body: unknown = await res.json().catch(() => undefined);
     if (signal.aborted) throw timedOut();
     if (res.status === 401) throw new OverpayAuthError("Overpay refused the API key");
     if (res.status === 402) throw creditsError(ErrorBodySchema.safeParse(body).data?.code);
     if (!res.ok) {
-      const code = ErrorBodySchema.safeParse(body).data?.code ?? "no error code";
-      throw new OverpayError(`Overpay answered ${res.status} (${code}) for ${path}`);
+      const code = safe(ErrorBodySchema.safeParse(body).data?.code);
+      throw new OverpayError(`Overpay answered ${res.status} (${code}) for ${label}`);
     }
     const parsed = schema.safeParse(body);
-    if (!parsed.success) throw new OverpayError(`Overpay sent an unexpected response for ${path}`);
+    if (!parsed.success) throw new OverpayError(`Overpay sent an unexpected response for ${label}`);
     return parsed.data;
   }
 
@@ -84,9 +88,9 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
       let order = created.data;
       while (order.fulfillment_status !== "delivered") {
         if (DONE_WITHOUT_OUTPUT.has(order.fulfillment_status)) {
-          throw new OverpayOutputError(`Overpay order ${order.fulfillment_status}: ${order.fulfillment_error ?? "no reason given"}`);
+          throw new OverpayOutputError(`Overpay order ${order.fulfillment_status}: ${safe(order.fulfillment_error)}`);
         }
-        if (Date.now() >= deadline) throw new OverpayTimeoutError(`Overpay order ${order.id} not delivered in ${timeoutMs / 1000} s`);
+        if (Date.now() >= deadline) throw new OverpayTimeoutError(`Overpay order ${safe(order.id)} not delivered in ${timeoutMs / 1000} s`);
         await new Promise((r) => setTimeout(r, pollMs));
         order = (await call(`/orders/${encodeURIComponent(order.id)}`, OrderResponseSchema, deadline)).data;
       }
@@ -113,7 +117,7 @@ function creditsError(code: string | undefined): OverpayError {
   if (code === "insufficient_credits" || code === "no_credits" || code === "partial") {
     return new OverpayCreditsError("insufficient_credits", "Overpay credits do not cover the order");
   }
-  return new OverpayError(`Overpay could not pay the order (${code ?? "no code"})`);
+  return new OverpayError(`Overpay could not pay the order (${safe(code)})`);
 }
 
 /** Reads the AI Inference deliverable of a delivered order. */
@@ -122,15 +126,15 @@ export function resultFromOrder(order: Order, requestedModel: string): InferResu
   try {
     json = JSON.parse(order.delivered_content ?? "");
   } catch {
-    throw new OverpayOutputError(`Overpay order ${order.id} delivered no readable content`);
+    throw new OverpayOutputError(`Overpay order ${safe(order.id)} delivered no readable content`);
   }
   const parsed = InferenceDeliverySchema.safeParse(json);
-  if (!parsed.success) throw new OverpayOutputError(`Overpay order ${order.id} delivered an unexpected shape`);
+  if (!parsed.success) throw new OverpayOutputError(`Overpay order ${safe(order.id)} delivered an unexpected shape`);
   const d = parsed.data;
-  if (d.error) throw new OverpayOutputError(`The model failed: ${d.reason_code ?? "no reason given"}`);
+  if (d.error) throw new OverpayOutputError(`The model failed: ${safe(d.reason_code)}`);
   // A filter in front of the model answers with a canned refusal and zero tokens; that is no summary.
-  if (d.usage?.completion_tokens === 0) throw new OverpayOutputError(`The request was refused before the model ran (order ${order.id})`);
+  if (d.usage?.completion_tokens === 0) throw new OverpayOutputError(`The request was refused before the model ran (order ${safe(order.id)})`);
   const output = d.description?.trim() ?? "";
-  if (!output) throw new OverpayOutputError(`Overpay order ${order.id} delivered empty output`);
+  if (!output) throw new OverpayOutputError(`Overpay order ${safe(order.id)} delivered empty output`);
   return { output, model: d.model ?? requestedModel, costCents: d.charged_cents ?? order.settled_amount_cents, orderId: order.id };
 }

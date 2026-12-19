@@ -76,7 +76,7 @@ The `X-PAYMENT` header carries only the call id. The id is 12 random letters and
 - To collect the result, they also need the exact request body. The server compares its hash and answers `409` if it differs.
 - So someone with both can collect a paid result, also before the payer does, until the output is deleted.
 
-Keep the call id out of public logs if the text is easy to guess, and serve Zatoll over HTTPS only.
+When a paid call fails, the server log names its call id and a short reason, never the text or the output. Keep the call id out of public logs if the text is easy to guess, and serve Zatoll over HTTPS only.
 
 ## The text and the output
 
