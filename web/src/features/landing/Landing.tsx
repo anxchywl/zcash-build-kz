@@ -54,7 +54,8 @@ export function Landing() {
         <div className={styles.code}>
           <Mono value={EXCHANGE_CODE} block scroll />
           <p className={styles.caption}>
-            A real answer from the live site on December 19, 2026 (UTC), with the long fields left out. Nobody paid this call.
+            The 402 is a real answer from the live site on December 19, 2026 (UTC), with some fields left out and the address
+            shortened. Nobody paid this call: the payment and the retry show what our agent does.
           </p>
         </div>
       </section>

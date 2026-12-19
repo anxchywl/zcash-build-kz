@@ -6,8 +6,8 @@ export const HERO_CODE = `export const POST = withPaywall(handler, {
 });`;
 
 /**
- * A real 402 from the live site, December 19, 2026 (UTC), with the long fields left out. Nobody paid this call.
- * The retry is what `features/agent` sends.
+ * A real 402 from the live site, December 19, 2026 (UTC), with some fields left out and the
+ * address shortened. Nobody paid this call, the retry is what `features/agent` sends.
  */
 export const EXCHANGE_CODE = `POST /api/summarize
 {"text":"Zcash shields the sender, the recipient and the amount of a payment."}
