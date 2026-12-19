@@ -1,17 +1,17 @@
 # Zatoll
 
-**Zatoll lets AI agents pay for API calls with private money.** An agent asks a paid API for something, the API answers "this costs 0.001 ZEC, pay here", the agent pays in shielded ZEC and gets its answer. No account, no API key, no card, no payment company in between. Nobody watching the blockchain can see who paid, whom or how much.
+**Zatoll lets AI agents pay for API calls with private money.** An agent asks a paid API for something, the API answers "this costs 0.001 ZEC, pay here", the agent pays in shielded ZEC and gets its answer. No account, no API key, no card, no payment company in between. When the agent pays from a shielded balance, nobody watching the blockchain can see who paid, whom or how much.
 
 **Why it matters.** Paid APIs are built for people: sign up, add a card, copy a key. An AI agent cannot do that. Payment schemes made for agents, such as x402, fix the sign-up but put every payment on a public chain, so anyone can see which services a company's agents buy and for how much. Zatoll keeps the same simple flow and hides the payment.
 
 **How it works, in three steps.**
 1. The agent calls the API. The server answers `402 Payment Required` with a price, a fresh shielded address made for this one call and a payment link.
 2. The agent pays from its own shielded Zcash wallet. A person can pay the same request by scanning a QR code.
-3. The server sees the payment with its own watch-only wallet, in a few seconds, and returns the answer. No third party checks the payment.
+3. The server sees the payment with its own watch-only wallet, 2 to 20 seconds after the 402 in our testnet runs, and returns the answer. No third party checks the payment.
 
-**It pays for itself.** The answers come from an AI model bought through Overpay, and Overpay credits can be bought with ZEC. On December 19, 2026 one real mainnet call earned 0.003 ZEC and `npm run topup` sent it on to Overpay: the call paid for its own AI. See [The real sale](#the-real-sale).
+**It pays for itself.** The answers come from an AI model bought through Overpay, and Overpay credits can be bought with ZEC. On December 19, 2026 one real mainnet call earned 0.003 ZEC and `npm run topup` sent 0.0029 ZEC of it, all but the network fee, on to Overpay: the call paid for its own AI. See [The real sale](#the-real-sale).
 
-**Try it.** Live demo on Zcash testnet: [z402.anxchywl.dev](https://z402.anxchywl.dev). Run it on your own machine in two minutes with no wallet or coins: [Installation](#4-installation). An AI agent such as Claude can use it through our [MCP server](#use-it-from-an-ai-agent-mcp).
+**Try it.** Live demo on Zcash testnet: [z402.anxchywl.dev](https://z402.anxchywl.dev). Run it on your own machine in two minutes with no wallet or coins: [Installation](#4-installation). An agent that speaks MCP, such as Claude, can use it through our [MCP server](#use-it-from-an-ai-agent-mcp); so far only our own test client has paid through it, not a language model.
 
 Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z402](https://github.com/oynozan/z402).
 
@@ -232,7 +232,7 @@ If port 3000 is taken, start with `PORT=3017 npm run dev`, use 3017 in the links
 Then open:
 - [/](http://localhost:3000/): what Zatoll is, on one page.
 - [/try](http://localhost:3000/try): pay as a person, by QR. In fixture mode the payment appears by itself after about 4 seconds. Do not pay this QR.
-- [/dashboard](http://localhost:3000/dashboard): the operator view, with five made-up calls next to your own.
+- [/dashboard](http://localhost:3000/dashboard): the operator view, with five made-up calls next to your own. In fixture mode it and `/api/calls` are open without a token; with `CHAIN_SOURCE=zecd` they need `OPERATOR_TOKEN`.
 - [/calls/fx0000000001](http://localhost:3000/calls/fx0000000001): a public receipt.
 
 ### Use it from an AI agent (MCP)
@@ -290,7 +290,7 @@ npm run test:e2e
 
 ### Check the real payments
 
-`docs/evidence.json` lists payments our team made itself: five paid testnet calls, two of them through our MCP server, and [one sale on mainnet](#the-real-sale) with the top-up it funded. A real model answered every call, through Overpay. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
+`docs/evidence.json` lists payments our team made itself: five paid testnet calls, two of them through our MCP server by a test client, not a language model, and [one sale on mainnet](#the-real-sale) with the top-up it funded. A real model answered every call, through Overpay. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
 
 ```bash
 npm run audit:payments
