@@ -17,6 +17,8 @@ export default defineConfig({
     url: `http://localhost:${port}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    env: { CHAIN_SOURCE: "fixture", ZCASH_NETWORK: "test" },
+    // Empty values win over a local variables file, so a developer's operator token or Overpay
+    // key never changes what the suite sees.
+    env: { CHAIN_SOURCE: "fixture", ZCASH_NETWORK: "test", OVERPAY_SOURCE: "fixture", OPERATOR_TOKEN: "" },
   },
 });
