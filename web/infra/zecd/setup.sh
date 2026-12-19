@@ -1,9 +1,11 @@
 #!/bin/bash
 # Sets up the testnet zecd daemon: a spending wallet (agent) and a watch-only wallet (watch) whose
-# seed stays in a separate folder the daemon never sees. Safe to rerun: existing wallets are kept.
+# seed stays in a separate zecd datadir the daemon never mounts. Safe to rerun: existing wallets are
+# kept. Seeds exist only encrypted inside the two datadirs; no seed, viewing key or log is written
+# anywhere else, and none is printed.
 #
 # Optional variables:
-#   Z402_ZECD_HOME        where wallets and secrets live (default ~/.z402/zecd)
+#   Z402_ZECD_HOME        parent of both datadirs (default ~/.z402/zecd)
 #   Z402_RPC_PORT         JSON-RPC port on 127.0.0.1 (default 18232)
 #   Z402_HEALTH_PORT      health port on 127.0.0.1 (default 9233)
 #   Z402_COMPOSE_PROJECT  compose project name (default z402-zecd)
@@ -23,6 +25,19 @@ Z402_UID=$(id -u); Z402_GID=$(id -g); export Z402_UID Z402_GID
 say() { printf '%s\n' "$*"; }
 die() { printf 'setup: %s\n' "$*" >&2; exit 1; }
 
+# fail <message> <tool output>: stops with the last lines of the output, with anything that looks
+# like a viewing key, an age key, seed words or another long token removed.
+redact() {
+  sed -E -e $'s/\033\\[[0-9;]*m//g' \
+    -e 's/AGE-[A-Z0-9-]+/[redacted]/g' -e 's/[Uu][Vv][Ii][Ee][Ww][A-Za-z0-9]*/[redacted]/g' \
+    -e 's/([a-z]{3,8}[[:space:]]+){11,}[a-z]{3,8}/[redacted]/g' -e 's/[A-Za-z0-9+=_-]{40,}/[redacted]/g'
+}
+fail() {
+  printf 'setup: %s\n' "$1" >&2
+  printf '%s\n' "$2" | redact | sed '/^[[:space:]]*$/d' | tail -n 3 | cut -c1-300 | sed 's/^/  /' >&2
+  exit 1
+}
+
 missing=""
 for tool in docker curl openssl; do command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"; done
 [ -z "$missing" ] || die "missing:$missing. Install and rerun."
@@ -39,41 +54,45 @@ home=$(cd "$home" && pwd -P)
 case "$home/" in "$repo"/*) die "Z402_ZECD_HOME is inside the repo. Choose a folder outside it." ;; esac
 
 data=$home/data          # mounted into the daemon
-paywall=$home/paywall    # the paywall seed, never mounted into the daemon
-secrets=$home/secrets    # mnemonics, viewing key, logs
+paywall=$home/paywall    # datadir of the paywall seed, never mounted into the daemon
 passfile=$data/rpcpass.txt
-ufvk_file=$secrets/paywall-ufvk.txt
 address_file=$home/agent-address.txt
-mkdir -p "$data" "$paywall" "$secrets"
-chmod 700 "$home" "$data" "$paywall" "$secrets"
+mkdir -p "$data" "$paywall"
+chmod 700 "$home" "$data" "$paywall"
 export Z402_ZECD_DATA=$data
 
 compose() { docker compose -p "$project" -f "$here/compose.yml" "$@"; }
 running() { [ -n "$(compose ps -q --status running zecd 2>/dev/null)" ]; }
 
-# zecd <host datadir> <args>: one-shot CLI. Callers send both streams to files, they can hold keys.
+# zecd <host datadir> <args>: one-shot CLI. No docker log driver, so docker keeps no copy of the
+# output either. Callers capture both streams, they can hold keys.
 zecd() {
   local dir=$1; shift
-  docker run --rm --user "$Z402_UID:$Z402_GID" --mount "type=bind,source=$dir,target=/var/lib/zecd" \
-    "$image" "$@" --datadir /var/lib/zecd
+  docker run --rm --log-driver none --user "$Z402_UID:$Z402_GID" \
+    --mount "type=bind,source=$dir,target=/var/lib/zecd" "$image" "$@" --datadir /var/lib/zecd
 }
 
 # has_wallet <datadir> <name>: true when it exists, stops on a half-created one.
 has_wallet() {
   [ -f "$1/$2/keys.toml" ] && return 0
-  [ ! -e "$1/$2" ] || die "$1/$2 exists but has no keys.toml. Nothing was changed. Check it, move it away and rerun."
+  [ ! -e "$1/$2" ] || die "$1/$2 exists but has no keys.toml. Nothing was changed. An interrupted setup leaves no seed there; check it, move it away and rerun."
   return 1
 }
 
-# new_seed <datadir> <name>: creates a spending wallet; the mnemonic goes only to a 0600 file.
+# has_seed <datadir> <name>: the same for a spending wallet, which also needs its age identity.
+has_seed() {
+  has_wallet "$1" "$2" || return 1
+  [ -s "$1/identity.txt" ] || die "$1/identity.txt is missing, so the seed of wallet $2 cannot be decrypted. Nothing was changed. Restore the file from your backup and rerun."
+}
+
+# new_seed <datadir> <name>: creates a spending wallet. init prints the mnemonic on stdout once and
+# it is discarded; zecd keeps the seed encrypted in keys.toml.
 new_seed() {
-  local words=$secrets/$2-mnemonic.txt log=$secrets/$2-init.log
-  [ ! -s "$words" ] || die "$words exists but wallet $2 does not. Nothing was changed. Move the file away and rerun."
-  zecd "$1" init --wallet "$2" --testnet --server "$server" --birthday "$birthday" >"$words" 2>"$log" \
-    || die "could not create wallet $2. See $log (it may contain keys, do not share it)."
-  has_wallet "$1" "$2" || die "wallet $2 did not appear in $1."
-  [ -s "$words" ] || die "wallet $2 was created but its mnemonic was not saved. Do not fund it."
-  say "Created wallet $2. Its mnemonic is in $words"
+  local err
+  err=$(zecd "$1" init --wallet "$2" --testnet --server "$server" --birthday "$birthday" 2>&1 >/dev/null) \
+    || fail "could not create wallet $2:" "$err"
+  has_seed "$1" "$2" || die "wallet $2 did not appear in $1."
+  say "Created wallet $2 in $1"
 }
 
 if [ ! -s "$passfile" ]; then
@@ -87,21 +106,21 @@ done
 
 say "Checking the image, the config and the data folder"
 docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" >/dev/null || die "could not pull $image."
-zecd "$data" config check --quiet --conf /var/lib/zecd/zecd.toml >"$secrets/config-check.log" 2>&1 \
-  || die "zecd cannot read $data/zecd.toml. With Colima or Docker Desktop the folder must be shared with the VM (your home folder is). See $secrets/config-check.log"
+out=$(zecd "$data" config check --quiet --conf /var/lib/zecd/zecd.toml 2>&1) \
+  || fail "zecd cannot read $data/zecd.toml. With Colima or Docker Desktop the folder must be shared with the VM (your home folder is)." "$out"
 
-have_agent=no; has_wallet "$data" agent && have_agent=yes
+have_agent=no; has_seed "$data" agent && have_agent=yes
 have_watch=no; has_wallet "$data" watch && have_watch=yes
-have_paywall=no; has_wallet "$paywall" paywall && have_paywall=yes
+have_paywall=no; has_seed "$paywall" paywall && have_paywall=yes
 [ "$have_watch$have_paywall" != yesno ] \
   || die "wallet watch exists but its seed is not in $paywall, so it may show the agent's own payments. Nothing was changed. Use a fresh Z402_ZECD_HOME."
 
 if [ "$have_agent$have_watch" != yesyes ]; then
   if [ ! -s "$home/birthday.txt" ]; then
-    docker run --rm "$image" chain-info --testnet --server "$server" >"$secrets/chain-info.log" 2>&1 \
-      || die "could not reach $server. See $secrets/chain-info.log"
-    height=$(sed -n 's/^birthday for new[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$secrets/chain-info.log")
-    [ -n "$height" ] || die "could not read the chain height. See $secrets/chain-info.log"
+    out=$(docker run --rm "$image" chain-info --testnet --server "$server" 2>&1) \
+      || fail "could not reach $server:" "$out"
+    height=$(printf '%s\n' "$out" | sed -n 's/^birthday for new[[:space:]]*\([0-9][0-9]*\).*/\1/p')
+    [ -n "$height" ] || fail "could not read the chain height:" "$out"
     printf '%s\n' "$height" >"$home/birthday.txt"
   fi
   birthday=$(cat "$home/birthday.txt")
@@ -114,12 +133,15 @@ if [ "$have_agent$have_watch" != yesyes ]; then
   [ "$have_agent" = yes ] || new_seed "$data" agent
   [ "$have_paywall" = yes ] || new_seed "$paywall" paywall
   if [ "$have_watch" = no ]; then
-    zecd "$paywall" export-ufvk --wallet paywall --testnet >"$ufvk_file" 2>"$secrets/export.log" \
-      || die "could not export the paywall viewing key. See $secrets/export.log (do not share it)."
-    # zecd takes the key only as an argument, so other local users may see it while this runs.
-    zecd "$data" init --wallet watch --testnet --server "$server" --birthday "$birthday" \
-      --ufvk "$(tr -d '\r\n' <"$ufvk_file")" >"$secrets/watch-init.log" 2>&1 \
-      || die "could not import wallet watch. See $secrets/watch-init.log (do not share it)."
+    out=$(zecd "$paywall" export-ufvk --wallet paywall --testnet 2>&1) \
+      || fail "could not export the paywall viewing key:" "$out"
+    ufvk=$(printf '%s\n' "$out" | sed -n 's/^\(uviewtest1[a-z0-9]*\).*/\1/p')
+    [ -n "$ufvk" ] || fail "zecd exported no testnet viewing key:" "$out"
+    # zecd 0.11.0-rc1 takes the key only as an argument (no stdin, file or variable), so local users
+    # can see it in ps while this one command runs. It is never written to a file outside a datadir.
+    out=$(zecd "$data" init --wallet watch --testnet --server "$server" --birthday "$birthday" --ufvk "$ufvk" 2>&1) \
+      || fail "could not import wallet watch:" "$out"
+    unset ufvk out
     has_wallet "$data" watch || die "wallet watch did not appear in $data."
     say "Created watch-only wallet watch from the paywall viewing key"
   fi
@@ -135,7 +157,7 @@ if ! running; then
   done
 fi
 say "Starting zecd (compose project $project)"
-compose up -d >"$secrets/compose.log" 2>&1 || die "could not start zecd. See $secrets/compose.log"
+out=$(compose up -d 2>&1) || fail "could not start zecd:" "$out"
 
 say "Waiting for /readyz, up to $ready_timeout s"
 started=$SECONDS
@@ -180,5 +202,10 @@ Next:
   2. Wait for 10 confirmations, about 4 minutes
   3. In web/, run: npm run agent -- --split 12
 
-Back up $secrets offline. It holds both mnemonics.
+Back up by hand, offline. These files are the only copy of each seed:
+  agent:   $data/agent/keys.toml and $data/identity.txt
+  paywall: $paywall/paywall/keys.toml and $paywall/identity.txt
+keys.toml is the encrypted seed and identity.txt decrypts it. Together they can spend, so store them
+apart. To restore, put both back in place. zecd shows the seed words only once, during init, and has
+no command to show them again; this script discards them.
 DONE
