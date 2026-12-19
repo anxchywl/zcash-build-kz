@@ -97,7 +97,9 @@ describe("withPaywall", () => {
     expect(PaymentChallengeSchema.parse(await res.json()).accepts[0].extra.status).toBe("requested");
     pay(id, { status: "underpaid", paidZat: 40_000, seenAt: 1_766_152_804 });
     res = await POST(request({ text: "hello" }, { payment: header(id) }));
-    expect(PaymentChallengeSchema.parse(await res.json()).accepts[0].extra).toMatchObject({ status: "underpaid", missingZat: 60_000 });
+    const extra = PaymentChallengeSchema.parse(await res.json()).accepts[0].extra;
+    expect(extra).toMatchObject({ status: "underpaid", missingZat: 60_000 });
+    expect(extra.uri).toContain("amount=0.0006");
   });
 
   it("400: empty text, non-JSON body, malformed or wrong-network X-PAYMENT", async () => {
