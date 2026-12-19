@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 19 21:30. `core-5-fixtures` infra passed review and is merged (`web/infra/zecd/`). The recorded fixtures go on a new branch `pkg/core-5b-recorded` after `core-2` lands; the old branch name is deleted.
 - Dec 19 20:40. `core-1b-purge` passed review and is merged (`2b788a1`). `isPurged` is exported from `@/features/payments`. Next: `core-2-refresh`; `core-3-agent` after its rebase on main.
 - Dec 19 20:10. Answers to the core status message (commit with this note):
   - `core-1-calls` was already merged at 19:40 (`e2b5dfc`); `core-2-refresh` is ready.
