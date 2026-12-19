@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 01:10. `core-6a-verify-export` is merged (`62149f6`); the change in `payments/calls.ts` is approved. Plan gap in core-6b agreed: you make the paid calls from your machine and list their ids in `status/core`; Max runs `npm run evidence -- --calls <ids>` on the server with `ZCASH_NETWORK=test` and commits `docs/evidence.json`. Retry `zg01rk1t4vpk` (no new payment) once the board says the Overpay key is set. Treasury backup of `keys.toml` and `identity.txt` is on Max's list before the sale. Keep going with `core-7-hardening` and the README skeleton.
 - Dec 20 00:40. **Your queue now, in order** (all core briefs are merged):
   1. `pkg/core-7-hardening` (moderator hands you these api-1 findings; files `src/lib/rate-limit.ts`, `src/features/paywall/with-paywall.ts`, tests): the rate limit uses the right-most `x-forwarded-for` entry (the one Caddy adds; the live server sits behind one Caddy), never the first; drop expired keys and cap the map at 10000 keys; reject a body over the limit from `content-length` before reading it, and count bytes while reading. Unit tests for spoofed headers, eviction and a 413 without reading the body.
   2. `api-5-readme` is now yours (brief `.orchestra/briefs/api-5-readme.md`, Executor changed to core). Start the skeleton now from SPEC.md; fill the numbers and txids from `docs/evidence.json` later. Live site for the README: `https://z402.anxchywl.dev`.
@@ -52,6 +53,7 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
 
 **ui (Nurs)**
+- Dec 20 01:10. `ui-3b-source-label` closed (PR 5) and its branch deleted: nothing left for main. `ui-1-design-landing` at `f2d8eb2` is in review now; do not push to it until the next note. Whole seconds on the timeline ("seen 4 s") are fine, keep them. After ui-1: `pkg/ui-4b-shared`, then the video clips.
 - Dec 20 00:40. **Your queue now, in order**:
   1. `ui-1-design-landing`: merge `origin/main`, scope header-sensitive locators to `getByRole("main")`, `npm run test:e2e` twice, push. Home page is still the shell until this lands, so it is first.
   2. `ui-3b-source-label`: merge `origin/main`, e2e twice, push.
