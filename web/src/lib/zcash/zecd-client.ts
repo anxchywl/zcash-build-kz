@@ -97,6 +97,17 @@ export function zecdClient(cfg: ZecdConfig, network: Network, fetchImpl: typeof 
       .filter((tx) => opts.sinceHeight === undefined || tx.height === null || tx.height >= opts.sinceHeight);
   }
 
+  async function orchardAddress(): Promise<string> {
+    const { address } = NewAddressSchema.parse(await rpc("z_getaddressforaccount", [0, ["orchard"]]));
+    // that reply only repeats the receivers we asked for; validateaddress decodes the address
+    const decoded = ValidatedAddressSchema.safeParse(await rpc("validateaddress", [address]));
+    const orchardOnly = decoded.success && decoded.data.receiver_types.join() === "orchard";
+    if (!orchardOnly || !checkAddress(address, network).ok) {
+      throw new ChainUnavailableError(`zecd returned an address that is not Orchard-only on ${network}`);
+    }
+    return address;
+  }
+
   return {
     source: "zecd",
     async status() {
@@ -110,14 +121,13 @@ export function zecdClient(cfg: ZecdConfig, network: Network, fetchImpl: typeof 
       return { network, source: "zecd", tipHeight: wallet.chain_tip, ready: wallet.ready ?? health.data.ready };
     },
     async newAddress() {
-      const { address } = NewAddressSchema.parse(await rpc("z_getaddressforaccount", [0, ["orchard"]]));
-      // that reply only repeats the receivers we asked for; validateaddress decodes the address
-      const decoded = ValidatedAddressSchema.safeParse(await rpc("validateaddress", [address]));
-      const orchardOnly = decoded.success && decoded.data.receiver_types.join() === "orchard";
-      if (!orchardOnly || !checkAddress(address, network).ok) {
-        throw new ChainUnavailableError(`zecd returned an address that is not Orchard-only on ${network}`);
+      try {
+        return await orchardAddress();
+      } catch (err) {
+        // an RPC error or an unknown shape means no address right now, which callers answer with 503
+        if (err instanceof ChainUnavailableError) throw err;
+        throw new ChainUnavailableError("zecd could not create an address", { cause: err });
       }
-      return address;
     },
     listIncoming,
     async getIncoming(txid) {
