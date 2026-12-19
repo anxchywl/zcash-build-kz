@@ -1,6 +1,6 @@
 import { Button, Mono } from "@/components/ui";
 import { Comparison } from "./Comparison";
-import { CIPHERPAY_URL, COST, HERO_CODE, ROUTE_CODE, STEPS } from "./content";
+import { COMPARISON_SOURCE, COST, HERO_CODE, ROUTE_CODE, STEPS } from "./content";
 import styles from "./Landing.module.css";
 
 export function Landing() {
@@ -20,7 +20,7 @@ export function Landing() {
         </div>
         <figure className={styles.code}>
           <Mono value={HERO_CODE} block />
-          <figcaption>This makes a Next.js route paid. 100000 zat is 0.001 ZEC.</figcaption>
+          <figcaption>This makes a Next.js route paid. The handler is your own function. 100000 zat is 0.001 ZEC.</figcaption>
         </figure>
       </div>
 
@@ -37,6 +37,9 @@ export function Landing() {
         <h2 id="route">Make your own route paid in 5 lines</h2>
         <div className={styles.code}>
           <Mono value={ROUTE_CODE} block scroll copy copyLabel="Copy code" />
+          <p className={styles.caption}>
+            The whole file src/app/api/shout/route.ts. This handler only puts the text in capitals, yours does the paid work.
+          </p>
         </div>
       </section>
 
@@ -44,7 +47,7 @@ export function Landing() {
         <h2 id="compare">How it compares</h2>
         <div>
           <Comparison />
-          <a href={CIPHERPAY_URL} className={styles.source}>Source for the CipherPay column: its README on GitHub</a>
+          <p className={styles.source}>{COMPARISON_SOURCE}</p>
         </div>
       </section>
 

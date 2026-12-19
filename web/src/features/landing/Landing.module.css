@@ -40,8 +40,9 @@
   margin: 0;
 }
 
-.code figcaption {
-  margin-top: var(--space-2);
+.code figcaption,
+.caption {
+  margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
   font-size: var(--text-13);
 }
@@ -68,11 +69,17 @@
 }
 
 .source {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-  margin-top: var(--space-2);
+  max-width: var(--width-measure);
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
   font-size: var(--text-13);
+}
+
+.project {
+  display: inline-flex;
+  align-items: flex-start;
+  min-width: var(--target);
+  min-height: var(--target);
 }
 
 .table {
@@ -96,7 +103,8 @@
     border-radius: 0;
   }
 
-  .code figcaption {
+  .code figcaption,
+  .caption {
     padding-inline: var(--space-4);
   }
 
@@ -148,7 +156,7 @@
 
   .table td:first-child,
   .table tbody th {
-    width: 24%;
+    width: 18%;
   }
 }
 

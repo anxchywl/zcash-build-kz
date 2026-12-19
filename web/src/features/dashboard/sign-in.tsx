@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Button as ButtonLink } from "@/components/ui";
 import { Button, Field } from "./parts";
 import { readReason } from "./use-polled";
 import styles from "./dashboard.module.css";
@@ -54,6 +55,12 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       <Button type="submit" pending={pending}>
         {pending ? "Signing in" : "Sign in"}
       </Button>
+      <p>
+        Not the operator?{" "}
+        <ButtonLink href="/try" variant="text">
+          Try a paid call
+        </ButtonLink>
+      </p>
     </form>
   );
 }

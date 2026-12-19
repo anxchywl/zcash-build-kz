@@ -1,7 +1,8 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { CallPublic } from "@/features/payments";
 import { CopyLink } from "./CopyLink";
-import { describeConfirmed, describeOutcome, formatCost, formatTime } from "./describe";
+import { describeConfirmed, describeOutcome, formatCost, formatTime, nextStep } from "./describe";
 import { DisclosureTable } from "./DisclosureTable";
 import { Amount, Status } from "./parts";
 import styles from "./receipt.module.css";
@@ -26,6 +27,7 @@ function Paid({ call: { amountZat, network, payment } }: { call: CallPublic }) {
 export function ReceiptView({ call }: { call: CallPublic }) {
   const { payment, result } = call;
   const outcome = describeOutcome(call);
+  const next = nextStep(call);
   const facts: [string, ReactNode][] = [
     ["Price", <Amount key="price" zat={call.amountZat} network={call.network} />],
     ["Paid", <Paid key="paid" call={call} />],
@@ -55,7 +57,14 @@ export function ReceiptView({ call }: { call: CallPublic }) {
           servedAt={call.servedAt}
           status={payment.status}
         />
-        <CopyLink />
+        <div className={styles.actions}>
+          {next && (
+            <Link href={next.href} prefetch={false} className={`${styles.button} ${styles.secondary}`}>
+              {next.label}
+            </Link>
+          )}
+          <CopyLink />
+        </div>
       </header>
       <section aria-labelledby="facts">
         <h2 id="facts" className={styles.heading}>

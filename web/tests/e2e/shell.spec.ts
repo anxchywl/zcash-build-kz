@@ -11,7 +11,8 @@ test("landing explains Zatoll and links to the try page and the dashboard", asyn
   await expect(main.getByRole("listitem")).toHaveCount(4);
   await expect(main.getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
   await expect(main.getByRole("link", { name: "Open the dashboard" })).toHaveAttribute("href", "/dashboard");
-  await expect(main.getByRole("table", { name: "How it compares" }).getByRole("row")).toHaveCount(5);
+  await expect(main.getByRole("table", { name: "How it compares" }).getByRole("row")).toHaveCount(6);
+  for (const name of ["CipherPay x402", "Kage", "oynozan/z402"]) await expect(main.getByRole("link", { name })).toBeVisible();
 });
 
 for (const path of ["/", "/try", "/dashboard", "/calls/fx0000000001"]) {
@@ -43,6 +44,11 @@ test("header names the network when zecd answers", async ({ page }) => {
   );
   await page.goto("/");
   await expect(page.getByRole("banner")).toContainText("Live, testnet");
+  // the pages with their own label show it once
+  for (const path of ["/try", "/calls/fx0000000001"]) {
+    await page.goto(path);
+    await expect(page.getByText("Live, testnet", { exact: true })).toHaveCount(1);
+  }
 });
 
 for (const width of [375, 768, 1280, 1600]) {

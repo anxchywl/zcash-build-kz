@@ -11,6 +11,8 @@ import { missingZat as missingFrom, type CallState, type PollFailure } from "./u
 import parts from "./parts.module.css";
 import styles from "./try.module.css";
 
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+
 const FAILURES: Record<PollFailure, { title: string; next: string }> = {
   unknown: {
     title: "The server has no status for this call.",
@@ -65,6 +67,11 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
         {payable && (
           <p className={parts.muted}>
             Your wallet adds a network fee of about {formatZec(extra.feeHintZat)} {unit}.
+          </p>
+        )}
+        {payable && (
+          <p>
+            Pay before <time dateTime={new Date(extra.expiresAt * 1000).toISOString()}>{clock.format(extra.expiresAt * 1000)}</time> your time.
           </p>
         )}
       </div>

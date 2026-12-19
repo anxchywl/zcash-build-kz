@@ -10,6 +10,9 @@ const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
 ];
 
+/** These pages name their data source next to the data, so the header does not repeat it. */
+const OWN_LABEL = ["/try", "/dashboard", "/calls/"];
+
 export function SiteHeader() {
   const pathname = usePathname();
   const current = (href: string) => (pathname === href ? "page" : undefined);
@@ -21,9 +24,11 @@ export function SiteHeader() {
           <Link key={href} href={href} className={styles.link} aria-current={current(href)}>{label}</Link>
         ))}
       </nav>
-      <span className={styles.source}>
-        <SourceLabel />
-      </span>
+      {!OWN_LABEL.some((path) => pathname.startsWith(path)) && (
+        <span className={styles.source}>
+          <SourceLabel />
+        </span>
+      )}
     </header>
   );
 }

@@ -63,8 +63,12 @@ export function Mono({ value, copyLabel }: { value: string; copyLabel?: string }
   );
 }
 
-export function Amount({ zat }: { zat: number }) {
-  return <span className={styles.amount}>{formatZec(zat)} ZEC</span>;
+export function Amount({ zat, network }: { zat: number; network: Stats["network"] }) {
+  return (
+    <span className={styles.amount}>
+      {formatZec(zat)} {network === "main" ? "ZEC" : "TAZ"}
+    </span>
+  );
 }
 
 const STATUS_TEXT: Record<PaymentStatus, string> = {

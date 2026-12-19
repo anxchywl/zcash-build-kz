@@ -24,7 +24,7 @@ test("fixtures show totals and five rows, one per status", async ({ page }) => {
   await expect(page.getByText(/^Live,/)).toHaveCount(0);
 
   const totals = page.getByRole("region", { name: "Totals" });
-  await expect(totals).toContainText("0.001 ZEC");
+  await expect(totals).toContainText("0.001 TAZ");
   await expect(totals).toContainText("$0.0008");
   await expect(totals).toContainText("Margin (testnet, nominal)$0.40");
   await expect(totals).toContainText("$49.80");
@@ -42,7 +42,7 @@ test("fixtures show totals and five rows, one per status", async ({ page }) => {
     "served 6 s",
     "confirmed 52 s, block 4760290",
   ]);
-  await expect(rows(page).nth(2)).toContainText("paid 0.0004 ZEC");
+  await expect(rows(page).nth(2)).toContainText("paid 0.0004 TAZ");
   await expect(rows(page).first().getByRole("link")).toHaveAttribute("href", "/calls/fx0000000001");
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -173,6 +173,7 @@ test("sign in with the keyboard, wrong token, rate limit, then sign out", async 
 
   await page.goto("/dashboard");
   const token = page.getByLabel("Operator token");
+  await expect(page.getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
   await expect(token).toHaveAttribute("type", "password");
   await expect(rows(page)).toHaveCount(0);
   await token.press("Enter");
