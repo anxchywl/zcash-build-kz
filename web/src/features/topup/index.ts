@@ -164,7 +164,7 @@ async function run(args: string[], out: Print): Promise<void> {
 export async function topupCli(args: string[], io: Partial<TopupIo> = {}): Promise<number> {
   const { out = console.log, err = console.error } = io;
   // a hand-recorded txid is a real payment, whatever the Overpay source is
-  const real = env().OVERPAY_SOURCE === "live" || args.includes("--record");
+  const real = env().OVERPAY_SOURCE === "live" || args.some((arg) => /^--record(=|$)/.test(arg));
   const label = real ? "" : `${FIXTURE_LABEL}: `;
   // control characters in an answer from outside could rewrite lines in a terminal
   const printer = (print: Print): Print => (text) => print(label + text.replace(/[\p{Cc}\u2028\u2029]/gu, " "));
