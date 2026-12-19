@@ -1,6 +1,6 @@
 # Spec: z402, shielded pay per call
 
-One line: an HTTP 402 paywall for APIs that AI agents call, so an agent can pay for each call in shielded ZEC with no account, no API key and no card, and nobody watching the chain learns which APIs it buys. The 402 body and the `X-PAYMENT` header follow the x402 layout with a new `zcash-shielded` scheme.
+One line: an HTTP 402 paywall for APIs that AI agents call, so an agent can pay for each call in shielded ZEC with no account, no API key and no card, and nobody watching the chain learns which APIs it buys. The 402 body and the `X-PAYMENT` header follow the x402 layout with a new `zcash-shielded` scheme, without a facilitator (see "How z402 differs from x402").
 Category: VI Developer Tools and Infrastructure. Challenge: Overpay "Open for Business" (the demo service sells Overpay inference for ZEC, prices each call from Overpay's cost, and loads its Overpay credits with ZEC).
 
 ## User and problem
@@ -18,7 +18,7 @@ Category: VI Developer Tools and Infrastructure. Challenge: Overpay "Open for Bu
 ## Must-haves (3)
 1. **The paywall.** `withPaywall(handler, { route, priceZat })` for Next.js route handlers: x402 body with a fresh Orchard-only address per call, detection through the viewing key at 0-conf, transparent payments refused, one paid call serves one result, idempotent retry. Live on testnet.
 2. **The paying agent.** `payingFetch()` SDK and `npm run agent`: it gets the 402, pays with a real testnet transaction, retries and prints the answer from a real Overpay order. End to end, no mocks in the demo path.
-3. **The operator view and the self-funding loop.** `/try` (pay by QR as a human), `/dashboard` behind the operator token (calls, earned ZEC, AI cost, margin, Overpay balance), `/calls/[id]` public receipt with no address, memo or txid, and `npm run topup` that loads Overpay credits from a mainnet wallet with a tiny real amount.
+3. **The operator view and the self-funding loop.** `/try` (pay by QR as a human), `/dashboard` behind the operator token (calls, earned ZEC, AI cost, margin labelled "testnet, nominal", Overpay balance), `/calls/[id]` public receipt with no address, memo or txid, and `npm run topup` that loads Overpay credits from a mainnet wallet with a tiny real amount.
 
 ## Nice-to-haves, in order
 1. Mainnet mode: one real paid call on mainnet, then the top-up spends what that call earned (after 10 confirmations), so the loop is closed with real money.
@@ -48,12 +48,16 @@ Category: VI Developer Tools and Infrastructure. Challenge: Overpay "Open for Bu
 |---|---|---|---|
 | Which agent pays which API | nobody on chain | shielded Orchard notes, fresh address per call, public views without address, memo or txid | the API server sees the agent's IP and timing; Overpay and the model provider see the prompt; the fee, action count and block time are public |
 | Payment amount and memo | the API operator (viewing key) | note encryption | the operator knows every call it sold |
-| The operator's funds | nobody | the web server holds a viewing key only; spending keys live in zecd wallets used by CLI scripts | a stolen viewing key reveals all incoming payments |
+| The operator's funds | nobody | the web server holds a viewing key only; spending keys live in zecd wallets used by CLI scripts | the server's key is a UFVK, because zecd 0.11.0-rc1 imports only `init --ufvk` (spike 1): a stolen key reveals every incoming payment with amount and memo, and every outgoing spend of that wallet with recipient and memo. The paywall wallet never spends (the top-up uses a separate mainnet wallet), so in practice it reveals incoming payments. An incoming-only key (UIVK) would be narrower; core-2 checks whether zecd accepts one |
+| Request and payment timing | the API server, the light server | nothing in the protocol | the server sees when a 402 was issued and when the payment appeared, so it can tie an IP to a transaction by timing; a light server operator sees our query timing too |
+| Price | anyone who calls the API | nothing, by design | the 402 body states the price, so the amount of a payment to this API is guessable even though it is encrypted on chain |
 | The agent's spending key | the agent's own zecd | key never in our app or repo, only in the agent's zecd datadir | an agent with a key can be drained up to its balance; the SDK enforces `maxZat` per call |
 | Overpay API key | the server | `.env` only, spend limit set on the key | a stolen key spends credits up to that limit |
 | Prompt text | API server, Overpay, model provider | not logged, stored only with the call result | it is not end-to-end private; the README says so |
 | Call list and stats | the operator | `OPERATOR_TOKEN` (Bearer or httpOnly cookie) on `/dashboard`, `/api/calls`, `/api/stats`; required when the chain is live | anyone with a call id sees its status and timing, not who paid |
 | Light server (`testnet.zec.rocks`) | the server operator of lightwalletd | it never gets keys; trial decryption is local | it sees our daemon's IP and query timing, and could withhold or delay mempool data (a late seen, never a fake paid: the payment must still decrypt with our key) |
+
+**How z402 differs from x402.** We follow the x402 layout (`x402Version`, `accepts`, `X-PAYMENT`) so agents that know x402 read our 402 body, but we are not x402-compatible end to end: there is no facilitator, `X-PAYMENT` carries only the `callId` (a bearer reference, no signed payload and no txid), and the server verifies the payment itself by trial decryption with its viewing key. Anyone who learns a callId before the payer retries can claim the paid result; the callId travels only in the 402 body and the retry, over HTTPS.
 
 0-conf trust: a mempool payment can in theory be double spent before it is mined. For calls up to 0.01 ZEC the operator takes that risk for speed; the README states it.
 

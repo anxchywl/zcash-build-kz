@@ -15,7 +15,7 @@ The operator sees what the API sold and what the AI cost: earned ZEC, served cal
 - Operator only. Without a valid cookie both routes answer 401: show a sign-in form (one password field "Operator token", button "Sign in") that `POST`s `{ token }` to `/api/operator/session`, then reloads the data; wrong token keeps the input and says so; 429 says to wait a minute. A "Sign out" text button sends `DELETE`. In fixture mode without a token the routes are open and `FixtureBanner` shows.
 - `GET /api/stats` (`StatsSchema`) and `GET /api/calls?limit=50` (`CallsListSchema` of `CallOperator`, so address, memo and txids are here and only here), polled every 3 s while the tab is visible.
 - Stats row: earned (`Amount`), served calls, AI cost in dollars with cents, Overpay balance ("unavailable" when null), last top-up with its txid in `Mono` and time.
-- Calls table: time (relative under 24 h), `Status`, amount, AI cost and margin, compact `Timeline`, txid in `Mono` with copy, receipt link to `/calls/<id>`. Numbers right-aligned, tabular. On phones each call is a row block with the same fields.
+- Calls table: time (relative under 24 h), `Status`, amount, AI cost and margin (labelled "testnet, nominal" when `network` is `test`), compact `Timeline`, txid in `Mono` with copy, receipt link to `/calls/<id>`. Numbers right-aligned, tabular. On phones each call is a row block with the same fields.
 - `FixtureBanner` when `source` or `overpaySource` is `fixture`.
 
 ## Files you own

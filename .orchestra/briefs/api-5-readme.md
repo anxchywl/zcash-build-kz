@@ -14,7 +14,8 @@ A judge who only reads the README understands what z402 does, runs it in fixture
 ## Context
 - Follow `.orchestra/local/sources/PROJECT-README-TEMPLATE.md` sections and the README checklist (guide section 15). Never copy names or chat text from `.orchestra/local`.
 - Sections: what and why, 60-second quick start (fixture), testnet setup (zecd from `infra/zecd/`, faucet), how Zcash is used (the table from SPEC.md), threat model and 0-conf trust, the two wallets (testnet for payments, mainnet for the Overpay top-up), Overpay usage, limitations, AI and existing work disclosure, submitted commit and video link, real txids.
-- `docs/threat-model.md` holds the long version; README links it.
+- `docs/threat-model.md` holds the long version; README links it. It includes the UFVK row (what a stolen key reveals), the timing correlation and the public price.
+- A short section "How z402 differs from x402", copied in substance from SPEC.md: x402 layout, no facilitator, `X-PAYMENT` carries only the callId, verification by our own viewing key. Never call it x402-compatible.
 - Judge path, near the top: run every screen in fixture mode in a minute with no daemon or key; then `docs/evidence.md` with every real testnet and mainnet txid, Overpay order id and timing from our runs, each with an explorer link and the date. Say plainly which numbers are testnet (no value) and which are mainnet.
 
 ## Files you own
