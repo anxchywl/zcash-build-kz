@@ -44,6 +44,24 @@ export function parsePaid(text: string) {
   }
 }
 
+/** True when the wallet says for certain that no payment went out. */
+export const nothingSent = (err: unknown) => err instanceof ChainRpcError || err instanceof ChainUnavailableError;
+
+/** Waits for work, or rejects with NotSentError as soon as the signal aborts. Leaves no listener on the signal. */
+export async function unlessCancelled(work: Promise<void> | undefined, signal: AbortSignal): Promise<void> {
+  let cancel = () => {};
+  const cancelled = new Promise<never>((_, reject) => {
+    cancel = () => reject(new NotSentError("the request was cancelled"));
+    signal.addEventListener("abort", cancel, { once: true });
+  });
+  try {
+    await Promise.race([work, cancelled]);
+  } finally {
+    signal.removeEventListener("abort", cancel);
+  }
+  if (signal.aborted) throw new NotSentError("the request was cancelled");
+}
+
 /** Own words only: wallet and network errors can quote addresses, names and settings. */
 export function explain(err: unknown): string {
   if (err instanceof PaymentRefusedError || err instanceof NotSentError) return err.message;
