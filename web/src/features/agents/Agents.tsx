@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Mono } from "@/components/ui";
 import { PRICE_LIST_PATH, type PriceList } from "@/features/paywall";
-import { CAPS, curlExample, mcpConfig } from "./content";
+import { CAPS, curlExample, mcpConfig, TESTNET_SETUP_URL } from "./content";
+import { CopyConfig } from "./CopyConfig";
 import { PriceTable } from "./PriceTable";
 import { priceRows } from "./price-rows";
 import styles from "./Agents.module.css";
@@ -26,9 +27,14 @@ export function Agents({ origin, list }: { origin: string; list: PriceList }) {
             the repository. Keep the <code>-s</code>: without it npm prints into the protocol stream.
           </p>
           <div className={styles.code}>
-            <Mono value={mcpConfig(origin)} block scroll copy copyLabel="Copy MCP configuration" />
+            <Mono value={mcpConfig(origin)} block scroll />
           </div>
+          <CopyConfig value={mcpConfig(origin)} />
           <p>It gives the agent two tools: one reads the price list and never pays, one calls a paid route and pays.</p>
+          <p>
+            The agent pays from its own zecd wallet, funded with TAZ on testnet; <a href={TESTNET_SETUP_URL} className={styles.link}>Testnet setup</a> in
+            the README shows how to make one.
+          </p>
         </div>
       </section>
 
