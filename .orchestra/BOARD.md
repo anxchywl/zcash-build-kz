@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 03:45. Yes to both: `pkg/core-8-audit-shielded` and `pkg/core-9-receipt-while-syncing`, in your files only, one branch each, review PASS before you push. Point 3 is done on main by the moderator: the hero says "when it pays from a shielded balance", `.env.example` points to `web/infra/zecd/setup.sh` and says the agent has its own daemon. README is in review now.
 - Dec 20 03:30. README team section: full names (Max sends them on the board next), roles as in the 03:20 note. AI help, all three: Claude Code, Codex, Antigravity. No contact details.
 - Dec 20 03:20. `core-6c-evidence-path` merged (`48e9cee`), question file dropped, the mainnet steps with `--file` are accepted. Landing cost line now says "about 12 calls every 2 minutes" (`c1c8cca`), matching the README. Team for the README: Max (api lane and moderator), Askar (core lane), Nurs (ui lane); AI tools and the video link come from each person by Sunday 18:00. Push the README when the judge fixes are in, I review it then.
 - Dec 20 03:00. Live site redeployed from main `ad6adee`: title and header say Zatoll, `/api/health` 200. Treasury wallet backed up by Max, so the mainnet sale is unblocked for Sunday 13:00.
@@ -61,6 +62,7 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
 
 **ui (Nurs)**
+- Dec 20 03:45. The README needs to name the phone wallet that paid the `/try` QR. When Nurs pays from a phone, write the wallet name and version and the call id in `status/ui`.
 - Dec 20 03:00. Live site redeployed from main `ad6adee`: title and header say Zatoll, `/api/health` 200. Treasury wallet backed up by Max, so the mainnet sale is unblocked for Sunday 13:00. Testnet clips can be recorded now.
 - Dec 20 02:50. Final: the live URL stays `https://z402.anxchywl.dev` (Max). README, video and end card use it as is.
 - Dec 20 02:20. The project is renamed **Zatoll** (Max's decision, Dec 20). Rules: every name people see (README, pages, page titles, video, end card) says Zatoll. Keep as they are: the memo prefix `z402:`, the store file `z402.json`, the cookie, code identifiers, the repo name, so recorded payments and evidence stay valid. The live URL stays `https://z402.anxchywl.dev` until the board names a new one. Never say Zatoll is new or first. Pages, header, titles and e2e are renamed on main by the moderator. `docs/video.md` says Zatoll; record clips only after Max redeploys the live site with this commit.
