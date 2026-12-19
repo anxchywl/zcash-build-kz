@@ -5,6 +5,7 @@ import { messageFor, PURGED } from "./messages";
 import { Button, ErrorNote, PanelSkeleton } from "./parts";
 import { PaymentPanel } from "./payment-panel";
 import { ResultPanel } from "./result-panel";
+import { checkText } from "./text";
 import { TextStep } from "./text-step";
 import { useCall } from "./use-call";
 import parts from "./parts.module.css";
@@ -29,7 +30,11 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
   if (saved === undefined) return <PanelSkeleton label="Loading the call" />;
 
   const purged = problem?.status === 410 && call?.servedAt;
-  const shown = problem?.status === 410 && !purged ? null : problem;
+  const expired = !paid && !purged && (problem?.status === 410 || call?.payment.status === "expired");
+  const shown = problem?.status === 410 ? null : problem;
+  const renew = () => {
+    if (!checkText(text)) request.send(text);
+  };
   const restore = () => {
     if (!saved) return;
     onText(saved.text);
@@ -59,7 +64,14 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
             </Link>
           </ErrorNote>
         )}
-        {shown && !purged && (
+        {expired && !saved && (
+          <ErrorNote {...messageFor({ status: 410 })}>
+            <Button pending={request.pending} onClick={renew}>
+              Get a new request
+            </Button>
+          </ErrorNote>
+        )}
+        {shown && (
           <ErrorNote {...messageFor(shown)}>
             {saved && shown.status === 409 && <Button onClick={restore}>Restore the original text</Button>}
             {saved && shown.status !== 409 && shown.status !== 404 && (

@@ -160,3 +160,84 @@ test("marks a mainnet call as real ZEC and live", async ({ page }) => {
   await expect(page.getByText("0.001 ZEC")).toBeVisible();
   await expect(page.getByText("Fixture data")).toHaveCount(0);
 });
+
+for (const answer of ["retry", "status"] as const) {
+  test(`reports an expired call without its text, from the ${answer} answer`, async ({ page }) => {
+    if (answer === "retry") await stubRetry(page, 410, { error: "expired" });
+    else await stubStatus(page, "fx0000000005");
+    await page.goto(`/try?call=${CALL_ID}`);
+    if (answer === "retry") await page.getByRole("button", { name: "Get the summary" }).click();
+    await expect(page.getByText("This request expired.")).toBeVisible();
+    await page.unroute(`**/api/calls/${CALL_ID}`);
+    await page.route("**/api/summarize", (route) => {
+      const body = JSON.parse(JSON.stringify(challenge).replaceAll(CALL_ID, "fx0000000002"));
+      return route.fulfill({ status: 402, json: body });
+    });
+    await page.getByRole("button", { name: "Get a new request" }).click();
+    await expect(page).toHaveURL("/try?call=fx0000000002");
+  });
+}
+
+test("holds the call until the data source is known", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/health", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await stubStatus(page, "fx0000000002");
+  await openRequest(page);
+  // longer than one poll, so a payment status or a summary would have shown by now
+  await page.waitForTimeout(2_500);
+  await expect(page.getByText("Loading the call")).toBeVisible();
+  await expect(page.getByLabel("Call timeline")).toHaveCount(0);
+  await expect(page.getByText(paid.output)).toHaveCount(0);
+  release();
+  await expect(page.getByText(paid.output)).toBeVisible();
+  await expect(page.getByText("Fixture data, no payment was made")).toBeVisible();
+});
+
+for (const failure of ["abort", "503"] as const) {
+  test(`labels the source as unavailable when the health check fails (${failure})`, async ({ page }) => {
+    await page.route("**/api/health", (route) =>
+      failure === "abort" ? route.abort() : route.fulfill({ status: 503, json: { ok: false, error: "down" } }),
+    );
+    await stubStatus(page, "fx0000000002");
+    await openRequest(page);
+    await expect(page.getByText(paid.output)).toBeVisible();
+    await expect(page.getByText("Data source unavailable, the health check did not answer")).toBeVisible();
+    await page.unroute("**/api/health");
+    await expect(page.getByText("Fixture data, no payment was made")).toBeVisible({ timeout: 8_000 });
+  });
+}
+
+test("works with the keyboard only", async ({ page }) => {
+  const tabTo = async (name: string) => {
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press("Tab");
+      const focused = page.locator(":focus");
+      if ((await focused.textContent())?.trim() !== name) continue;
+      await expect(focused).toHaveCSS("outline-style", "solid");
+      return;
+    }
+    throw new Error(`Tab never reached ${name}`);
+  };
+  await page.goto("/try");
+  await expect(page.getByText("Fixture data, no payment was made")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("A short text typed by hand.");
+  await tabTo("Get a summary");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Pay for this summary" })).toBeFocused();
+  await tabTo("Open in wallet");
+  await tabTo("Copy payment link");
+  await tabTo("Check payment now");
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("heading", { name: "Summary", exact: true })).toBeFocused();
+  await tabTo("Open the receipt");
+  await tabTo("Summarize another text");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/try");
+});

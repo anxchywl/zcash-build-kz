@@ -6,13 +6,14 @@ import { ActiveCall } from "./active-call";
 import { postSummarize, type Problem } from "./api";
 import { messageFor } from "./messages";
 import { ErrorNote, PanelSkeleton } from "./parts";
-import { SourceLine } from "./source-line";
+import { SourceLine, useChainSource } from "./source-line";
 import { saveCall } from "./storage";
 import { EXAMPLE_TEXT } from "./text";
 import { TextStep } from "./text-step";
 import styles from "./try.module.css";
 
-function Steps() {
+/** A call without its source label could pass fixture data off as a real payment, so it waits for one. */
+function Steps({ sourceKnown }: { sourceKnown: boolean }) {
   const callId = useSearchParams().get("call");
   const [text, setText] = useState(EXAMPLE_TEXT);
   const [pending, setPending] = useState(false);
@@ -42,7 +43,9 @@ function Steps() {
     window.history.pushState(null, "", "/try");
   }, []);
 
-  return callId ? (
+  if (callId && !sourceKnown) return <PanelSkeleton label="Loading the call" />;
+  if (callId) {
+    return (
       <ActiveCall
         key={callId}
         callId={callId}
@@ -51,39 +54,42 @@ function Steps() {
         onNew={startNew}
         request={{ pending, problem, send }}
       />
-    ) : (
-      <div className={styles.grid}>
-        <div className={styles.column}>
-          <TextStep text={text} onText={setText} pending={pending} submitLabel="Get a summary" onSubmit={send}>
-            {problem && <ErrorNote {...messageFor(problem)} />}
-          </TextStep>
-        </div>
-        <section className={styles.panel} aria-labelledby="next-heading">
-          <h2 id="next-heading">What happens next</h2>
-          {pending ? (
-            <PanelSkeleton label="Getting a payment request" />
-          ) : (
-            <ol className={styles.steps}>
-              <li>The server answers 402 with a price and a fresh shielded address.</li>
-              <li>You scan the QR code with a shielded wallet, for example Zingo.</li>
-              <li>The payment is seen on chain and the summary appears.</li>
-            </ol>
-          )}
-        </section>
+    );
+  }
+  return (
+    <div className={styles.grid}>
+      <div className={styles.column}>
+        <TextStep text={text} onText={setText} pending={pending} submitLabel="Get a summary" onSubmit={send}>
+          {problem && <ErrorNote {...messageFor(problem)} />}
+        </TextStep>
       </div>
+      <section className={styles.panel} aria-labelledby="next-heading">
+        <h2 id="next-heading">What happens next</h2>
+        {pending ? (
+          <PanelSkeleton label="Getting a payment request" />
+        ) : (
+          <ol className={styles.steps}>
+            <li>The server answers 402 with a price and a fresh shielded address.</li>
+            <li>You scan the QR code with a shielded wallet, for example Zingo.</li>
+            <li>The payment is seen on chain and the summary appears.</li>
+          </ol>
+        )}
+      </section>
+    </div>
   );
 }
 
 export function TryScreen() {
+  const source = useChainSource();
   return (
     <main className={styles.main}>
       <header className={styles.header}>
-        <SourceLine />
+        <SourceLine source={source} />
         <h1>Pay for one summary</h1>
         <p>Paste a text, pay for it in shielded ZEC from your phone, and read the summary here. No account, no card.</p>
       </header>
       <Suspense fallback={<PanelSkeleton label="Loading the page" />}>
-        <Steps />
+        <Steps sourceKnown={source !== null} />
       </Suspense>
     </main>
   );

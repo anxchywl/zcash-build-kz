@@ -3,28 +3,55 @@ import type { ChainStatus } from "@/lib/zcash/types";
 import { FixtureBanner, SourceLabel } from "./parts";
 import parts from "./parts.module.css";
 
-/** Says where the chain data comes from, so fixture data is never taken for a payment. */
-export function SourceLine() {
-  const [chain, setChain] = useState<ChainStatus | null>();
+const HEALTH_TIMEOUT_MS = 10_000;
+const RETRY_MS = 5_000;
+
+/** null until the first health check ends. Asks again until the server names its source. */
+export type ChainSource = ChainStatus | "unavailable" | null;
+
+async function readSource(): Promise<ChainStatus | "unavailable"> {
+  try {
+    const res = await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
+    const body = (await res.json()) as { chain?: ChainStatus };
+    return body.chain ?? "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+
+export function useChainSource(): ChainSource {
+  const [source, setSource] = useState<ChainSource>(null);
 
   useEffect(() => {
-    const abort = new AbortController();
-    fetch("/api/health", { cache: "no-store", signal: abort.signal })
-      .then((res) => res.json() as Promise<{ chain?: ChainStatus }>)
-      .then((body) => setChain(body.chain ?? null))
-      .catch(() => {
-        if (!abort.signal.aborted) setChain(null);
-      });
-    return () => abort.abort();
+    let left = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      const next = await readSource();
+      if (left) return;
+      setSource(next);
+      if (next === "unavailable") timer = setTimeout(check, RETRY_MS);
+    };
+    void check();
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
   }, []);
 
-  if (chain === undefined) return <p className={parts.muted}>Checking the chain source</p>;
-  if (chain === null) return <p className={parts.warning}>Chain unavailable, payments cannot be seen right now</p>;
-  if (chain.source === "fixture") return <FixtureBanner />;
+  return source;
+}
+
+/** Says where the chain data comes from, so fixture data is never taken for a payment. */
+export function SourceLine({ source }: { source: ChainSource }) {
+  if (source === null) return <p className={parts.muted}>Checking the data source</p>;
+  if (source === "unavailable") {
+    return <p className={parts.warning}>Data source unavailable, the health check did not answer</p>;
+  }
+  if (source.source === "fixture") return <FixtureBanner />;
   return (
     <>
-      <SourceLabel network={chain.network} />
-      {!chain.ready && <p className={parts.warning}>The node is still syncing, payments may show up late</p>}
+      <SourceLabel network={source.network} />
+      {!source.ready && <p className={parts.warning}>The node is still syncing, payments may show up late</p>}
     </>
   );
 }
