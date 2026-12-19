@@ -44,7 +44,7 @@ Then open:
 
 ## Check the real payments
 
-`docs/evidence.json` lists payments our team made itself: three paid testnet calls so far, each answered by a real model through Overpay. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
+`docs/evidence.json` lists payments our team made itself: five paid testnet calls so far, two of them through our MCP server, each answered by a real model through Overpay. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
 
 ```bash
 npm run audit:payments
