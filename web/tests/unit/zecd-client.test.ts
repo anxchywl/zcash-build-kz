@@ -111,6 +111,29 @@ describe("zecdClient", () => {
     const client = zecdClient(cfg, "test", fakeFetch(() => json(syncing, 503)));
     expect(await client.status()).toEqual({ network: "test", source: "zecd", tipHeight: 4760868, ready: false });
   });
+  it("waits while zecd reads a new block, but not for a real sync and not forever", async () => {
+    const answer = (ready: boolean, reason?: string) => json({ ready, reason, wallets: { watch: { chain_tip: 5 } } }, ready ? 200 : 503);
+    const run = async (answers: Response[]) => {
+      let asked = 0;
+      const fetchImpl = fakeFetch(() => answers[Math.min(asked++, answers.length - 1)].clone());
+      const { ready } = await zecdClient(cfg, "test", fetchImpl, { totalMs: 40, pollMs: 1 }).status();
+      return { ready, asked };
+    };
+    expect(await run([answer(false, "enhancing"), answer(false, "enhancing"), answer(true)])).toEqual({ ready: true, asked: 3 });
+    expect(await run([answer(false, "syncing"), answer(true)])).toEqual({ ready: false, asked: 1 });
+    expect((await run([answer(false, "enhancing")])).ready).toBe(false);
+  });
+  it("does not outlast the wait when zecd stops answering in the middle of it", async () => {
+    const enhancing = { ready: false, reason: "enhancing", wallets: { watch: { chain_tip: 5 } } };
+    let asked = 0;
+    const hanging = ((_url: string, init: RequestInit) =>
+      asked++ === 0
+        ? Promise.resolve(json(enhancing, 503))
+        : new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(new Error("late"))))) as typeof fetch;
+    const startedAt = Date.now();
+    await expect(zecdClient(cfg, "test", hanging, { totalMs: 60, pollMs: 1 }).status()).rejects.toBeInstanceOf(ChainUnavailableError);
+    expect(Date.now() - startedAt).toBeLessThan(2_000);
+  });
   it("is ready when its own wallet is, whatever the other wallets do", async () => {
     const wallets = { watch: { ready: true, chain_tip: 5 }, agent: { ready: false, chain_tip: 5 } };
     const client = zecdClient(cfg, "test", fakeFetch(() => json({ ready: false, wallets }, 503)));
