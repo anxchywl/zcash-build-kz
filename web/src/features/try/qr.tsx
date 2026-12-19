@@ -1,26 +1,40 @@
-import QRCode from "qrcode";
 import { useMemo } from "react";
-import styles from "./try.module.css";
+import { layoutQr, modulesPath } from "./qr-layout";
+import styles from "./qr.module.css";
 
 const QUIET_ZONE = 4;
 
-/** Dark on white in both themes, because many wallet cameras cannot read an inverted code. */
+/** Dark on a light tile in both themes, because many wallet cameras cannot read an inverted code. */
 export function Qr({ value, label }: { value: string; label: string }) {
-  const { path, size } = useMemo(() => {
-    const { modules } = QRCode.create(value, { errorCorrectionLevel: "M" });
-    let d = "";
-    for (let y = 0; y < modules.size; y++) {
-      for (let x = 0; x < modules.size; x++) {
-        if (modules.get(y, x)) d += `M${x + QUIET_ZONE} ${y + QUIET_ZONE}h1v1h-1z`;
-      }
-    }
-    return { path: d, size: modules.size + QUIET_ZONE * 2 };
+  const { size, finders, mark, path } = useMemo(() => {
+    const layout = layoutQr(value);
+    return { ...layout, path: modulesPath(layout) };
   }, [value]);
+  const full = size + QUIET_ZONE * 2;
 
   return (
-    <svg className={styles.qr} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges">
-      <rect width={size} height={size} fill="#ffffff" />
-      <path d={path} fill="#000000" />
-    </svg>
+    <figure className={styles.frame}>
+      <svg
+        viewBox={`${-QUIET_ZONE} ${-QUIET_ZONE} ${full} ${full}`}
+        className={styles.code}
+        role="img"
+        aria-label={label}
+      >
+        <path d={path} />
+        {finders.map(([x, y]) => (
+          <g key={`${x} ${y}`}>
+            <rect x={x + 0.5} y={y + 0.5} width={6} height={6} rx={1.8} className={styles.ring} />
+            <rect x={x + 2} y={y + 2} width={3} height={3} rx={0.9} />
+          </g>
+        ))}
+        {/* the keeper's shield, drawn in a 24 by 28 box */}
+        <svg x={mark.from} y={mark.from} width={mark.side} height={mark.side} viewBox="-5 -3 34 34">
+          <path d="M12 1L23 5V15C23 22 17 25 12 27C7 25 1 22 1 15V5Z" className={styles.shield} />
+          <circle cx="12" cy="12" r="3" className={styles.keyhole} />
+          <path d="M12 13V19" className={styles.slot} />
+        </svg>
+      </svg>
+      <figcaption className={styles.caption}>Scan with a Zcash wallet</figcaption>
+    </figure>
   );
 }

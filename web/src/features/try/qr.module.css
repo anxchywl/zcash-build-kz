@@ -1,0 +1,51 @@
+/* The tile stays light in the dark theme, so these colors are the light values of the tokens. */
+.frame {
+  --ink: #1c1b19;
+  --tile: #ffffff;
+  display: grid;
+  justify-self: center;
+  width: 100%;
+  max-width: 352px;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--tile);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.code {
+  display: block;
+  width: 100%;
+  fill: var(--ink);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.shield {
+  fill: #8f5200;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.keyhole {
+  fill: var(--tile);
+}
+
+.slot {
+  fill: none;
+  stroke: var(--tile);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.caption {
+  padding: 0 var(--space-3) var(--space-3);
+  font-size: var(--text-13);
+  text-align: center;
+}
