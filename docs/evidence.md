@@ -10,7 +10,7 @@ From `web/`, with no key and no daemon:
 npm run audit:payments
 ```
 
-This is Level 1. It asks a public explorer, zecblock.com, about each txid. It shows only that the txid is mined at the stated height. It does not show the amount, that the transaction is shielded, or that it belongs to Zatoll. For a top-up, the stated height came from the same explorer, so Level 1 is not an independent check of it.
+This is Level 1. It asks a public explorer, zecblock.com, about each txid. It shows that the txid is mined at the stated height, and how many transparent inputs and outputs and shielded actions the transaction has. Our three testnet payments have no transparent input or output, so they are fully shielded. It does not show the amount or that the transaction belongs to Zatoll. For a top-up, the stated height came from the same explorer, so Level 1 is not an independent check of it.
 
 Level 2 compares the amount and memo of each testnet call with what our viewing key decrypts. Only we can run it, because the key is never published. It skips mainnet payments and top-ups and says so.
 
@@ -39,7 +39,7 @@ Real ZEC, in tiny amounts.
 
 ## Decrypted with our own viewing key
 
-The output of `npm run audit:payments -- --decrypt`, run on our server and copied from [audit-decrypt.txt](audit-decrypt.txt). The key itself is never published, so a reader has to take this part on trust.
+The output of `npm run audit:payments -- --decrypt`, run on our server and copied from [audit-decrypt.txt](audit-decrypt.txt). It was recorded before Level 1 could tell whether a transaction is shielded. The key itself is never published, so a reader has to take this part on trust.
 
 ```text
 call   test  16239733864d  height 4762847  zg01rk1t4vpk  level 1: pass, mined at this height, confirmations 73  level 2: pass, amount 100000 zat and memo z402:zg01rk1t4vpk match

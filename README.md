@@ -54,8 +54,8 @@ There are two levels, and they prove different things:
 |---|---|---|
 | Who can run it | anyone, with no key and no daemon | only us, because it needs our viewing key |
 | What it asks | a public explorer, zecblock.com | our own watch-only wallet |
-| What it shows | the txid is mined at the stated height | the testnet payment has the stated amount and memo |
-| What it does not show | the amount, that the transaction is shielded, or that it belongs to Zatoll | anything about mainnet payments and top-ups, which it skips |
+| What it shows | the txid is mined at the stated height, and the transaction is fully shielded: no transparent input or output | the testnet payment has the stated amount and memo |
+| What it does not show | the amount, or that the transaction belongs to Zatoll | anything about mainnet payments and top-ups, which it skips |
 
 We do not publish a viewing key, in this repository or outside it. It would reveal every payment to that wallet, not only the ones in the list.
 
