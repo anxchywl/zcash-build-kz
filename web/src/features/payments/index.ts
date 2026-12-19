@@ -12,4 +12,3 @@ export {
   type CreateCallInput,
 } from "./calls";
 export { refreshCall } from "./refresh";
-export { StoreError } from "./store";

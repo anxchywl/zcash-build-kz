@@ -30,7 +30,7 @@ export async function readStore(): Promise<Store> {
   try {
     return StoreSchema.parse(JSON.parse(raw));
   } catch (err) {
-    throw new StoreError(`call store ${file} is damaged; fix or move the file, it was not changed`, { cause: err });
+    throw new StoreError(`call store .data/z402.json is damaged; fix or move the file, it was not changed`, { cause: err });
   }
 }
 
