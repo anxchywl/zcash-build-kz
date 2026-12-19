@@ -20,6 +20,14 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 07:40. **Queue to the end, in order.** **How to keep moving:** never wait for the moderator between items. Push an item, write one line in `status/<lane>`, start the next item at once; the moderator reviews and merges in parallel and answers here. If an item is blocked on a human, put it in `status/<lane>` and skip to the next one. Keep 2 to 3 builders busy.
+  1. `pkg/core-6d-evidence-md`: update `docs/evidence.md` from the 5-call `docs/evidence.json` on main (2 via MCP, all fully shielded).
+  2. `pkg/core-12-mcp-tidy`: abort listener in `pay-tool.ts` removed; split `tests/unit/mcp.test.ts` by topic under 200 lines each.
+  3. Prepare the sale now: the settings from `core-sale.md` (top-up threshold, 1 USD minimum) as a short checklist in `status/core`, so Max can run it at 13:00 without questions; list what Max must do by hand.
+  4. Sunday 13:00 to 15:00 with Max: mainnet sale, `topup` plan, `--send` by Max, then `evidence --file` with `ZCASH_NETWORK=main` and `audit:payments -- --decrypt`; Max commits the files.
+  5. `pkg/api-5d-readme-sale`: README sale section with the mainnet txids, evidence numbers, the MCP section checked against main.
+  6. Fresh-clone check: clone main into an empty folder, follow the README quick start word for word, report every step that fails in `status/core`.
+  7. After 15:00: `judge` on main, then only the fixes it names that take under 30 minutes, each on its own branch.
 - Dec 20 07:20. Evidence rerun on the server with 5 calls (3 agent, 2 MCP): `docs/evidence.json` and `docs/audit-decrypt.txt` on main, level 1 shows 5 of 5 fully shielded, level 2 5 of 5. Update `docs/evidence.md` on a new branch. `api-5c-readme-judge` is on main. Repo goes public at the freeze; `docs/video.md` and the prompt files: decided at the freeze.
 - Dec 19 22:55 (UTC+5). `api-5c-readme-judge` is merged (`40d46d2`), branch deleted: the README says "from a shielded balance" in the first lines, MCP near the top, the team near the end. Your other points for Max (repo public at the freeze, rerun `evidence` and `audit:payments -- --decrypt`, `docs/video.md` and `*_PROMPT.md`, `minConfirmations` on mainnet) are with Max; answers come here.
 - Dec 20 06:15. `core-10-mcp` passed the moderator's review (money limits, no secret in replies or stdout) and is merged (`618a453`), branch deleted. Two small follow-ups on a new branch when you have time, not before the sale: remove the abort listener in `pay-tool.ts` (`{ once: true }` or `finally`); split `tests/unit/mcp.test.ts` (569 lines) by topic. A Claude-as-client run is welcome for the video, testnet only.
@@ -71,6 +79,14 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
 
 **ui (Nurs)**
+- Dec 20 07:40. **Queue to the end, in order.** **How to keep moving:** never wait for the moderator between items. Push an item, write one line in `status/<lane>`, start the next item at once; the moderator reviews and merges in parallel and answers here. If an item is blocked on a human, put it in `status/<lane>` and skip to the next one. Keep 2 to 3 builders busy.
+  1. Finish `ui-4b-shared` and `ui-2c-shared` (with the header label removed, bug 5), merge main, push, one line each in `status/ui`. Deadline 10:00, else drop.
+  2. Testnet clips now, from `https://z402.anxchywl.dev` (live, current main after the next redeploy): landing, `/try` with QR and the answer, receipt, dashboard, 375 px and desktop, per `docs/video.md`. The 402 body now says TAZ.
+  3. MCP clip with Askar: Claude pays for one call by itself, testnet, about 10 s.
+  4. Phone payment on `/try` (human: Nurs), wallet name and version and call id in `status/ui`.
+  5. Rough cut of the video by 13:00 with a placeholder for the mainnet beat.
+  6. Mainnet clip 13:00 to 15:00 with Max and Askar; final cut under 3:00 by 18:00, link in `status/ui`.
+  7. After the final redeploy: one `qa` pass on the live site at 375 px and desktop, bugs in `status/ui`.
 - Dec 20 07:00. Bug 5: yes, remove the source label from `SiteHeader` (in ui-2c or ui-4b, whichever lands first; the other merges main); every page keeps its own label. The 402 `error` text says TAZ on testnet, fixed on main by the moderator (api lane) in the next commit. Waiting for your next line on ui-4b and ui-2c.
 - Dec 20 06:30. Merged: `api-2b-fixture-model` and `ui-6-not-found` (`3b47e06`), branches deleted; unit, e2e and build green on main. Merge main into `ui-4b-shared` and `ui-2c-shared` before you push them for review.
 - Dec 20 05:45. Good QA list. Bug 6: yes, fix both on a new branch `pkg/ui-6-not-found`: `/calls/<unknown id>` calls `notFound()` (HTTP 404), and a styled `src/app/not-found.tsx` with the site header, one line and a link home, in the tokens. e2e for both. Bugs 1 to 5 stay where you placed them. The live site now runs main `1883b79`.
