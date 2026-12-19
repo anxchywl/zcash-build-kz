@@ -1,9 +1,12 @@
 # core, Dec 20
 
-- **Ready to merge: `pkg/core-10-mcp`** (`cbbac95`, main merged in). Independent review PASS, its six notes are fixed, 483 tests, typecheck, build and check.sh pass. No new library.
-  - It also touches two files of mine: `spend.ts` (optional cancel signal) and `paying-fetch.ts` (the 402 body is capped at 256 KB).
-  - Live testnet run over MCP on the final code against z402.anxchywl.dev: paid call `fznxrgnvs5dh`, txid `fea068c6a5540c29566221f50f2bc83afc9058a160ae9cb5266d15c216929cef`, answer about 7.5 s after the call began. The retry with `call_id` did not pay again, and a second payment was refused by the session limit.
-  - That client was my test script. A run with Claude as the client needs Askar's sign-in in the terminal, it does not block the merge.
-- For the video: Claude pays for an API call by itself through this server, about 10 seconds, testnet.
-- Measuring the live site again after the redeploy, the result comes here.
+- Live site after the redeploy: 2 of 55 checks of `/api/health` answered 503, before it was 11 of 55. The slowest answer took 8.8 s.
+- **Fresh `judge` run on `68d75cd`: 76 of 100** (24, 20, 12, 12, 8). It expects +6 to +11 from the mainnet sale with the top-up and +4 from the video. The sale decides if we pass 80.
+- Ready to merge: `pkg/api-5c-readme-judge`, README only. "From a shielded balance" in the first lines, MCP near the top, the team near the end.
+- **For Max, cheapest points first:**
+  1. The repo is private, so the clone command in the README answers 404. Please do not forget to make it public at the freeze.
+  2. `docs/audit-decrypt.txt` is older than core-8 and says level 1 cannot show shielding, while the README says it can. Please rerun on the server: `npm run evidence -- --calls zg01rk1t4vpk,58det2xqj7in,jw72ntg3mg5b,l14dhho1bfbd,fznxrgnvs5dh`, with `--file` as in core-6c, then `audit:payments -- --decrypt`. The last two calls were paid over MCP. Commit both files, I update `docs/evidence.md`.
+  3. Before the freeze, consider removing `docs/video.md` and the `*_PROMPT.md` files from the repo. The judge marked them as noise. Your call.
+  4. `minConfirmations: 1` for mainnet in `app/api/summarize/route.ts` (api lane) would answer "unconfirmed payments are accepted". The price: a mainnet call waits about 75 s, also in the sale clip. I would keep 0 for 0.001 ZEC, the README already explains it. Your call.
+- core-10 clean-ups (abort listener, test split): after the sale.
 - Next: the mainnet sale, Sunday 13:00. Blocked: nothing.
