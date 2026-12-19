@@ -81,6 +81,13 @@ describe("newAddress", () => {
   ])("rejects an address with receivers $receivers", async ({ receivers }) => {
     await expect(wallet(receivers).client.newAddress()).rejects.toBeInstanceOf(ChainUnavailableError);
   });
+  it.each([
+    { name: "an RPC error", reply: { result: null, error: { code: -28, message: "warming up" } } },
+    { name: "an unknown shape", reply: { result: { addr: "x" }, error: null } },
+  ])("reports $name as chain unavailable", async ({ reply }) => {
+    const client = zecdClient(cfg, "test", fakeFetch(() => json({ ...reply, id: "x" })));
+    await expect(client.newAddress()).rejects.toBeInstanceOf(ChainUnavailableError);
+  });
   it("rejects an address of the other network", async () => {
     await expect(wallet(["orchard"], "main").client.newAddress()).rejects.toBeInstanceOf(ChainUnavailableError);
   });
@@ -121,6 +128,6 @@ describe("zecdClient", () => {
     const client = zecdClient(cfg, "test", fakeFetch(() =>
       json({ result: null, error: { code: -18, message: "Requested wallet does not exist" }, id: "x" }),
     ));
-    await expect(client.newAddress()).rejects.toEqual(new ChainRpcError(-18, "Requested wallet does not exist"));
+    await expect(client.listIncoming()).rejects.toEqual(new ChainRpcError(-18, "Requested wallet does not exist"));
   });
 });
