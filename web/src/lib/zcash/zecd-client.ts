@@ -10,6 +10,9 @@ import { parseZec } from "./zatoshi";
 // zecd 0.11.0-rc1 over Bitcoin-style JSON-RPC at /wallet/<name>, plus its /readyz health JSON.
 // Shapes checked against a live testnet daemon on 19 Dec 2026 (spike 1 and the moderator's probe).
 const TIMEOUT_MS = 10_000;
+// After every new block zecd reads its transactions for 5 to 8 seconds and is not ready meanwhile.
+// Waiting that out is better than an error about once a minute. A real sync takes longer and still fails.
+const BLOCK_WAIT = { totalMs: 10_000, pollMs: 500 };
 // listtransactions sets no maximum of its own. A small count would hide an older payment behind
 // newer ones, and a hidden payment looks like one that never arrived.
 const LIST_COUNT = 1_000_000;
@@ -64,7 +67,7 @@ export function toIncoming(entry: ListEntry): IncomingTx | null {
   };
 }
 
-export function zecdClient(cfg: ZecdConfig, network: Network, fetchImpl: typeof fetch = fetch): ChainClient {
+export function zecdClient(cfg: ZecdConfig, network: Network, fetchImpl: typeof fetch = fetch, wait = BLOCK_WAIT): ChainClient {
   const auth = "Basic " + Buffer.from(`${cfg.user}:${cfg.password}`).toString("base64");
 
   async function request(url: string, init?: RequestInit): Promise<Response> {
@@ -108,17 +111,27 @@ export function zecdClient(cfg: ZecdConfig, network: Network, fetchImpl: typeof 
     return address;
   }
 
+  async function readHealth() {
+    // /readyz answers 503 with the same JSON while syncing, so read the body either way
+    const res = await request(`${cfg.healthUrl}/readyz`);
+    const health = ReadyzSchema.safeParse(await res.json().catch(() => null));
+    if (!health.success) throw new ChainUnavailableError(`zecd health answered ${res.status} without JSON`);
+    const wallet = health.data.wallets[cfg.wallet];
+    if (!wallet) throw new ChainUnavailableError(`zecd has no wallet named ${cfg.wallet}`);
+    // the top-level flag covers every wallet in the daemon; only this one matters here
+    return { tipHeight: wallet.chain_tip, ready: wallet.ready ?? health.data.ready, reason: health.data.reason };
+  }
+
   return {
     source: "zecd",
     async status() {
-      // /readyz answers 503 with the same JSON while syncing, so read the body either way
-      const res = await request(`${cfg.healthUrl}/readyz`);
-      const health = ReadyzSchema.safeParse(await res.json().catch(() => null));
-      if (!health.success) throw new ChainUnavailableError(`zecd health answered ${res.status} without JSON`);
-      const wallet = health.data.wallets[cfg.wallet];
-      if (!wallet) throw new ChainUnavailableError(`zecd has no wallet named ${cfg.wallet}`);
-      // the top-level flag covers every wallet in the daemon; only this one matters here
-      return { network, source: "zecd", tipHeight: wallet.chain_tip, ready: wallet.ready ?? health.data.ready };
+      const deadline = Date.now() + wait.totalMs;
+      let health = await readHealth();
+      while (!health.ready && health.reason === "enhancing" && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, wait.pollMs));
+        health = await readHealth();
+      }
+      return { network, source: "zecd", tipHeight: health.tipHeight, ready: health.ready };
     },
     async newAddress() {
       try {
