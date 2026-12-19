@@ -1,6 +1,6 @@
 # Threat model
 
-What z402 protects, who can see what, and what still leaks. This describes the code in this repository. The short version is in the [README](../README.md#what-stays-private-and-what-still-leaks).
+What Zatoll protects, who can see what, and what still leaks. This describes the code in this repository. The short version is in the [README](../README.md#what-stays-private-and-what-still-leaks).
 
 ## Who is involved
 
@@ -25,7 +25,7 @@ Public: that a transaction happened, its fee, its number of actions and its bloc
 ## What the API operator sees
 
 - The amount, memo and time of every payment to its wallet, through the viewing key. Not the payer's address or name, unless the payer puts it in the memo.
-- The IP address and time of every request. The server knows when it issued a 402 and when the payment appeared, so it can tie an IP address to a transaction. z402 does nothing against this. A payer who cares can use Tor or a proxy.
+- The IP address and time of every request. The server knows when it issued a 402 and when the payment appeared, so it can tie an IP address to a transaction. Zatoll does nothing against this. A payer who cares can use Tor or a proxy.
 - Which calls came from the same IP address, even though each call has its own address.
 
 The public receipt shows the status, the amount, the block height, the times, the model and its cost. It leaves out the address, the memo and the txids.
@@ -63,7 +63,7 @@ The light server gets no keys. Payments are decrypted on our side. It can still:
 - see the IP address of the daemon and when it asks for data. A daemon also asks for single transactions to read their memos, which can show which ones matter to it;
 - see the agent's transaction arrive from the agent's IP address. If the API server and the agent use the same light server, as in our testnet setup, it sees both sides;
 - hide or delay data, so a payment shows up late or not at all;
-- lie about what is in the mempool or in a block. We have not shown that a light wallet would reject an invented transaction, so z402 trusts this server not to invent one.
+- lie about what is in the mempool or in a block. We have not shown that a light wallet would reject an invented transaction, so Zatoll trusts this server not to invent one.
 
 When zecd is down or still syncing, the server answers `503`. It does not treat a call as paid.
 
@@ -74,7 +74,7 @@ The `X-PAYMENT` header carries only the call id. The id is 12 random letters and
 - To collect the result, they also need the exact request body. The server compares its hash and answers `409` if it differs.
 - So someone with both can collect a paid result, also before the payer does, until the output is deleted.
 
-Keep the call id out of public logs if the text is easy to guess, and serve z402 over HTTPS only.
+Keep the call id out of public logs if the text is easy to guess, and serve Zatoll over HTTPS only.
 
 ## The text and the output
 
@@ -93,7 +93,7 @@ The call list and the statistics need `OPERATOR_TOKEN`, as a Bearer header or an
 
 ## Overpay key
 
-It stays on the server. A thief could spend Overpay credits up to the limit set on the key at Overpay. z402 does not set or check that limit.
+It stays on the server. A thief could spend Overpay credits up to the limit set on the key at Overpay. Zatoll does not set or check that limit.
 
 ## Limits on abuse
 
@@ -108,11 +108,11 @@ It stays on the server. A thief could spend Overpay credits up to the limit set 
 
 ## What the evidence proves
 
-- **Level 1**, `npm run audit:payments`: a public explorer says each txid is mined at the stated height. It does not show the amount, that the transaction is shielded, or that it belongs to z402.
+- **Level 1**, `npm run audit:payments`: a public explorer says each txid is mined at the stated height. It does not show the amount, that the transaction is shielded, or that it belongs to Zatoll.
 - **Level 2**, with `--decrypt`: our viewing key finds the stated amount and memo in each testnet call. Only we can run it. It skips mainnet payments and top-ups.
 
 ## Not covered
 
 - Refunds. They need a person.
 - A dishonest seller who takes the payment and returns nothing or a poor answer. The payer has no on-chain protection.
-- Outside review. Nobody outside the team has audited z402.
+- Outside review. Nobody outside the team has audited Zatoll.

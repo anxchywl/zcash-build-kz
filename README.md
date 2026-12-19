@@ -1,6 +1,8 @@
-# z402
+# Zatoll
 
-z402 is an HTTP 402 paywall for APIs. An AI agent pays for each call in shielded ZEC, with no account, API key or card, and the chain does not show who paid, whom or how much.
+Zatoll is an HTTP 402 paywall for APIs. An AI agent pays for each call in shielded ZEC, with no account, API key or card, and the chain does not show who paid, whom or how much.
+
+Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z402](https://github.com/oynozan/z402).
 
 The demo sells one thing: a short summary of a text, for 0.001 ZEC. It runs on Zcash testnet at [z402.anxchywl.dev](https://z402.anxchywl.dev).
 
@@ -31,14 +33,14 @@ The first command answers `200` with `"source":"fixture"`. The second runs the w
 If port 3000 is taken, start with `PORT=3017 npm run dev`, use 3017 in the links below and add `--url http://localhost:3017/api/summarize` to the agent command.
 
 Then open:
-- [/](http://localhost:3000/): what z402 is, on one page.
+- [/](http://localhost:3000/): what Zatoll is, on one page.
 - [/try](http://localhost:3000/try): pay as a person, by QR. In fixture mode the payment appears by itself after about 4 seconds. Do not pay this QR.
 - [/dashboard](http://localhost:3000/dashboard): the operator view, with five made-up calls next to your own.
 - [/calls/fx0000000001](http://localhost:3000/calls/fx0000000001): a public receipt.
 
 ## Check the real payments
 
-`docs/evidence.json` will list payments our team made itself, with txids. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, from `web/`:
+`docs/evidence.json` lists payments our team made itself: three paid testnet calls so far, each answered by a real model through Overpay. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
 
 ```bash
 npm run audit:payments
@@ -51,11 +53,11 @@ There are two levels, and they prove different things:
 | Who can run it | anyone, with no key and no daemon | only us, because it needs our viewing key |
 | What it asks | a public explorer, zecblock.com | our own watch-only wallet |
 | What it shows | the txid is mined at the stated height | the testnet payment has the stated amount and memo |
-| What it does not show | the amount, that the transaction is shielded, or that it belongs to z402 | anything about mainnet payments and top-ups, which it skips |
+| What it does not show | the amount, that the transaction is shielded, or that it belongs to Zatoll | anything about mainnet payments and top-ups, which it skips |
 
 We do not publish a viewing key, in this repository or outside it. It would reveal every payment to that wallet, not only the ones in the list.
 
-**TODO(evidence):** `docs/evidence.json` does not exist yet, so today the command says it cannot read the file and exits with 1.
+The command ends with `result: every check that ran passed`. It exits with 1 when an entry fails or the explorer cannot be reached.
 
 ## Team
 
@@ -112,7 +114,7 @@ What the route answers:
 | 429 | more than 10 new calls a minute from one address |
 | 502, 503 | the model failed, or the chain cannot be read. A payment is kept, so retry with the same call id |
 
-## How z402 uses Zcash
+## How Zatoll uses Zcash
 
 | What | How | Where in the code |
 |---|---|---|
@@ -141,9 +143,9 @@ This holds when you pay from a shielded balance. A payment straight from a trans
 
 The long version is in [docs/threat-model.md](docs/threat-model.md).
 
-## How z402 differs from x402
+## How Zatoll differs from x402
 
-The 402 body and the `X-PAYMENT` header follow the x402 version 1 layout, so the fields will look familiar. z402 does not work with standard x402 clients or facilitators:
+The 402 body and the `X-PAYMENT` header follow the x402 version 1 layout, so the fields will look familiar. Zatoll does not work with standard x402 clients or facilitators:
 - There is no facilitator. The server checks the payment itself, with its own viewing key.
 - `X-PAYMENT` carries only the call id, with no signature and no txid.
 - The call id works like a bearer ticket. Someone who has both the id and the exact request body could collect the result.
@@ -154,13 +156,13 @@ From each project's own documentation, read on December 19, 2026. We have not ru
 
 | | Payer visible on chain | Amount visible on chain | Account needed | Who checks the payment |
 |---|---|---|---|---|
-| z402 (this project) | no | no | none | the API server, with its viewing key |
+| Zatoll (this project) | no | no | none | the API server, with its viewing key |
 | [x402 `exact` on EVM chains](https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_evm.md) | yes | yes | none for the payer | a facilitator or the API server |
 | [CipherPay x402](https://github.com/atmospherelabs-dev/cipherpay-x402) | no, shielded ZEC | no | the seller has a CipherPay API key | CipherPay, with the seller's viewing key |
 | [Kage](https://github.com/nickthelegend/zec-shielded-x402) | no, shielded ZEC | no | none for the payer | a facilitator, with the seller's incoming viewing key |
-| [oynozan/z402](https://github.com/oynozan/z402), a separate project with the same name | no, shielded deposits | deposits hidden; calls are not on chain | the seller registers with the facilitator | a facilitator, by signed vouchers |
+| [oynozan/z402](https://github.com/oynozan/z402), a separate project that uses our working name | no, shielded deposits | deposits hidden; calls are not on chain | the seller registers with the facilitator | a facilitator, by signed vouchers |
 
-Paying for HTTP calls in shielded ZEC is not new. z402 tries the version without a third party: the seller runs one app and one watch-only wallet. The cost is an on-chain payment for every call. Voucher designs such as oynozan/z402 avoid that.
+Paying for HTTP calls in shielded ZEC is not new. Zatoll tries the version without a third party: the seller runs one app and one watch-only wallet. The cost is an on-chain payment for every call. Voucher designs such as oynozan/z402 avoid that.
 
 ### Cost and speed
 
@@ -195,7 +197,7 @@ This path needs Docker, test coins and, for real summaries, an Overpay key.
    npm run agent -- --text "$(cat demo/input.txt)"
    ```
 
-The agent refuses a call that costs more than 200000 zat with the fee. Change that with `--max-zat`. `--dry-run` shows the price and stops before paying. To pay a z402 API on another host, add `--url`.
+The agent refuses a call that costs more than 200000 zat with the fee. Change that with `--max-zat`. `--dry-run` shows the price and stops before paying. To pay a Zatoll API on another host, add `--url`.
 
 ## The two wallets and the Overpay top-up
 
@@ -234,7 +236,7 @@ npm run test:e2e
 - **Records are kept.** The store holds each call's address, memo, txids and amount with no end date. Only the model output is deleted.
 - **The rate limit needs one proxy in front.** It reads the address that the proxy adds last to `x-forwarded-for`, so the app port must not be public. A caller with many IPv6 addresses can still get around it.
 - **Text answers only.** A paid route returns one text output with a model name and a cost.
-- **Early software.** zecd is a release candidate. z402 has had no outside security audit.
+- **Early software.** zecd is a release candidate. Zatoll has had no outside security audit.
 - **Simulated parts.** In fixture mode the payments, the summaries, the five dashboard calls and the Overpay balance are not real.
 
 ## Existing work and AI assistance
