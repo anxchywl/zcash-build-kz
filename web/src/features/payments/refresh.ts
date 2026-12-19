@@ -51,7 +51,11 @@ async function refresh(id: string): Promise<Call | null> {
   } catch (err) {
     // nothing is decided by a served call, so its receipt shows the last known payment instead of an error
     const stored = await getCall(id);
-    if (stored?.servedAt != null) return stored;
+    if (stored?.servedAt != null) {
+      // no call id here: it works like a bearer ticket
+      console.warn("chain read failed, a served call was answered from the store:", err);
+      return stored;
+    }
     throw err;
   }
   const at = now();
@@ -73,8 +77,8 @@ async function refresh(id: string): Promise<Call | null> {
 
 /**
  * Updates `payment` from the chain and returns the stored call. When the chain cannot be read it
- * changes nothing: a served call comes back as stored, any other throws ChainUnavailableError. Requests that overlap share one read, so an older
- * answer never replaces a newer one.
+ * changes nothing: a served call comes back as stored, any other throws ChainUnavailableError.
+ * Requests that overlap share one read, so an older answer never replaces a newer one.
  */
 export function refreshCall(id: string): Promise<Call | null> {
   const running = (shared.z402Refreshes ??= new Map());

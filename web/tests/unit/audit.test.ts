@@ -482,6 +482,13 @@ describe("command line", () => {
     expect(await readFile(evidenceFile(), "utf8")).toBe("old evidence");
   });
 
+  it("evidence stops when an unserved call cannot be refreshed", async () => {
+    await save([justServed("unserved0001", { servedAt: null, result: null })]);
+    await expect((await liveCli("down"))(["--calls", "unserved0001"], capture().io)).rejects.toThrow(
+      "could not refresh call unserved0001 from the chain: zecd is not reachable; nothing was written",
+    );
+  });
+
   it("evidence writes nothing when a named call is unknown or not confirmed", async () => {
     await save([call(), justServed("seenonly0001"), justServed(MAIN_ID, { network: "main" })]);
     const { io, text } = capture();
