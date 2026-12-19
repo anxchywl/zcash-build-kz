@@ -69,9 +69,8 @@ async function pay(live: OverpayClient, topup: Pending, feeZat: number, out: Pri
     throw new Error("Overpay returned the address of our fixture, check OVERPAY_API_URL");
   }
   const cfg = zecdMainConfig();
-  if (!checkAddress(await zecdClient(cfg, "main").newAddress(), "main").ok) {
-    throw new Error("the treasury wallet is not on mainnet, check ZECD_MAIN_RPC_URL");
-  }
+  // asked only for its network check: it throws unless this wallet makes mainnet addresses
+  await zecdClient(cfg, "main").newAddress();
   // one look at the notes: waiting here for 10 confirmations would keep the terminal busy for minutes
   await zecdSpendClient(cfg, { timeoutMs: 0 })
     .waitForNotes(topup.amountZat + feeZat)

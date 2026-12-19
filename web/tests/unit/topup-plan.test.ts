@@ -133,7 +133,7 @@ describe("topupCli", () => {
     const sends: unknown[][] = [];
     const hosts = new Set<string>();
     const sale = { txid: "ef".repeat(32), amount: paidZat / 1e8, confirmations: depth };
-    const entry = { ...sale, category: "receive", address: CALL_ADDRESS, blockheight: 3_000_000, time: unix() - 850 };
+    const entry = { ...sale, category: "receive", address: CALL_ADDRESS, pool: "ironwood", blockheight: 3_000_000, time: unix() - 850 };
     const ok = (result: unknown) => json({ result, error: null });
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
@@ -148,8 +148,10 @@ describe("topupCli", () => {
       if (method === "listtransactions") return ok(paidZat ? [entry] : []);
       if (url.hostname !== "treasury.test") throw new Error(`the watch wallet got ${method}`);
       if (method === "getnewaddress") return ok(treasuryAddress);
+      if (method === "z_getaddressforaccount") return ok({ address: treasuryAddress });
+      if (method === "validateaddress") return ok({ isvalid: true, receiver_types: ["orchard"] });
       if (method === "listunspent") await world.onNotes?.();
-      if (method === "listunspent") return ok(paidZat ? [{ ...sale, pool: "orchard" }] : []);
+      if (method === "listunspent") return ok(paidZat ? [{ ...sale, pool: "ironwood" }] : []);
       if (method === "z_sendmany") {
         sends.push(params);
         return world.send ? world.send() : ok("opid-1");
@@ -230,7 +232,7 @@ describe("topupCli", () => {
     ["a transparent allowance address", { payee: "t1" + "q".repeat(33) }, "not-unified"],
     ["no allowance address", { payee: "" }, "unexpected response"],
     ["the fixture address from a live client", { payee: fixtureAddress.data.address }, "address of our fixture"],
-    ["a treasury on testnet", { treasuryAddress: "utest1" + "q".repeat(100) }, "not on mainnet"],
+    ["a treasury on testnet", { treasuryAddress: "utest1" + "q".repeat(100) }, "not Orchard-only on main"],
     ["an empty treasury", { paidZat: 0 }, "too little shielded ZEC"],
     ["a treasury under the plan plus fee", { paidZat: 150_090 }, "too little shielded ZEC"],
     ["a rate that cannot be fetched", { rate: () => json({}, 429) }, "answered 429"],
