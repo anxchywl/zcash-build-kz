@@ -1,0 +1,6 @@
+# core-2c, please check this one first
+
+1. The judge path was broken on main since api-3 and core-2 merged: in fixture mode the real `/api/summarize` waits for a payment that can never arrive, so `npm run agent` ended with "the API did not accept the simulated payment" and `/try` would wait until expiry. Fix in `payments/refresh.ts`: with the fixture chain client, and only then, a new call becomes `seen` 4 seconds after it is created. It has no txid and never confirms. A live-mode test shows that an unpaid call stays unpaid.
+2. For ui-2: the specs can now use the real route in fixture mode. Submit, see the QR for about 4 seconds, then the answer. No `page.route` is needed for the happy path.
+3. Second fix: `refreshCall` stopped reading the chain one hour after serving even when the payment was only `seen`, so such a call could never reach `confirmed` or the evidence file. It now stops only for confirmed calls.
+4. `pkg/core-5b-recorded` is pushed too: `fixtures/chain/default.json` is recorded from testnet (two paid calls, one underpaid in the mempool). The fixture client hands out only unpaid addresses of our own merchant wallet. Do not point a `CHAIN_SOURCE=zecd` agent at a fixture-mode server, it would send real TAZ there.
