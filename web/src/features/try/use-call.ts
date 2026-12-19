@@ -62,16 +62,19 @@ export function useCall(callId: string) {
     [callId, network],
   );
 
+  const loaded = saved !== undefined;
+  const hasTerms = Boolean(saved);
   const stopped = paid !== null || claiming || (problem !== null && problem.status !== 410);
   useEffect(() => {
-    if (stopped) return;
+    if (stopped || !loaded) return;
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       polled.current = true;
       const next = await fetchCall(callId, abort.signal);
       if (abort.signal.aborted) return;
-      if (next === 404) return setProblem({ status: 404 });
+      // this tab holds terms the paywall issued, so only the paid route may say that the call does not exist
+      if (next === 404 && !hasTerms) return setProblem({ status: 404 });
       setPollFailed(typeof next === "number");
       if (typeof next !== "number") setCall(next);
       const expired = typeof next !== "number" && next.payment.status === "expired";
@@ -82,7 +85,7 @@ export function useCall(callId: string) {
       abort.abort();
       clearTimeout(timer);
     };
-  }, [callId, stopped]);
+  }, [callId, stopped, loaded, hasTerms]);
 
   // Saved terms can ask for too much if a payment arrived while the page was closed.
   const current = fresh || call !== null;

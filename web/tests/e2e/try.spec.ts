@@ -2,27 +2,44 @@ import { expect, test, type Page } from "@playwright/test";
 import calls from "../../fixtures/api/calls-public.json";
 import challenge from "../../fixtures/api/challenge.json";
 import paid from "../../fixtures/api/paid.json";
+import { PaymentChallengeSchema, type PaymentChallenge } from "../../src/features/paywall/schema";
 
-const CALL_ID = "fx0000000004";
 const field = (page: Page) => page.getByLabel("Text to summarize");
 const qr = (page: Page) => page.getByRole("img", { name: /QR code to pay/ });
-const callWith = (id: string) => ({ ...calls.calls.find((c) => c.id === id)!, id: CALL_ID });
+// a call this tab never had the text of
+const NO_TEXT_ID = "notext000000";
+const main = (page: Page) => page.getByRole("main");
+const getSummary = (page: Page) => page.getByRole("button", { name: "Get a summary" });
 
-async function stubStatus(page: Page, id: string) {
-  await page.route(`**/api/calls/${CALL_ID}`, (route) => route.fulfill({ json: callWith(id) }));
+// The paywall allows 10 new calls a minute per address, so every test calls from its own.
+test.beforeEach(async ({ page }) => {
+  const byte = () => Math.floor(Math.random() * 256);
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `10.${byte()}.${byte()}.${byte()}` });
+});
+
+/** The fixture chain never pays a new call, so its later states come from fixtures/api under the real id. */
+async function stubStatus(page: Page, fixture: "confirmed" | "seen" | "underpaid" | "requested" | "expired") {
+  const call = calls.calls.find((c) => c.payment.status === fixture)!;
+  await page.route("**/api/calls/*", (route) =>
+    route.fulfill({ json: { ...call, id: new URL(route.request().url()).pathname.split("/").pop() } }),
+  );
 }
 
-/** Answers the retry (the request with the payment header); the first request still hits the real stub. */
+/** Answers the retry (the request with the payment header); the first request still hits the real route. */
 async function stubRetry(page: Page, status: number, json: object) {
   await page.route("**/api/summarize", (route) =>
     route.request().headers()["x-payment"] ? route.fulfill({ status, json }) : route.fallback(),
   );
 }
 
-async function openRequest(page: Page) {
+/** Submits the example text and returns the challenge the page got. */
+async function openRequest(page: Page): Promise<PaymentChallenge> {
   await page.goto("/try");
-  await page.getByRole("button", { name: "Get a summary" }).click();
-  await expect(page).toHaveURL(`/try?call=${CALL_ID}`);
+  const response = page.waitForResponse("**/api/summarize");
+  await getSummary(page).click();
+  const body = PaymentChallengeSchema.parse(await (await response).json());
+  await expect(page).toHaveURL(`/try?call=${body.accepts[0].extra.callId}`);
+  return body;
 }
 
 async function expectNoSidewaysScroll(page: Page) {
@@ -30,15 +47,17 @@ async function expectNoSidewaysScroll(page: Page) {
 }
 
 test("pays for a summary on fixtures", async ({ page }) => {
-  await openRequest(page);
-  await expect(page.getByText("Fixture data, no payment was made")).toBeVisible();
+  const { accepts } = await openRequest(page);
+  await expect(main(page).getByText("Fixture data, no payment was made")).toBeVisible();
   await expect(qr(page)).toBeVisible();
   await expect(page.getByText("0.001 TAZ")).toBeVisible();
   await expect(page.getByText("testnet, no real value")).toBeVisible();
-  const uri = challenge.accepts[0].extra.uri;
-  await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveAttribute("href", uri);
+  await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveAttribute("href", accepts[0].extra.uri);
   await expectNoSidewaysScroll(page);
 
+  await page.getByRole("button", { name: "Check payment now" }).click();
+  await expect(page.getByText("No payment seen yet.")).toBeVisible();
+  await stubRetry(page, 200, paid);
   await page.getByRole("button", { name: "Check payment now" }).click();
   await expect(page.getByText(paid.output)).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the receipt" })).toHaveAttribute("href", paid.receiptUrl);
@@ -48,39 +67,41 @@ test("pays for a summary on fixtures", async ({ page }) => {
 });
 
 test("fetches the summary by itself once the payment is seen, with the x402 header", async ({ page }) => {
-  await openRequest(page);
+  const { accepts } = await openRequest(page);
   await expect(qr(page)).toBeVisible();
+  await stubRetry(page, 200, paid);
   const retry = page.waitForRequest((r) => Boolean(r.headers()["x-payment"]));
-  await stubStatus(page, "fx0000000002");
+  await stubStatus(page, "seen");
   const request = await retry;
   expect(JSON.parse(Buffer.from(request.headers()["x-payment"], "base64url").toString())).toEqual({
     x402Version: 1,
     scheme: "zcash-shielded",
     network: "zcash-testnet",
-    payload: { callId: CALL_ID },
+    payload: { callId: accepts[0].extra.callId },
   });
   expect(request.postDataJSON().text).toBe(await field(page).inputValue());
   await expect(page.getByText(paid.output)).toBeVisible();
 });
 
 test("keeps the call and the text over refresh and back", async ({ page }) => {
+  await stubStatus(page, "requested");
   await page.goto("/try");
   const text = "Қазақстан туралы ұзақ мәтін. Длинный текст о Казахстане. ".repeat(130);
   await field(page).fill(text);
-  await page.getByRole("button", { name: "Get a summary" }).click();
+  await getSummary(page).click();
   await expect(qr(page)).toBeVisible();
   await page.reload();
   await expect(qr(page)).toBeVisible();
   await expect(field(page)).toHaveValue(text.trim());
   await page.goBack();
   await expect(page).toHaveURL("/try");
-  await expect(page.getByRole("button", { name: "Get a summary" })).toBeVisible();
+  await expect(getSummary(page)).toBeVisible();
 });
 
 test("explains an empty and a too long text next to the field", async ({ page }) => {
   await page.goto("/try");
   await page.getByRole("button", { name: "Clear text" }).click();
-  await page.getByRole("button", { name: "Get a summary" }).click();
+  await getSummary(page).click();
   await expect(page.getByText("Paste some text to summarize.")).toBeVisible();
   await field(page).fill("a".repeat(8001));
   await expect(page.getByText("The text is 1 over the limit of 8000 characters.")).toBeVisible();
@@ -90,16 +111,17 @@ test("explains an empty and a too long text next to the field", async ({ page })
 test("shows the missing zatoshi and asks only for the rest", async ({ page }) => {
   // a shape the client could not build itself, so a rewritten URI fails here
   const uri = "zcash:utest1fixtureremainder?memo=ejQwMjpmeDAwMDAwMDAwMDQ&amount=0.00060000";
-  const [terms] = challenge.accepts;
-  const rest = { ...terms, extra: { ...terms.extra, uri, status: "underpaid", missingZat: 60000 } };
   let answer = () => {};
   const held = new Promise<void>((resolve) => (answer = resolve));
   await page.route("**/api/summarize", async (route) => {
     if (!route.request().headers()["x-payment"]) return route.fallback();
     await held;
-    await route.fulfill({ status: 402, json: { ...challenge, accepts: [rest] } });
+    // the real route answers first, then the missing part is written into its terms
+    const body = (await (await route.fetch()).json()) as PaymentChallenge;
+    Object.assign(body.accepts[0].extra, { uri, status: "underpaid", missingZat: 60000 });
+    await route.fulfill({ status: 402, json: body });
   });
-  await stubStatus(page, "fx0000000003");
+  await stubStatus(page, "underpaid");
   await openRequest(page);
   await expect(page.getByText("The payment is 60000 zatoshi short.")).toBeVisible();
   await expect(page.getByText("Send 0.0006 TAZ more to the same address.")).toBeVisible();
@@ -113,7 +135,7 @@ test("shows the missing zatoshi and asks only for the rest", async ({ page }) =>
 });
 
 test("offers a new request when the call expired", async ({ page }) => {
-  await stubStatus(page, "fx0000000005");
+  await stubStatus(page, "expired");
   await openRequest(page);
   await expect(page.getByText("This request expired.")).toBeVisible();
   await expect(qr(page)).toHaveCount(0);
@@ -121,7 +143,7 @@ test("offers a new request when the call expired", async ({ page }) => {
 });
 
 test("keeps the payment when the model fails and retries", async ({ page }) => {
-  await stubStatus(page, "fx0000000002");
+  await stubStatus(page, "seen");
   await stubRetry(page, 502, { error: "model failed" });
   await openRequest(page);
   await expect(page.getByText("Your payment is kept and you will not pay again.")).toBeVisible();
@@ -140,24 +162,32 @@ test("offers to restore the text on 409", async ({ page }) => {
   await expect(page.getByText(paid.output)).toBeVisible();
 });
 
-test("asks for the text when the link is opened in another tab", async ({ page }) => {
-  await page.goto(`/try?call=${CALL_ID}`);
-  await expect(page.getByText("This tab does not have the text of this call.")).toBeVisible();
-  await page.getByRole("button", { name: "Get the summary" }).click();
-  await expect(page.getByText(paid.output)).toBeVisible();
+test("asks for the text when the link is opened in another tab", async ({ page, context }) => {
+  const { accepts } = await openRequest(page);
+  const other = await context.newPage();
+  await stubStatus(other, "requested");
+  await other.goto(`/try?call=${accepts[0].extra.callId}`);
+  await expect(other.getByText("This tab does not have the text of this call.")).toBeVisible();
+  const text = await field(other).inputValue();
+  await field(other).fill("A different text.");
+  await other.getByRole("button", { name: "Get the summary" }).click();
+  await expect(other.getByText("This text differs from the one the call was issued for.")).toBeVisible();
+  await field(other).fill(text);
+  await other.getByRole("button", { name: "Get the summary" }).click();
+  await expect(qr(other)).toBeVisible();
 });
 
 test("says when there is no such call", async ({ page }) => {
   await page.goto("/try?call=aaaaaaaaaaaa");
   await expect(page.getByText("No call with this id.")).toBeVisible();
   await page.getByRole("button", { name: "Start a new call" }).click();
-  await expect(page.getByRole("button", { name: "Get a summary" })).toBeVisible();
+  await expect(getSummary(page)).toBeVisible();
 });
 
 test("keeps the text when the first request fails", async ({ page }) => {
   await page.route("**/api/summarize", (route) => route.fulfill({ status: 429, json: { error: "slow down" } }));
   await page.goto("/try");
-  await page.getByRole("button", { name: "Get a summary" }).click();
+  await getSummary(page).click();
   await expect(page.getByText("Too many requests from your network.")).toBeVisible();
   await expect(field(page)).not.toHaveValue("");
 });
@@ -173,28 +203,36 @@ test("marks a mainnet call as real ZEC and live", async ({ page }) => {
   );
   await page.route("**/api/summarize", (route) => route.fulfill({ status: 402, json: mainnet }));
   await openRequest(page);
-  await expect(page.getByText("Live, mainnet")).toBeVisible();
+  await expect(main(page).getByText("Live, mainnet")).toBeVisible();
   await expect(page.getByText("mainnet, real ZEC")).toBeVisible();
   await expect(page.getByText("0.001 ZEC")).toBeVisible();
-  await expect(page.getByText("Fixture data")).toHaveCount(0);
+  await expect(main(page).getByText("Fixture data")).toHaveCount(0);
 });
 
 for (const answer of ["retry", "status"] as const) {
   test(`reports an expired call without its text, from the ${answer} answer`, async ({ page }) => {
+    await stubStatus(page, answer === "status" ? "expired" : "requested");
     if (answer === "retry") await stubRetry(page, 410, { error: "expired" });
-    else await stubStatus(page, "fx0000000005");
-    await page.goto(`/try?call=${CALL_ID}`);
+    await page.goto(`/try?call=${NO_TEXT_ID}`);
     if (answer === "retry") await page.getByRole("button", { name: "Get the summary" }).click();
     await expect(page.getByText("This request expired.")).toBeVisible();
-    await page.unroute(`**/api/calls/${CALL_ID}`);
-    await page.route("**/api/summarize", (route) => {
-      const body = JSON.parse(JSON.stringify(challenge).replaceAll(CALL_ID, "fx0000000002"));
-      return route.fulfill({ status: 402, json: body });
-    });
+    await stubStatus(page, "requested");
     await page.getByRole("button", { name: "Get a new request" }).click();
-    await expect(page).toHaveURL("/try?call=fx0000000002");
+    await expect(qr(page)).toBeVisible();
+    await expect(page).not.toHaveURL(new RegExp(NO_TEXT_ID));
   });
 }
+
+test("keeps the code when the status route does not know the call yet", async ({ page }) => {
+  await page.route("**/api/calls/*", (route) => route.fulfill({ status: 404, json: { error: "No call with this id" } }));
+  await openRequest(page);
+  await expect(page.getByText("Cannot check the payment right now.")).toBeVisible();
+  await expect(qr(page)).toBeVisible();
+  await stubRetry(page, 404, { error: "Unknown call id" });
+  await page.getByRole("button", { name: "Check payment now" }).click();
+  await expect(page.getByText("No call with this id.")).toBeVisible();
+  await expect(qr(page)).toHaveCount(0);
+});
 
 test("holds the call until the data source is known", async ({ page }) => {
   let release = () => {};
@@ -203,7 +241,8 @@ test("holds the call until the data source is known", async ({ page }) => {
     await held;
     await route.fallback();
   });
-  await stubStatus(page, "fx0000000002");
+  await stubRetry(page, 200, paid);
+  await stubStatus(page, "seen");
   await openRequest(page);
   // longer than one poll, so a payment status or a summary would have shown by now
   await page.waitForTimeout(2_500);
@@ -212,7 +251,7 @@ test("holds the call until the data source is known", async ({ page }) => {
   await expect(page.getByText(paid.output)).toHaveCount(0);
   release();
   await expect(page.getByText(paid.output)).toBeVisible();
-  await expect(page.getByText("Fixture data, no payment was made")).toBeVisible();
+  await expect(main(page).getByText("Fixture data, no payment was made")).toBeVisible();
 });
 
 for (const failure of ["abort", "503"] as const) {
@@ -220,12 +259,13 @@ for (const failure of ["abort", "503"] as const) {
     await page.route("**/api/health", (route) =>
       failure === "abort" ? route.abort() : route.fulfill({ status: 503, json: { ok: false, error: "down" } }),
     );
-    await stubStatus(page, "fx0000000002");
+    await stubRetry(page, 200, paid);
+    await stubStatus(page, "seen");
     await openRequest(page);
     await expect(page.getByText(paid.output)).toBeVisible();
-    await expect(page.getByText("Data source unavailable, the health check did not answer")).toBeVisible();
+    await expect(main(page).getByText("Data source unavailable, the health check did not answer")).toBeVisible();
     await page.unroute("**/api/health");
-    await expect(page.getByText("Fixture data, no payment was made")).toBeVisible({ timeout: 8_000 });
+    await expect(main(page).getByText("Fixture data, no payment was made")).toBeVisible({ timeout: 8_000 });
   });
 }
 
@@ -240,9 +280,13 @@ test("works with the keyboard only", async ({ page }) => {
     }
     throw new Error(`Tab never reached ${name}`);
   };
+  await stubRetry(page, 200, paid);
   await page.goto("/try");
-  await expect(page.getByText("Fixture data, no payment was made")).toBeVisible();
-  await page.keyboard.press("Tab");
+  await expect(main(page).getByText("Fixture data, no payment was made")).toBeVisible();
+  // a site header may put its own links first
+  for (let i = 0; i < 8 && !(await field(page).evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press("Tab");
+  }
   await expect(field(page)).toBeFocused();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("A short text typed by hand.");
@@ -266,7 +310,8 @@ for (const status of ["slow", "failed"] as const) {
     await expect(qr(page)).toBeVisible();
     let answer = () => {};
     const held = new Promise<void>((resolve) => (answer = resolve));
-    await page.route(`**/api/calls/${CALL_ID}`, async (route) => {
+    if (status === "slow") await stubStatus(page, "requested");
+    await page.route("**/api/calls/*", async (route) => {
       if (status === "failed") return route.abort();
       await held;
       await route.fallback();
@@ -277,27 +322,24 @@ for (const status of ["slow", "failed"] as const) {
     await expect(qr(page)).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Copy payment link" })).toHaveCount(0);
-    if (status === "failed") {
-      await stubRetry(page, 402, challenge);
-      await page.getByRole("button", { name: "Try again" }).click();
-    }
+    if (status === "failed") await page.getByRole("button", { name: "Try again" }).click();
     answer();
     await expect(qr(page)).toBeVisible();
   });
 }
 
 test("shows the code of a fresh challenge before the first status answer", async ({ page }) => {
-  await page.route(`**/api/calls/${CALL_ID}`, (route) => route.abort());
+  await page.route("**/api/calls/*", (route) => route.abort());
   await openRequest(page);
   await expect(page.getByText("Cannot check the payment right now.")).toBeVisible();
   await expect(qr(page)).toBeVisible();
 });
 
 test("asks for a text when an expired call is renewed without one", async ({ page }) => {
-  await stubStatus(page, "fx0000000005");
-  await page.goto(`/try?call=${CALL_ID}`);
+  await stubStatus(page, "expired");
+  await page.goto(`/try?call=${NO_TEXT_ID}`);
   await page.getByRole("button", { name: "Clear text" }).click();
   await page.getByRole("button", { name: "Get a new request" }).click();
   await expect(page.getByText("Paste some text to summarize.")).toBeVisible();
-  await expect(page).toHaveURL(`/try?call=${CALL_ID}`);
+  await expect(page).toHaveURL(`/try?call=${NO_TEXT_ID}`);
 });
