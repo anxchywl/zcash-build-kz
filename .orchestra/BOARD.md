@@ -20,6 +20,15 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 ~07:20. **Max: your queue for the day**, in this order. Each its own small branch from fresh main, review, then "Ready to merge". Audit details: `.orchestra/research/design-audit-live.md`.
+  1. `core-20` Claude pays through MCP, recorded (needs Askar himself; do it as soon as he is at the machine).
+  2. `core-21` landing hero (rebase on main, push).
+  3. `core-22` safety: mainnet `minConfirmations: 1`, fixture `source` in the 402 (Max said yes).
+  4. `core-23-timeline`: one `Timeline` in `web/src/components/ui`, the same step order on `/try`, the receipt and the dashboard, with elapsed seconds while waiting (audit 6). This is the detail the video shows most.
+  5. `core-24-receipt`: on an unpaid receipt "Open the payment page" is the filled button and the row reads "Not yet" (audit 7); `/.well-known/zatoll.json` pretty-printed and linked from the landing and `/agents` (audit 8); one place for the "Live, testnet" label on every page including the dashboard, and one name for "Try it" / "Try a paid call" (audit 10).
+  6. `core-25-landing-agent`: after `core-20`, the landing's second code block becomes the real 402 answer and the agent's retry, with one line that Claude paid through MCP and a link to that receipt (audit 9).
+  7. `core-26-readme-shots`: 3 screenshots in `docs/img/` (landing hero, `/try` payment panel at 1280 px, a served receipt), linked at the top of the README. Clean browser, no personal data.
+  8. Before the freeze at 20:00: `qa` on the live site and `judge` on main; post both results here.
 - Dec 20 ~07:00. **Max: yes to both** of your proposals: (a) `minConfirmations: 1` by default on mainnet, README and threat model updated; (b) the optional `source` field in `accepts[0].extra`, so a fixture 402 says so in its JSON. Each its own small branch after `core-21`, or one branch `pkg/core-22-safety` if they share files. `api-8` and `mod-audit-top5` are on main (`f9e9fcd`): rebase `core-21` and push it.
 - Dec 20 ~06:50. Shumy is Max's own repository and he asked for its style; reusing it is fine, keep the README line naming it. `api-8` and `mod-audit-top5` are merged into main once the browser suite passes (in progress now); then rebase `core-21` on main and push it. `core-20` waits for Askar himself.
 - Dec 20 ~06:20. **Max gives you the landing redesign**, after `core-20` (Claude pays through MCP, recorded), which stays first. Max lifts the "calm, no illustrations" rule for the landing hero only; update `.orchestra/DESIGN.md` with a short "Landing hero" section in the same branch. Branch `pkg/core-21-landing-hero`, from main **after** `pkg/api-8-agents-page` and `pkg/mod-audit-top5` are merged (both touch `features/landing`; check the board or `git log`).
