@@ -259,3 +259,45 @@ test("works with the keyboard only", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/try");
 });
+
+for (const status of ["slow", "failed"] as const) {
+  test(`shows no payment code after a reload while the status is ${status}`, async ({ page }) => {
+    await openRequest(page);
+    await expect(qr(page)).toBeVisible();
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(`**/api/calls/${CALL_ID}`, async (route) => {
+      if (status === "failed") return route.abort();
+      await held;
+      await route.fallback();
+    });
+    await page.reload();
+    if (status === "failed") await expect(page.getByText("The status of this call could not be checked.")).toBeVisible();
+    else await expect(page.getByText("Checking the status of this call")).toBeVisible();
+    await expect(qr(page)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Copy payment link" })).toHaveCount(0);
+    if (status === "failed") {
+      await stubRetry(page, 402, challenge);
+      await page.getByRole("button", { name: "Try again" }).click();
+    }
+    answer();
+    await expect(qr(page)).toBeVisible();
+  });
+}
+
+test("shows the code of a fresh challenge before the first status answer", async ({ page }) => {
+  await page.route(`**/api/calls/${CALL_ID}`, (route) => route.abort());
+  await openRequest(page);
+  await expect(page.getByText("Cannot check the payment right now.")).toBeVisible();
+  await expect(qr(page)).toBeVisible();
+});
+
+test("asks for a text when an expired call is renewed without one", async ({ page }) => {
+  await stubStatus(page, "fx0000000005");
+  await page.goto(`/try?call=${CALL_ID}`);
+  await page.getByRole("button", { name: "Clear text" }).click();
+  await page.getByRole("button", { name: "Get a new request" }).click();
+  await expect(page.getByText("Paste some text to summarize.")).toBeVisible();
+  await expect(page).toHaveURL(`/try?call=${CALL_ID}`);
+});

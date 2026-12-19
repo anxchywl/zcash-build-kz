@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { Problem } from "./api";
 import { messageFor, PURGED } from "./messages";
 import { Button, ErrorNote, PanelSkeleton } from "./parts";
@@ -22,6 +22,7 @@ type ActiveCallProps = {
 export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallProps) {
   const state = useCall(callId);
   const { saved, call, paid, problem, claiming, claim } = state;
+  const [renewAsked, setRenewAsked] = useState(false);
   const savedText = saved?.text;
   useEffect(() => {
     if (savedText !== undefined) onText(savedText);
@@ -33,6 +34,7 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
   const expired = !paid && !purged && (problem?.status === 410 || call?.payment.status === "expired");
   const shown = problem?.status === 410 ? null : problem;
   const renew = () => {
+    setRenewAsked(true);
     if (!checkText(text)) request.send(text);
   };
   const restore = () => {
@@ -49,6 +51,7 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
           onText={onText}
           locked={saved !== null || paid !== null}
           pending={claiming}
+          showMissing={renewAsked}
           submitLabel="Get the summary"
           onSubmit={saved === null && !paid ? (t) => void claim(t) : undefined}
         >

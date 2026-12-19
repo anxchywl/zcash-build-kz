@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CallPublic } from "@/features/payments";
 import type { PaidResponse } from "@/features/paywall";
 import { fetchCall, postSummarize, type Problem } from "./api";
-import { readCall, saveCall, type SavedCall } from "./storage";
+import { isFresh, readCall, saveCall, type SavedCall } from "./storage";
 
 const POLL_MS = 2_000;
 // An expired call can still be paid late, so it is checked, only less often.
@@ -22,6 +22,7 @@ export function missingZat({ payment, amountZat }: CallPublic): number {
 export function useCall(callId: string) {
   // undefined until storage is read, null when this tab never had the text of the call
   const [saved, setSaved] = useState<SavedCall | null>();
+  const [fresh, setFresh] = useState(false);
   const [call, setCall] = useState<CallPublic | null>(null);
   const [paid, setPaid] = useState<PaidResponse | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -32,7 +33,10 @@ export function useCall(callId: string) {
   const polled = useRef(false);
   const claimedFor = useRef<CallPublic | null>(null);
 
-  useEffect(() => setSaved(readCall(callId)), [callId]);
+  useEffect(() => {
+    setFresh(isFresh(callId));
+    setSaved(readCall(callId));
+  }, [callId]);
 
   const network = saved?.terms.network ?? (call?.network === "main" ? "zcash-mainnet" : "zcash-testnet");
   const claim = useCallback(
@@ -49,6 +53,7 @@ export function useCall(callId: string) {
         const next = { text: text.trim(), terms: result.terms };
         saveCall(callId, next);
         setSaved(next);
+        setFresh(true);
         setCheckedUnpaid(result.terms.extra.status === "requested");
       }
       busy.current = false;
@@ -79,6 +84,8 @@ export function useCall(callId: string) {
     };
   }, [callId, stopped]);
 
+  // Saved terms can ask for too much if a payment arrived while the page was closed.
+  const current = fresh || call !== null;
   // Only the server writes payment URIs. When the amount due changed since the saved one, ask for a new one.
   const outdated = Boolean(saved && call && saved.terms.extra.missingZat !== missingZat(call) && !isPaid(call));
 
@@ -89,7 +96,7 @@ export function useCall(callId: string) {
     void claim(saved.text);
   }, [stopped, saved, call, outdated, claim]);
 
-  return { outdated, saved, call, paid, problem, claiming, pollFailed, checkedUnpaid, claim };
+  return { current, outdated, saved, call, paid, problem, claiming, pollFailed, checkedUnpaid, claim };
 }
 
 export type CallState = ReturnType<typeof useCall>;

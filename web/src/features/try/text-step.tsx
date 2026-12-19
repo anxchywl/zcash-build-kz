@@ -9,16 +9,18 @@ type TextStepProps = {
   onText: (text: string) => void;
   /** locked while a call is open, because the payment is tied to this exact text */
   locked?: boolean;
+  /** shows what is missing before the field is touched */
+  showMissing?: boolean;
   submitLabel?: string;
   pending?: boolean;
   onSubmit?: (text: string) => void;
   children?: ReactNode;
 };
 
-export function TextStep({ text, onText, locked = false, submitLabel, pending = false, onSubmit, children }: TextStepProps) {
+export function TextStep({ text, onText, locked = false, showMissing = false, submitLabel, pending = false, onSubmit, children }: TextStepProps) {
   const id = useId();
   const [checked, setChecked] = useState(false);
-  const missing = checked && !locked ? checkText(text) : null;
+  const missing = (checked || showMissing) && !locked ? checkText(text) : null;
 
   return (
     <form

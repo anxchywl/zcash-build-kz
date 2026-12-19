@@ -4,7 +4,7 @@ import type { CallPublic } from "@/features/payments";
 import type { PaymentRequirements } from "@/features/paywall";
 import { formatZec } from "@/lib/zcash/zatoshi";
 import { messageFor } from "./messages";
-import { Amount, Button, ErrorNote, Mono } from "./parts";
+import { Amount, Button, ErrorNote, Mono, PanelSkeleton } from "./parts";
 import { Qr } from "./qr";
 import { Timeline } from "./timeline";
 import { missingZat as missingFrom, type CallState } from "./use-call";
@@ -27,7 +27,7 @@ type PaymentPanelProps = {
 };
 
 export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: PaymentPanelProps) {
-  const { outdated, paid, problem, claiming, pollFailed, checkedUnpaid } = state;
+  const { current, outdated, paid, problem, claiming, pollFailed, checkedUnpaid } = state;
   const call = paid?.call ?? state.call;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -38,7 +38,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
   const priceZat = Number(terms.maxAmountRequired);
   const status = problem?.status === 410 ? "expired" : (call?.payment.status ?? extra.status);
   const missingZat = call ? missingFrom(call) : extra.missingZat;
-  const payable = !paid && (status === "requested" || status === "underpaid");
+  const payable = current && !paid && (status === "requested" || status === "underpaid");
   const expired = messageFor({ status: 410 });
 
   return (
@@ -60,7 +60,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
         )}
       </div>
 
-      {missingZat > 0 && (
+      {current && missingZat > 0 && (
         <ErrorNote
           title={`The payment is ${missingZat} zatoshi short.`}
           help={`Send ${formatZec(missingZat)} ${unit} more to the same address.`}
@@ -90,16 +90,30 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
         </>
       )}
 
-      <Timeline
-        createdAt={call?.createdAt ?? 0}
-        seenAt={call?.payment.seenAt ?? null}
-        confirmedAt={call?.payment.confirmedAt ?? null}
-        servedAt={call?.servedAt ?? null}
-        status={status}
-        height={call?.payment.height ?? null}
-      />
+      {!current && !paid && !problem && !pollFailed && <PanelSkeleton label="Checking the status of this call" />}
+      {!current && !paid && !problem && pollFailed && (
+        <ErrorNote
+          title="The status of this call could not be checked."
+          help="The payment code stays hidden until it is, so you do not pay twice."
+        >
+          <Button pending={claiming} onClick={onCheck}>
+            Try again
+          </Button>
+        </ErrorNote>
+      )}
 
-      {!paid && status !== "expired" && (
+      {(current || paid) && (
+        <Timeline
+          createdAt={call?.createdAt ?? 0}
+          seenAt={call?.payment.seenAt ?? null}
+          confirmedAt={call?.payment.confirmedAt ?? null}
+          servedAt={call?.servedAt ?? null}
+          status={status}
+          height={call?.payment.height ?? null}
+        />
+      )}
+
+      {current && !paid && status !== "expired" && (
         <>
           <p role="status">{claiming && !outdated ? "Asking the server for the summary." : !problem && waitingText(call, extra.minConfirmations)}</p>
           {checkedUnpaid && <p role="status">No payment seen yet. It can take a few seconds after you send it.</p>}
