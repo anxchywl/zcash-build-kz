@@ -1,0 +1,90 @@
+import Link from "next/link";
+import { useEffect } from "react";
+import type { Problem } from "./api";
+import { messageFor, PURGED } from "./messages";
+import { Button, ErrorNote, PanelSkeleton } from "./parts";
+import { PaymentPanel } from "./payment-panel";
+import { ResultPanel } from "./result-panel";
+import { TextStep } from "./text-step";
+import { useCall } from "./use-call";
+import parts from "./parts.module.css";
+import styles from "./try.module.css";
+
+type ActiveCallProps = {
+  callId: string;
+  text: string;
+  onText: (text: string) => void;
+  onNew: () => void;
+  request: { pending: boolean; problem: Problem | null; send: (text: string) => void };
+};
+
+export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallProps) {
+  const state = useCall(callId);
+  const { saved, call, paid, problem, claiming, claim } = state;
+  const savedText = saved?.text;
+  useEffect(() => {
+    if (savedText !== undefined) onText(savedText);
+  }, [savedText, onText]);
+
+  if (saved === undefined) return <PanelSkeleton label="Loading the call" />;
+
+  const purged = problem?.status === 410 && call?.servedAt;
+  const shown = problem?.status === 410 && !purged ? null : problem;
+  const restore = () => {
+    if (!saved) return;
+    onText(saved.text);
+    void claim(saved.text);
+  };
+
+  return (
+    <div className={styles.grid}>
+      <div className={styles.column}>
+        <TextStep
+          text={saved?.text ?? text}
+          onText={onText}
+          locked={saved !== null || paid !== null}
+          pending={claiming}
+          submitLabel="Get the summary"
+          onSubmit={saved === null && !paid ? (t) => void claim(t) : undefined}
+        >
+          {saved === null && !paid && (
+            <p>This tab does not have the text of this call. Paste the exact text you paid for to get its summary.</p>
+          )}
+        </TextStep>
+        {claiming && <PanelSkeleton label="Getting the summary" />}
+        {purged && (
+          <ErrorNote {...PURGED}>
+            <Link className={parts.secondary} href={`/calls/${callId}`}>
+              Open the receipt
+            </Link>
+          </ErrorNote>
+        )}
+        {shown && !purged && (
+          <ErrorNote {...messageFor(shown)}>
+            {saved && shown.status === 409 && <Button onClick={restore}>Restore the original text</Button>}
+            {saved && shown.status !== 409 && shown.status !== 404 && (
+              <Button onClick={() => void claim(saved.text)}>Try again</Button>
+            )}
+            {shown.status === 404 && <Button onClick={onNew}>Start a new call</Button>}
+          </ErrorNote>
+        )}
+        {request.problem && <ErrorNote {...messageFor(request.problem)} />}
+        {paid && <ResultPanel paid={paid} onNew={onNew} />}
+        {!paid && !claiming && shown?.status !== 404 && (
+          <Button variant="text" onClick={onNew}>
+            Start over with another text
+          </Button>
+        )}
+      </div>
+      {saved && !purged && shown?.status !== 404 && (
+        <PaymentPanel
+          state={state}
+          terms={saved.terms}
+          onCheck={() => void claim(saved.text)}
+          onRenew={() => request.send(saved.text)}
+          renewing={request.pending}
+        />
+      )}
+    </div>
+  );
+}

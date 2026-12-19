@@ -1,0 +1,87 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { CallPublic } from "@/features/payments";
+import type { PaidResponse } from "@/features/paywall";
+import { fetchCall, postSummarize, type Problem } from "./api";
+import { readCall, saveCall, type SavedCall } from "./storage";
+
+const POLL_MS = 2_000;
+// An expired call can still be paid late, so it is checked, only less often.
+const EXPIRED_POLL_MS = 10_000;
+
+function isPaid({ payment, amountZat, minConfirmations }: CallPublic): boolean {
+  if (payment.paidZat < amountZat) return false;
+  return payment.status === "confirmed" || (payment.status === "seen" && minConfirmations === 0);
+}
+
+/** One call from its payment request to its result. Mount it with key={callId}. */
+export function useCall(callId: string) {
+  // undefined until storage is read, null when this tab never had the text of the call
+  const [saved, setSaved] = useState<SavedCall | null>();
+  const [call, setCall] = useState<CallPublic | null>(null);
+  const [paid, setPaid] = useState<PaidResponse | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [claiming, setClaiming] = useState(false);
+  const [pollFailed, setPollFailed] = useState(false);
+  const [checkedUnpaid, setCheckedUnpaid] = useState(false);
+  const busy = useRef(false);
+  const polled = useRef(false);
+  const claimedFor = useRef<CallPublic | null>(null);
+
+  useEffect(() => setSaved(readCall(callId)), [callId]);
+
+  const network = saved?.terms.network ?? (call?.network === "main" ? "zcash-mainnet" : "zcash-testnet");
+  const claim = useCallback(
+    async (text: string) => {
+      if (busy.current) return;
+      busy.current = true;
+      setClaiming(true);
+      setProblem(null);
+      setCheckedUnpaid(false);
+      const result = await postSummarize(text, { id: callId, network });
+      if (result.kind === "paid") setPaid(result.paid);
+      if (result.kind === "problem") setProblem(result.problem);
+      if (result.kind === "terms") {
+        const next = { text: text.trim(), terms: result.terms };
+        saveCall(callId, next);
+        setSaved(next);
+        setCheckedUnpaid(result.terms.extra.status === "requested");
+      }
+      busy.current = false;
+      setClaiming(false);
+    },
+    [callId, network],
+  );
+
+  const stopped = paid !== null || claiming || (problem !== null && problem.status !== 410);
+  useEffect(() => {
+    if (stopped) return;
+    const abort = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      polled.current = true;
+      const next = await fetchCall(callId, abort.signal);
+      if (abort.signal.aborted) return;
+      if (next === 404) return setProblem({ status: 404 });
+      setPollFailed(typeof next === "number");
+      if (typeof next !== "number") setCall(next);
+      const expired = typeof next !== "number" && next.payment.status === "expired";
+      timer = setTimeout(poll, expired ? EXPIRED_POLL_MS : POLL_MS);
+    };
+    timer = setTimeout(poll, polled.current ? POLL_MS : 0);
+    return () => {
+      abort.abort();
+      clearTimeout(timer);
+    };
+  }, [callId, stopped]);
+
+  useEffect(() => {
+    // one attempt per poll answer, so a 402 after a paid status waits for the next poll
+    if (stopped || !saved || !call || claimedFor.current === call || !isPaid(call)) return;
+    claimedFor.current = call;
+    void claim(saved.text);
+  }, [stopped, saved, call, claim]);
+
+  return { saved, call, paid, problem, claiming, pollFailed, checkedUnpaid, claim };
+}
+
+export type CallState = ReturnType<typeof useCall>;
