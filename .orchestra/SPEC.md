@@ -1,4 +1,6 @@
-# Spec: z402, shielded pay per call
+# Spec: Zatoll, shielded pay per call
+
+Name: **Zatoll** (zatoshi plus toll). The working name was z402, which another project with the same purpose already uses; the memo prefix `z402:` and code identifiers keep the old name so recorded payments stay valid.
 
 One line: an HTTP 402 paywall for APIs that AI agents call, so an agent can pay for each call in shielded ZEC with no account, no API key and no card, and nobody watching the chain learns which APIs it buys. The 402 body and the `X-PAYMENT` header follow the x402 layout with a new `zcash-shielded` scheme, without a facilitator (see "How z402 differs from x402").
 Category: VI Developer Tools and Infrastructure. Challenge: Overpay "Open for Business" (the demo service sells Overpay inference for ZEC, prices each call from Overpay's cost, and loads its Overpay credits with ZEC).
@@ -23,7 +25,7 @@ Category: VI Developer Tools and Infrastructure. Challenge: Overpay "Open for Bu
 5. **One real sale on mainnet.** The same gateway runs once with `ZCASH_NETWORK=main`: the server reads `treasury_watch`, a watch-only import of the `treasury` wallet's UFVK on a mainnet zecd, so it stays watch-only. The treasury starts empty. Max pays one summarize call from his own shielded mainnet wallet through the `/try` QR. After 10 confirmations `npm run topup -- --from-calls <id>` prints the plan, and a human then runs the same line with `--send`, which spends what that call earned, and only that, to the Overpay allowance address (3 confirmations on the Overpay side). It runs in the checkout that served the call, with the gateway stopped (one store file, no lock), and with `TOPUP_THRESHOLD_CENTS` set above the live balance. The Overpay loop is then closed with real money: a stranger could have paid that call.
 
 ## Nice-to-haves, in order
-1. MCP server exposing `pay_and_call` so Claude or another agent can use any z402 API as a tool.
+1. MCP server exposing `pay_and_call` so Claude or another agent can use any Zatoll API as a tool.
 2. Price-based confirmations: calls over 0.01 ZEC wait for 1 confirmation.
 3. Russian and Kazakh copy for `/try`.
 
@@ -59,7 +61,7 @@ Category: VI Developer Tools and Infrastructure. Challenge: Overpay "Open for Bu
 | Call list and stats | the operator | `OPERATOR_TOKEN` (Bearer or httpOnly cookie) on `/dashboard`, `/api/calls`, `/api/stats`; required when the chain is live | anyone with a call id sees its status and timing, not who paid |
 | Light server (`testnet.zec.rocks`) | the server operator of lightwalletd | it never gets keys; trial decryption is local | it sees our daemon's IP and query timing, and could withhold or delay mempool data (a late seen, never a fake paid: the payment must still decrypt with our key) |
 
-**How z402 differs from x402.** We follow the x402 layout (`x402Version`, `accepts`, `X-PAYMENT`) so agents that know x402 read our 402 body, but we are not x402-compatible end to end: there is no facilitator, `X-PAYMENT` carries only the `callId` (a bearer reference, no signed payload and no txid), and the server verifies the payment itself by trial decryption with its viewing key. Anyone who learns a callId before the payer retries can claim the paid result; the callId travels only in the 402 body and the retry, over HTTPS.
+**How Zatoll differs from x402.** We follow the x402 layout (`x402Version`, `accepts`, `X-PAYMENT`) so agents that know x402 read our 402 body, but we are not x402-compatible end to end: there is no facilitator, `X-PAYMENT` carries only the `callId` (a bearer reference, no signed payload and no txid), and the server verifies the payment itself by trial decryption with its viewing key. Anyone who learns a callId before the payer retries can claim the paid result; the callId travels only in the 402 body and the retry, over HTTPS.
 
 0-conf trust: a mempool payment can in theory be double spent before it is mined. For calls up to 0.01 ZEC the operator takes that risk for speed; the README states it.
 

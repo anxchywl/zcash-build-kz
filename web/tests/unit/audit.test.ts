@@ -271,7 +271,7 @@ describe("runAudit", () => {
     const { io, text } = capture(explorer(allMined).fetchImpl);
     expect(await runAudit(both, null, io)).toBe(true);
     expect(text()).toContain("level 1: 2 of 2 entries are mined");
-    expect(text()).toContain("does not show that a transaction is shielded or that it belongs to z402");
+    expect(text()).toContain("does not show that a transaction is shielded or that it belongs to Zatoll");
     expect(text()).toContain("amounts, memos and recipients are shielded and were NOT checked");
     expect(text()).not.toContain(ADDRESS);
   });

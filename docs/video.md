@@ -1,4 +1,4 @@
-# z402 demo video
+# Zatoll demo video
 
 Package `ui-5-video` (Nurs). This file is the starting kit: style rules, the build path, a first voiceover draft, the visual plan and the final checklist. Add the shot list with real timings and the posted link below as you go.
 
@@ -68,7 +68,7 @@ Recommended over Claude Design for this video: Claude Design exports footage bla
 
 Record the app in **real time**. Do not fake the page clock to get perfect frames: "seen after 4 s" is a real chain event, and a frozen clock would show a time that never happened. Cut dead seconds in the edit and say so with the recording time on screen.
 
-Keep the video project **outside this repo** (for example `~/z402-video/build/`), so renders and recordings never land in git.
+Keep the video project **outside this repo** (for example `~/zatoll-video/build/`), so renders and recordings never land in git.
 
 ```
 build/
@@ -95,7 +95,7 @@ Captions live in `copy.ts` as `{ from: 0.55, to: 3.05, text: '...' }`, one per s
 Kick-off prompt for a Claude Code session in the video folder:
 
 ```text
-Build this video in Remotion. Read docs/video.md from the z402 repo (this kit), voiceover.txt, the visual plan in section 4 of the kit, .orchestra/DESIGN.md, and the recordings in public/capture/ first. Landscape 1920 x 1080, 30 fps, at most 180 s. The recordings are the picture and are never redrawn; play them with <OffthreadVideo muted>. The call timeline is the recurring object. Every word lives in src/copy.ts, every colour and size in src/theme.ts. Set up build/, implement every beat with labelled placeholders for missing clips, then render a still of each beat and a draft MP4 and show me the stills.
+Build this video in Remotion. Read docs/video.md from the Zatoll repo (this kit), voiceover.txt, the visual plan in section 4 of the kit, .orchestra/DESIGN.md, and the recordings in public/capture/ first. Landscape 1920 x 1080, 30 fps, at most 180 s. The recordings are the picture and are never redrawn; play them with <OffthreadVideo muted>. The call timeline is the recurring object. Every word lives in src/copy.ts, every colour and size in src/theme.ts. Set up build/, implement every beat with labelled placeholders for missing clips, then render a still of each beat and a draft MP4 and show me the stills.
 ```
 
 Code rules: colours and sizes only from `theme.ts`; motion only with `interpolate` and `spring` with `overshootClamping: true`, driven by `useCurrentFrame()`; no CSS animations and no `setTimeout`; a missing file renders a labelled placeholder; any temporary audio on its own `<Audio>` track.
@@ -115,7 +115,7 @@ npx remotion render Demo out/test.mp4 --codec=h264 --crf=26 --scale=0.5 --image-
 ```
 
 ```bash
-npx remotion render Demo out/z402_demo.mp4 --codec=h264 --crf=15 --image-format=jpeg --jpeg-quality=96
+npx remotion render Demo out/zatoll_demo.mp4 --codec=h264 --crf=15 --image-format=jpeg --jpeg-quality=96
 ```
 
 The still's frame number is seconds times 30. The first render is a fast half-size test, the second the final.
@@ -149,7 +149,7 @@ The still's frame number is seconds times 30. The first render is a fast half-si
 About 415 words: about 2:50 at 145 to 150 words a minute with short silences. If the recording runs past 2:55, cut a sentence from beat 2 or 5; never speed up the voice.
 
 **0:00 to 0:20, the problem.**
-An AI agent can call almost any API, until the API wants money. It cannot fill in a sign-up form or hold a card. And on a public chain, anyone can read every purchase it makes. z402 lets it pay for each call in shielded Zcash.
+An AI agent can call almost any API, until the API wants money. It cannot fill in a sign-up form or hold a card. And on a public chain, anyone can read every purchase it makes. Zatoll lets it pay for each call in shielded Zcash.
 
 **0:20 to 1:10, the agent pays.**
 On the left is an agent in a terminal, on the right the dashboard of the service it calls. The agent asks for a summary. The server answers with 402, Payment Required, and says what to pay: one thousandth of a TAZ, to a fresh shielded address made for this call. The agent pays with a real testnet transaction. The server holds only a viewing key, and it sees the payment in the mempool, before any block. In this run that took [four] seconds. The row goes from requested to seen to served, and the summary prints. One payment buys one answer, and asking again for the same call returns the same answer at no extra cost.
@@ -241,7 +241,7 @@ ffmpeg -i "input.mov" -vf fps=30 -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags
 ---
 
 ## 7. Final cut checklist
-- [ ] Length under 3:00 including the end card (`ffprobe -show_entries format=duration out/z402_demo.mp4`).
+- [ ] Length under 3:00 including the end card (`ffprobe -show_entries format=duration out/zatoll_demo.mp4`).
 - [ ] The idea is clear in the first 3 seconds with sound off.
 - [ ] Every txid on screen is real, readable for at least 2 s, and listed with its explorer link in `docs/evidence.md`.
 - [ ] The testnet agent payment, the Zingo payment and the mainnet top-up each appear with their real txid.
@@ -266,7 +266,7 @@ This is the version to record. Where it differs from sections 1 to 7, this list 
 - Words in square brackets are slots. Fill them from the take that is in the cut, never before it.
 - App timestamps are whole seconds, so every time on screen reads like `seen 4 s`, with no tenths.
 - A take is real time. A cut inside a wait is a visible cut, and the elapsed seconds on screen stay the real ones.
-- Say "shielded notes" for what the wallets hold. Do not say z402 is the first 402 payment on Zcash.
+- Say "shielded notes" for what the wallets hold. Do not say Zatoll is the first 402 payment on Zcash.
 
 ### Beat 1, the problem (0:00 to 0:20)
 
@@ -278,7 +278,7 @@ This is the version to record. Where it differs from sections 1 to 7, this list 
 
 **S2, 0:10 to 0:20**
 - Screen: the landing shrinks to the right two thirds. Text on the left: `Every public payment is readable.`
-- Voice: "And on a public chain, anyone can read every purchase it makes. z402 lets it pay for each call in shielded Zcash."
+- Voice: "And on a public chain, anyone can read every purchase it makes. Zatoll lets it pay for each call in shielded Zcash."
 - Prepares: Nurs, same clip as S1.
 - Fallback: same as S1.
 
@@ -388,7 +388,7 @@ A clip recorded by Askar by Sunday 15:00, not live at 18:00. Text through the wh
 - Fallback: the body saved during the backup take.
 
 **S18, 2:56 to 2:59**
-- Screen: end card: `z402`, the repository address, `Built with AI help, see README.` and, if the voice is synthetic, `Voice: AI generated.`
+- Screen: end card: `Zatoll`, the repository address, `Built with AI help, see README.` and, if the voice is synthetic, `Voice: AI generated.`
 - Voice: "Which route would you charge for?"
 - Prepares: Nurs, still A04. Max confirms the repository is public.
 - Fallback: none needed, it is a still.

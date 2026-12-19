@@ -55,9 +55,30 @@ function hashBody(body: unknown): string {
   return createHash("sha256").update(canonical(body)).digest("hex");
 }
 
+/** Trusts content-length only to refuse early; the count while reading is the real limit. */
+async function readText(req: Request): Promise<string> {
+  const tooLarge = () => new HttpError(413, "Request body is too large");
+  if (Number(req.headers.get("content-length")) > MAX_BODY_BYTES) throw tooLarge();
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    bytes += value.byteLength;
+    if (bytes > MAX_BODY_BYTES) {
+      // Not awaited: the answer must not wait for the sender.
+      reader.cancel().catch(() => undefined);
+      throw tooLarge();
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 async function readBody<T>(req: Request, schema: z.ZodType<T>): Promise<T> {
-  const raw = await req.text();
-  if (Buffer.byteLength(raw) > MAX_BODY_BYTES) throw new HttpError(413, "Request body is too large");
+  const raw = await readText(req);
   let data: unknown;
   try {
     data = JSON.parse(raw);

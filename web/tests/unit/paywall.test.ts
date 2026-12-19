@@ -53,12 +53,38 @@ const POST = withPaywall(handler, {
 const header = (callId: string, network = "zcash-testnet") =>
   Buffer.from(JSON.stringify({ x402Version: 1, scheme: "zcash-shielded", network, payload: { callId } })).toString("base64url");
 
-function request(body: unknown, opts: { payment?: string; ip?: string } = {}): Request {
+function request(body: unknown, opts: { payment?: string; ip?: string; length?: number } = {}): Request {
   const headers: Record<string, string> = { "content-type": "application/json", "x-forwarded-for": opts.ip ?? "10.0.0.1" };
   if (opts.payment) headers["x-payment"] = opts.payment;
+  if (opts.length) headers["content-length"] = String(opts.length);
   return new Request("http://localhost/api/summarize", {
     method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body),
   });
+}
+
+const LIMIT = 64 * 1024;
+
+/** A request whose body is served chunk by chunk, recording how far it was read. */
+function streamed(chunks: Uint8Array[], headers: Record<string, string> = {}) {
+  const seenBy = { pulls: 0, cancelled: false };
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const chunk = chunks[seenBy.pulls++];
+      if (chunk) controller.enqueue(chunk);
+      else controller.close();
+    },
+    cancel() {
+      seenBy.cancelled = true;
+    },
+  }, { highWaterMark: 0 });
+  const init = { method: "POST", headers: { "x-forwarded-for": "10.0.0.1", ...headers }, body, duplex: "half" };
+  return { req: new Request("http://localhost/api/summarize", init), seenBy };
+}
+
+async function expectTooLarge(res: Response): Promise<void> {
+  expect(res.status).toBe(413);
+  expect(ApiErrorSchema.parse(await res.json())).toEqual({ error: "Request body is too large" });
+  expect(store.calls.size).toBe(0);
 }
 
 async function issue(text = "hello"): Promise<string> {
@@ -118,6 +144,53 @@ describe("withPaywall", () => {
 
   it("413: text over 8000 characters", async () => {
     expect((await POST(request({ text: "a".repeat(8001) }))).status).toBe(413);
+  });
+
+  it("413: content-length over the limit, without reading the body", async () => {
+    const { req, seenBy } = streamed([new TextEncoder().encode('{"text":"hi"}')], { "content-length": String(LIMIT + 1) });
+    await expectTooLarge(await POST(req));
+    expect(seenBy.pulls).toBe(0);
+  });
+
+  it.each([["missing", undefined], ["false", "10"], ["malformed", "abc"]])(
+    "413: %s content-length stops at the limit and cancels the stream",
+    async (_name, length) => {
+      const chunks = Array.from({ length: 100 }, () => new Uint8Array(16 * 1024).fill(0x20));
+      const { req, seenBy } = streamed(chunks, length === undefined ? {} : { "content-length": length });
+      await expectTooLarge(await POST(req));
+      expect(seenBy).toEqual({ pulls: 5, cancelled: true });
+    },
+  );
+
+  it("402 for a body of exactly 64 KiB, 413 for one byte more", async () => {
+    const exact = JSON.stringify({ text: "hello" }).padEnd(LIMIT, " ");
+    expect((await POST(request(exact, { length: LIMIT }))).status).toBe(402);
+    expect((await POST(streamed([new TextEncoder().encode(exact)]).req)).status).toBe(402);
+    store.calls.clear();
+    await expectTooLarge(await POST(request(`${exact} `)));
+  });
+
+  it("decodes UTF-8 split across chunks to the same request hash", async () => {
+    const text = "Қазақстан \u{1F6E1} €";
+    const id = await issue(text);
+    pay(id, seen);
+    const bytes = Array.from(new TextEncoder().encode(JSON.stringify({ text })), (byte) => Uint8Array.of(byte));
+    const res = await POST(streamed(bytes, { "x-payment": header(id) }).req);
+    expect(res.status).toBe(200);
+    expect((await res.json()).output).toBe(`summary of ${text}`);
+  });
+
+  it("400: a bad X-PAYMENT is answered before the body is read", async () => {
+    const { req, seenBy } = streamed([], { "x-payment": "%%%", "content-length": String(LIMIT + 1) });
+    expect((await POST(req)).status).toBe(400);
+    expect(seenBy.pulls).toBe(0);
+  });
+
+  it("429: a forged first x-forwarded-for entry does not get a new limit", async () => {
+    for (let i = 0; i < 10; i++) {
+      expect((await POST(request({ text: "hi" }, { ip: `1.1.1.${i}, 10.0.0.1` }))).status).toBe(402);
+    }
+    expect((await POST(request({ text: "hi" }, { ip: "1.1.1.99, 10.0.0.1" }))).status).toBe(429);
   });
 
   it("429: more than 10 challenges per minute from one IP", async () => {

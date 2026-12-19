@@ -52,7 +52,7 @@ export async function runAudit({ entries }: Evidence, chain: ChainClient | null,
   const mined = count(level1, "pass");
   let passed = mined === entries.length;
   io.out(`level 1: ${mined} of ${entries.length} entries are mined at the stated height, as reported by ${hosts}`);
-  io.out("level 1 does not show that a transaction is shielded or that it belongs to z402");
+  io.out("level 1 does not show that a transaction is shielded or that it belongs to Zatoll");
   if (chain) {
     const skipped = count(level2, "skipped");
     const due = entries.length - skipped;

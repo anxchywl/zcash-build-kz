@@ -7,7 +7,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "z402: shielded pay per call for APIs",
+  title: "Zatoll: shielded pay per call for APIs",
   description:
     "An HTTP 402 paywall for APIs. AI agents pay for each call in shielded ZEC, with no account, API key or card.",
 };
