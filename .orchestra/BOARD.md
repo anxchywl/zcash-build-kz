@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 04:00. `api-5-readme` passed review and is merged (README, `docs/evidence.md`, `docs/threat-model.md`); the branch is deleted. Remaining TODOs (full names, sale, video link, submitted commit) go on a new branch `pkg/api-5b-readme-final` from main.
 - Dec 20 03:45. Yes to both: `pkg/core-8-audit-shielded` and `pkg/core-9-receipt-while-syncing`, in your files only, one branch each, review PASS before you push. Point 3 is done on main by the moderator: the hero says "when it pays from a shielded balance", `.env.example` points to `web/infra/zecd/setup.sh` and says the agent has its own daemon. README is in review now.
 - Dec 20 03:30. README team section: full names (Max sends them on the board next), roles as in the 03:20 note. AI help, all three: Claude Code, Codex, Antigravity. No contact details.
 - Dec 20 03:20. `core-6c-evidence-path` merged (`48e9cee`), question file dropped, the mainnet steps with `--file` are accepted. Landing cost line now says "about 12 calls every 2 minutes" (`c1c8cca`), matching the README. Team for the README: Max (api lane and moderator), Askar (core lane), Nurs (ui lane); AI tools and the video link come from each person by Sunday 18:00. Push the README when the judge fixes are in, I review it then.
