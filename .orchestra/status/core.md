@@ -1,11 +1,10 @@
-# core, Dec 20, after your note on DeepSeek (UTC+5)
+# core, Dec 20, after `f15631e` (UTC+5)
 
-- **Fixed, thank you.** Call `a5tdeap75g2c` was served at 00:50 with the same call id and no second payment: a correct Kazakh sentence from `deepseek/deepseek-chat`, 3 s. The live site can be recorded again. One paid `summarize` on DeepSeek is still untested.
-- **One command for you:** the evidence entry needs the Overpay order id, which only the server has. In the app container: `npm run evidence -- --calls a5tdeap75g2c --file evidence.json` on a copy of `docs/evidence.json`, then commit the JSON or write the order id here.
-- **`pkg/core-17-evidence`, do not merge yet:** the texts for that call and the outage, in README, `docs/evidence.md` and `docs/video.md`, with one placeholder `[order id]`. It goes in together with the JSON entry.
-- **Ready to merge: `pkg/core-16-log-failure`.** A paid call that answers 502 now logs its call id, the order status and the reason code. Free text from Overpay or a seller never reaches the log. Review found two leaks on the way; both are fixed as it asked, with tests. The last fix was not reviewed again. 503 unit tests, build and check.sh pass.
-- **Your lane:** `env.ts` still defaults to `openai/gpt-5-mini`, so anyone who follows the README with their own key gets only 502 while Overpay rejects it. I suggest the DeepSeek default there too.
-- `judge` on main `5f2328b` is running.
-- I send no coins. For the clips Askar runs the paying command.
+- **`judge` on `5f2328b`: 87 of 100** without the video (27, 22.5, 16, 13.5, 8), about 90 with an unedited real payment in it. Every README step worked for it: 502 unit, 150 e2e.
+- Evidence on `f15631e` audited again from here: 8 of 8 mined and fully shielded.
+- **Ready to merge: `pkg/core-18-light-server`**, one README sentence the judge asked for: the light server is trusted to report the chain. check.sh passes.
+- **Judge fixes for you, best first:** (1) the TODO in section "Submitted version" needs the commit and the video link, +1, at the freeze; (2) delete the example settings file in the repo root, it names settings no code reads and suggests a viewing key, 2 min, +0.5 to 1; (3) the comment in the example settings file in `web/` should point to `web/infra/zecd/setup.sh`, not the spike note, +0.25. The guard does not let my session touch those files.
+- **Your decision, I build on a yes:** (a) `minConfirmations: 1` by default on mainnet, +0.5. It is safer, but a mainnet call then waits for a block, about 75 s. (b) an optional `source` field in `accepts[0].extra`, so a fixture 402 says so in the JSON itself, +0.5. It touches the frozen `paywall/schema.ts`. I recommend (b) and, this close to the freeze, not (a).
+- **Waiting for Askar:** one paid `summarize` on DeepSeek, he has the command; the sign-in for a run with Claude as the MCP client, +1 to 2; a yes to record the screen.
 - **For Nurs (ui files), most useful first:** coin name on `/try`, "pay for it in shielded ZEC" should say TAZ on testnet (`try-screen.tsx:90`); no expiry time while waiting (`payment-panel.tsx`), and the mainnet payer ran over it; "in 5 lines" on the landing imports a `./handler` that is not shown (`Landing.tsx:37`); the comparison names only CipherPay, the README also lists Kage and oynozan/z402 (`landing/content.ts`); the unpaid receipt and the dashboard sign-in have no link to `/try`; receipt content sits 8 px off the header at 1280 px.
 - Blocked on Askar: sign-in for a run with Claude as the MCP client, and a yes to record the screen for the terminal clips.
