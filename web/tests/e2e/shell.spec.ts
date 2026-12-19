@@ -22,6 +22,25 @@ for (const path of ["/", "/try", "/dashboard", "/calls/fx0000000001"]) {
   });
 }
 
+test("the toll keeper takes a coin when the hero button is pointed at, then rests", async ({ page }) => {
+  await page.goto("/");
+  const keeper = page.getByTestId("keeper");
+  await expect(keeper).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Try a paid call" }).first().hover();
+  await expect(keeper).toHaveAttribute("data-act", "paid");
+  await expect(keeper).not.toHaveAttribute("data-act", "paid", { timeout: 6000 });
+});
+
+test("nothing moves in the hero with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Try a paid call" }).first().hover();
+  await expect(page.getByTestId("keeper")).not.toHaveAttribute("data-act");
+  const moving = () => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length);
+  expect(await moving()).toBe(0);
+  expect(await page.locator("main svg[style*=translate]").count()).toBe(0);
+});
+
 test("long code scrolls inside its panel on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");

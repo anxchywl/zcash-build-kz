@@ -13,6 +13,11 @@
   gap: var(--space-5);
 }
 
+/* above the drifting shapes */
+.hero {
+  position: relative;
+}
+
 .intro {
   display: grid;
   gap: var(--space-4);
@@ -164,7 +169,11 @@
   .hero {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     align-items: center;
-    gap: var(--space-7);
+    gap: var(--space-5) var(--space-7);
+  }
+
+  .intro {
+    grid-row: span 2;
   }
 
   .section {

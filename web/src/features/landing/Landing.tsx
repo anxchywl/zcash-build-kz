@@ -1,12 +1,15 @@
 import { Button, Mono } from "@/components/ui";
 import { Comparison } from "./Comparison";
 import { COMPARISON_SOURCE, COST, HERO_CODE, ROUTE_CODE, STEPS } from "./content";
+import { Drifters } from "./hero/Drifters";
+import { Keeper } from "./hero/Keeper";
 import styles from "./Landing.module.css";
 
 export function Landing() {
   return (
     <main className={styles.main}>
-      <div className={styles.hero}>
+      <Drifters />
+      <div className={styles.hero} data-hero>
         <div className={styles.intro}>
           <h1>Let AI agents pay for your API, one call at a time</h1>
           <p className={styles.lead}>
@@ -14,10 +17,13 @@ export function Landing() {
             account, API key or card, and when it pays from a shielded balance, nobody watching the chain learns who paid, whom or how much.
           </p>
           <div className={styles.actions}>
-            <Button href="/try">Try a paid call</Button>
+            <span data-pay>
+              <Button href="/try">Try a paid call</Button>
+            </span>
             <Button href="/dashboard" variant="text">Open the dashboard</Button>
           </div>
         </div>
+        <Keeper />
         <figure className={styles.code}>
           <Mono value={HERO_CODE} block />
           <figcaption>This makes a Next.js route paid. The handler is your own function. 100000 zat is 0.001 ZEC.</figcaption>
