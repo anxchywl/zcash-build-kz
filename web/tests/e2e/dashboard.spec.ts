@@ -63,6 +63,17 @@ test("live data shows the network and no fixture banner", async ({ page }) => {
   await expect(page.getByText("Margin (testnet, nominal)")).toHaveCount(0);
 });
 
+test("a late call does not push the table off a tablet", async ({ page }) => {
+  const [first] = callsFixture.calls;
+  const at = first.createdAt;
+  const late = { ...first, servedAt: at + 702, payment: { ...first.payment, seenAt: at + 639, confirmedAt: at + 700, late: true } };
+  await page.setViewportSize({ width: 768, height: 900 });
+  await stub(page, { calls: () => ({ json: { calls: [late] } }) });
+  await page.goto("/dashboard");
+  await expect(page.getByText(/confirmed 11 min 40 s/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(768);
+});
+
 test("empty list links to the try page", async ({ page }) => {
   await stub(page, { calls: () => ({ json: { calls: [] } }) });
   await page.goto("/dashboard");

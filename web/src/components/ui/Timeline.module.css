@@ -26,6 +26,7 @@
   height: var(--space-3);
   margin: var(--space-1) 0 var(--space-1) 1ch;
   background: var(--color-text-muted);
+  print-color-adjust: exact;
 }
 
 .current {
@@ -83,10 +84,10 @@
   .compact .step {
     display: flex;
     align-items: center;
-    white-space: nowrap;
   }
 
   .compact .step + .step::before {
+    flex: none;
     width: var(--space-4);
     height: 1px;
     margin: 0 var(--space-2);

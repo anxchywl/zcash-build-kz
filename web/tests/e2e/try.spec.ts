@@ -150,6 +150,7 @@ test("keeps the payment when the model fails and retries", async ({ page }) => {
   await stubRetry(page, 502, { error: "model failed" });
   await openRequest(page);
   await expect(page.getByText("Your payment is kept and you will not pay again.")).toBeVisible();
+  await expect(page.getByLabel("Call timeline")).not.toContainText("waiting");
   await page.unrouteAll();
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(receipt(page)).toBeVisible(PAID);

@@ -96,6 +96,10 @@
   color: var(--color-ok, var(--color-accent));
 }
 
+.current {
+  color: var(--color-accent);
+}
+
 .danger {
   color: var(--color-danger);
 }
