@@ -8,7 +8,7 @@ import { checkDecrypted, checkMined, explorerHost, type CheckResult } from "./ch
 import { readEvidence, type Evidence, type EvidenceEntry } from "./schema";
 
 export * from "./schema";
-export { checkDecrypted, checkMined, checkPaid, lookupTx, type CheckResult, type TxLookup } from "./check";
+export { checkDecrypted, checkMined, lookupTx, type CheckResult, type TxLookup } from "./check";
 export { buildEvidence, evidenceCli, type Skipped, type TopupWithHeight } from "./export";
 
 type Print = (text: string) => void;

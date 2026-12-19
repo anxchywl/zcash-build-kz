@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ChainUnavailableError, type ChainClient, type IncomingTx, type Network } from "@/lib/zcash";
-import type { EvidenceEntry } from "./schema";
+import { callMemo, type EvidenceEntry } from "./schema";
 
 // Level 1 asks a public block explorer: plain HTTPS, no key, one host per network. We rely on its
 // answer; a judge can look the same txid up in any other explorer.
@@ -102,13 +102,15 @@ export async function checkMined(entry: EvidenceEntry, fetchImpl: typeof fetch =
   return { status: "pass", detail: `mined at this height, confirmations ${tx.confirmations}` };
 }
 
-/**
- * The wallet sees this transaction pay the stated amount with the stated memo at the stated height.
- * Give the call's address when it is known; without it the memo finds the address.
- */
-export async function checkPaid(entry: EvidenceEntry, chain: ChainClient, address?: string): Promise<CheckResult> {
+/** What one transaction paid to one address. `memo` is ours when any output carries it, else null
+ *  when no output has a memo at all, else "other". */
+type Paid = { amountZat: number; height: number | null; memo: string | null };
+const OTHER_MEMO = "other";
+
+const fail = (detail: string): CheckResult => ({ status: "fail", detail });
+
+async function readPaid(entry: EvidenceEntry, chain: ChainClient, address?: string): Promise<Paid[] | CheckResult> {
   const unchecked = (detail: string): CheckResult => ({ status: "unchecked", detail });
-  const fail = (detail: string): CheckResult => ({ status: "fail", detail });
   if (chain.source !== "zecd") return unchecked("the wallet serves fixture data, not the chain");
   let outputs: IncomingTx[];
   try {
@@ -122,16 +124,47 @@ export async function checkPaid(entry: EvidenceEntry, chain: ChainClient, addres
     return unchecked(`the wallet cannot be read${reason}`);
   }
   if (outputs.length === 0) return fail("the wallet sees no payment in this transaction");
-  const withMemo = outputs.find((tx) => tx.memo === entry.memo);
-  if (!withMemo) return fail(`no output carries the memo ${entry.memo}`);
-  if (withMemo.height === null) return fail("the wallet still has it unmined");
-  if (withMemo.height !== entry.height) {
-    return fail(`the wallet has it at height ${withMemo.height}, the evidence says ${entry.height}`);
+  // each call has its own address, so the outputs to one address add up to what one call was paid
+  return [...new Set(outputs.map((tx) => tx.address))].map((to) => {
+    const own = outputs.filter((tx) => tx.address === to);
+    const memos = own.flatMap((tx) => tx.memo || []);
+    const ours = callMemo(entry.callId);
+    return {
+      amountZat: own.reduce((sum, tx) => sum + tx.amountZat, 0),
+      height: own[0].height,
+      memo: memos.includes(ours) ? ours : memos.length > 0 ? OTHER_MEMO : null,
+    };
+  });
+}
+
+function comparePaid(entry: EvidenceEntry, paid: Paid[]): CheckResult {
+  const sameMemo = paid.filter(({ memo }) => memo === entry.memo);
+  if (sameMemo.length === 0) {
+    return fail(entry.memo === null ? "the payment carries a memo, the evidence says none" : `no output carries the memo ${entry.memo}`);
   }
-  // each call has its own address, so the outputs to it add up to what that call was paid
-  const paidZat = outputs.filter((tx) => tx.address === withMemo.address).reduce((sum, tx) => sum + tx.amountZat, 0);
-  if (paidZat !== entry.amountZat) return fail(`paid ${paidZat} zat, the evidence says ${entry.amountZat} zat`);
-  return { status: "pass", detail: `amount ${paidZat} zat and memo ${entry.memo} match` };
+  // without a memo only the amount tells two payments of one transaction apart
+  const { amountZat, height } = sameMemo.find((one) => one.amountZat === entry.amountZat) ?? sameMemo[0];
+  if (height === null) return fail("the wallet still has it unmined");
+  if (height !== entry.height) return fail(`the wallet has it at height ${height}, the evidence says ${entry.height}`);
+  if (amountZat !== entry.amountZat) return fail(`paid ${amountZat} zat, the evidence says ${entry.amountZat} zat`);
+  const memo = entry.memo === null ? "matches, no memo on chain" : `and memo ${entry.memo} match`;
+  return { status: "pass", detail: `amount ${amountZat} zat ${memo}` };
+}
+
+/**
+ * For the export: checks height and amount at the call's own address and returns the entry with the
+ * memo that is really on chain, which is null when the payer's wallet sent none.
+ */
+export async function provePaid(
+  entry: EvidenceEntry,
+  chain: ChainClient,
+  address: string,
+): Promise<{ entry: EvidenceEntry; result: CheckResult }> {
+  const paid = await readPaid(entry, chain, address);
+  if (!Array.isArray(paid)) return { entry, result: paid };
+  if (paid[0].memo === OTHER_MEMO) return { entry, result: fail("the payment carries a different memo") };
+  const proven = { ...entry, memo: paid[0].memo };
+  return { entry: proven, result: comparePaid(proven, paid) };
 }
 
 /** Level 2: our own testnet viewing key sees this amount and memo in the transaction. */
@@ -140,5 +173,6 @@ export async function checkDecrypted(entry: EvidenceEntry, chain: ChainClient): 
   if (entry.kind !== "call") {
     return { status: "skipped", detail: "a top-up leaves our wallet, the audit reads incoming payments" };
   }
-  return checkPaid(entry, chain);
+  const paid = await readPaid(entry, chain);
+  return Array.isArray(paid) ? comparePaid(entry, paid) : paid;
 }

@@ -199,12 +199,31 @@ describe("checkDecrypted", () => {
     expect((await checkDecrypted(entry(), wallet(outputs))).status).toBe("pass");
   });
 
+  describe("when the evidence says no memo", () => {
+    const check = (...outputs: IncomingTx[]) => checkDecrypted(entry({ memo: null }), wallet(outputs));
+
+    it.each([[null], [""]])("passes a payment with memo %j and says so", async (memo) => {
+      expect(await check(output({ memo }))).toEqual({ status: "pass", detail: "amount 120000 zat matches, no memo on chain" });
+    });
+
+    it("finds the payment by its amount when the transaction pays two addresses", async () => {
+      const other = output({ address: "utest1other", amountZat: 7, memo: null });
+      expect((await check(other, output({ memo: null }))).status).toBe("pass");
+      expect((await check(other)).detail).toMatch(/paid 7 zat/);
+    });
+
+    it.each([["our memo", `z402:${ID}`], ["another memo", "hello"]])("fails when the chain has %s", async (_, memo) => {
+      const parts = [output({ amountZat: 20_000, memo: null }), output({ amountZat: 100_000, memo })];
+      expect(await check(...parts)).toEqual({ status: "fail", detail: "the payment carries a memo, the evidence says none" });
+    });
+  });
+
   const down = async () => { throw new ChainUnavailableError("down"); };
   const syncing = async () => ({ network: "test" as const, source: "zecd" as const, tipHeight: 1, ready: false });
   it.each<[string, ChainClient, string, RegExp]>([
     ["amount mismatch", wallet([output({ amountZat: 1 })]), "fail", /paid 1 zat, the evidence says 120000 zat/],
     ["memo mismatch", wallet([output({ memo: "z402:someoneelse1" })]), "fail", /no output carries the memo/],
-    ["binary memo", wallet([output({ memo: null })]), "fail", /no output carries the memo/],
+    ["missing memo", wallet([output({ memo: null })]), "fail", /no output carries the memo/],
     ["unmined", wallet([output({ height: null, confirmations: 0 })]), "fail", /unmined/],
     ["another height", wallet([output({ height: 7 })]), "fail", /at height 7/],
     ["not our payment", wallet([]), "fail", /sees no payment/],
@@ -343,6 +362,23 @@ describe("command line", () => {
     expect(await written()).toEqual(old);
   });
 
+  it("evidence states no memo, with a note, when the payer's wallet sent none", async () => {
+    await save([call()]);
+    const { io, text } = capture();
+    expect(await (await liveCli([{ ...paid, memoStr: "" }]))(["--calls", ID], io)).toBe(0);
+    expect(await written()).toEqual([entry({ memo: null })]);
+    expect(text()).toContain(`note: call ${ID} was paid with no memo on chain, its entry says memo null`);
+  });
+
+  it("evidence states our memo when one of two outputs to the address carries it", async () => {
+    await save([call()]);
+    const { io, text } = capture();
+    const outputs = [{ ...paid, memoStr: "", amount: 0.0002 }, { ...paid, amount: 0.001 }];
+    expect(await (await liveCli(outputs))(["--calls", ID], io)).toBe(0);
+    expect(await written()).toEqual([entry()]);
+    expect(text()).not.toContain("note:");
+  });
+
   // call() was confirmed and served long ago, so refreshCall answers from the store alone
   it.each<[string, object[] | "down", RegExp]>([
     ["zecd is unreachable", "down", /wallet cannot be read: zecd is not reachable/],
@@ -351,7 +387,9 @@ describe("command line", () => {
     ["the height differs", [{ ...paid, blockheight: 7 }], /at height 7, the evidence says 4000000/],
     ["it is not mined", [{ ...paid, confirmations: 0 }], /unmined/],
     ["the amount differs", [{ ...paid, amount: 0.001 }], /paid 100000 zat, the evidence says 120000 zat/],
-    ["the memo differs", [{ ...paid, memoStr: "" }], /no output carries the memo/],
+    ["the memo differs", [{ ...paid, memoStr: "z402:someoneelse1" }], /carries a different memo/],
+    ["one of two outputs has another memo", [{ ...paid, memoStr: "hi", amount: 0.0002 }, { ...paid, memoStr: "", amount: 0.001 }], /carries a different memo/],
+    ["the amount differs and there is no memo", [{ ...paid, memoStr: "", amount: 0.001 }], /paid 100000 zat/],
   ])("evidence does not trust a stored confirmed call when %s", async (_, transactions, message) => {
     await save([call()]);
     await saveEvidence([entry({ amountZat: 1 })]);

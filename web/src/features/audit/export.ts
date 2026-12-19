@@ -6,7 +6,7 @@ import sampleOrder from "../../../fixtures/overpay/order-delivered.json";
 import { CallSchema, listTopups, refreshCall, type Call, type Topup } from "@/features/payments";
 import { env } from "@/lib/env";
 import { getChainClient, type ChainClient, type Network } from "@/lib/zcash";
-import { checkMined, checkPaid, lookupTx } from "./check";
+import { checkMined, lookupTx, provePaid } from "./check";
 import type { CliIo } from "./index";
 import { EvidenceSchema, readEvidence, type Evidence, type EvidenceEntry } from "./schema";
 
@@ -63,7 +63,8 @@ function topupEntry(topup: TopupWithHeight, exportedMainCalls: Set<string | null
 
 /**
  * Evidence for the given calls and top-ups; pass only calls the team paid itself. What cannot be
- * stated truthfully is left out and listed in `skipped` with the reason.
+ * stated truthfully is left out and listed in `skipped` with the reason. The memo is the one we
+ * asked for; `provePaid` replaces it with the one on chain.
  */
 export function buildEvidence(
   calls: Call[],
@@ -110,15 +111,21 @@ async function freshCall(id: string): Promise<Call | null> {
   }
 }
 
-/** refreshCall may answer from the store without a chain read, so each entry is checked again here. */
-async function unproven(entries: EvidenceEntry[], calls: Call[], chain: ChainClient): Promise<string[]> {
+/** refreshCall may answer from the store without a chain read, so each call is checked again here. */
+async function prove(entries: EvidenceEntry[], calls: Call[], chain: ChainClient) {
+  const proven: EvidenceEntry[] = [];
   const problems: string[] = [];
-  for (const entry of entries.filter(({ kind }) => kind === "call")) {
-    const call = calls.find(({ id }) => id === entry.callId)!;
-    const { status, detail } = await checkPaid(entry, chain, call.address);
-    if (status !== "pass") problems.push(`call ${call.id}: ${detail}`);
+  for (const stated of entries) {
+    const call = calls.find(({ id }) => id === stated.callId);
+    if (!call) {
+      proven.push(stated); // a top-up: it leaves our wallet, and its height came from the explorer
+      continue;
+    }
+    const { entry, result } = await provePaid(stated, chain, call.address);
+    if (result.status === "pass") proven.push(entry);
+    else problems.push(`call ${call.id}: ${result.detail}`);
   }
-  return problems;
+  return { proven, problems };
 }
 
 /** One run reads one network's wallet. The other network's entries stay if they are still mined. */
@@ -161,7 +168,8 @@ export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
     if (kind === "call") problems.push(`call ${id}: ${reason}`);
     else io.err(`top-up ${id} left out: ${reason}`);
   }
-  problems.push(...(await unproven(evidence.entries, calls, getChainClient())));
+  const { proven, problems: unproven } = await prove(evidence.entries, calls, getChainClient());
+  problems.push(...unproven);
   if (problems.length > 0) {
     problems.forEach((problem) => io.err(problem));
     io.err(`${NOTHING_WRITTEN}: every call in --calls must be proven`);
@@ -170,11 +178,14 @@ export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
 
   const file = path.resolve(process.cwd(), "../docs/evidence.json");
   const kept = await keepOtherNetwork(file, network, io.fetch);
-  const entries = network === "test" ? [...evidence.entries, ...kept] : [...kept, ...evidence.entries];
+  const entries = network === "test" ? [...proven, ...kept] : [...kept, ...proven];
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, `${JSON.stringify(EvidenceSchema.parse({ generatedAt: now, entries }), null, 2)}\n`);
   io.out(`wrote ${entries.length} entries to ${file}`);
-  io.out(`network ${network}: ${evidence.entries.length} written, calls checked against our wallet, top-up heights from the explorer`);
+  for (const { kind, callId, memo } of proven) {
+    if (kind === "call" && memo === null) io.out(`note: call ${callId} was paid with no memo on chain, its entry says memo null`);
+  }
+  io.out(`network ${network}: ${proven.length} written, calls checked against our wallet, top-up heights from the explorer`);
   if (kept.length > 0) io.out(`other network: ${kept.length} kept from the old file, only their height was checked again`);
   io.out("next: npm run audit:payments");
   return 0;

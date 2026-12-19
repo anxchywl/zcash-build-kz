@@ -6,6 +6,9 @@ import { NetworkSchema } from "@/lib/zcash";
 const CallId = CallSchema.shape.id;
 const UnixSeconds = z.number().int().positive();
 
+/** The memo every call asks the payer for. */
+export const callMemo = (callId: string | null): string => `z402:${callId}`;
+
 // Strict on purpose: evidence is published, so a field nobody planned for (an address, a prompt)
 // is refused instead of passed along.
 export const EvidenceEntrySchema = z
@@ -15,7 +18,7 @@ export const EvidenceEntrySchema = z
     txid: z.string().regex(/^[0-9a-f]{64}$/),
     height: z.number().int().positive(),
     amountZat: z.number().int().positive(),
-    /** the demo memo z402:<callId>; null for a top-up */
+    /** the memo on chain: z402:<callId>, or null when the payment carries none; null for a top-up */
     memo: z.string().nullable(),
     callId: CallId.nullable(),
     /** the order that answered the call; null for a top-up */
@@ -33,9 +36,8 @@ export const EvidenceEntrySchema = z
       if (entry.callId !== null || entry.memo !== null) fail("a top-up has no callId and no memo");
       return;
     }
-    if (entry.callId === null || entry.memo !== `z402:${entry.callId}`) {
-      fail("a call needs a callId and the memo z402:<callId>");
-    }
+    if (entry.callId === null) fail("a call needs a callId");
+    if (entry.memo !== null && entry.memo !== callMemo(entry.callId)) fail("the memo of a call is z402:<callId> or null");
     if (entry.overpayOrderId === null) fail("a call needs the Overpay order that answered it");
     if (entry.fundedByCallIds.length > 0) fail("only a top-up can list fundedByCallIds");
   });
