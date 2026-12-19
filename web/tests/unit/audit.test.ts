@@ -495,11 +495,13 @@ describe("command line", () => {
   it("evidence stops before reading anything when there is no docs folder, and --file works there", async () => {
     await save([call()]);
     await rm(path.join(root, "docs"), { recursive: true });
-    const { io } = capture();
+    const { io, text } = capture();
     await expect((await liveCli("down"))(["--calls", ID], io)).rejects.toThrow(/there is no folder .*docs.*--file evidence.json; nothing was written/);
     expect(await (await liveCli([paid]))(["--calls", ID, "--file", "evidence.json"], io)).toBe(0);
     const saved = JSON.parse(await readFile(path.join(root, "web/evidence.json"), "utf8"));
     expect(saved.entries).toEqual([entry()]);
+    expect(text()).toContain("no entries found in the old file, so this file holds one network only");
+    expect(text()).toMatch(/next: npm run audit:payments -- --file .*web\/evidence.json/);
     await expect(readFile(evidenceFile())).rejects.toThrow();
   });
 

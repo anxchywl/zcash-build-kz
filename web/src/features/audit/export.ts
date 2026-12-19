@@ -96,7 +96,7 @@ function readArgs(args: string[]): { ids: string[]; file: string } {
   if (bad) throw new Error(`"${bad}" is not a call id. ${USAGE}`);
   const file = path.resolve(process.cwd(), values.file);
   if (!existsSync(path.dirname(file))) {
-    throw new Error(`there is no folder ${path.dirname(file)}, for example inside the app container. Pass --file evidence.json; ${NOTHING_WRITTEN}`);
+    throw new Error(`there is no folder ${path.dirname(file)}, for example inside the app container. Copy docs/evidence.json to web/ and pass --file evidence.json; ${NOTHING_WRITTEN}`);
   }
   return { ids, file };
 }
@@ -191,6 +191,7 @@ export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
   }
   io.out(`network ${network}: ${proven.length} written, calls checked against our wallet, top-up heights from the explorer`);
   if (kept.length > 0) io.out(`other network: ${kept.length} kept from the old file, only their height was checked again`);
-  io.out("next: npm run audit:payments");
+  else io.out("other network: no entries found in the old file, so this file holds one network only");
+  io.out(`next: npm run audit:payments -- --file ${file}`);
   return 0;
 }
