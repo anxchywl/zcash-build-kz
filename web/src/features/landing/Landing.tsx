@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { Button, Mono } from "@/components/ui";
 import { Comparison } from "./Comparison";
 import { COMPARISON_SOURCE, COST, HERO_CODE, ROUTE_CODE, STEPS } from "./content";
+import { Proof } from "./Proof";
 import styles from "./Landing.module.css";
 
 export function Landing() {
@@ -17,6 +19,7 @@ export function Landing() {
             <Button href="/try">Try a paid call</Button>
             <Button href="/dashboard" variant="text">Open the dashboard</Button>
           </div>
+          <Proof />
         </div>
         <figure className={styles.code}>
           <Mono value={HERO_CODE} block />
@@ -26,11 +29,16 @@ export function Landing() {
 
       <section className={styles.section} aria-labelledby="how">
         <h2 id="how">How it works</h2>
-        <ol className={styles.steps}>
-          {STEPS.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+        <div>
+          <ol className={styles.steps}>
+            {STEPS.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <p className={styles.next}>
+            To connect your own agent, with prices and limits, read <Link href="/agents">For agents</Link>.
+          </p>
+        </div>
       </section>
 
       <section className={styles.section} aria-labelledby="route">

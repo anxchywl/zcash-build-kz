@@ -7,6 +7,7 @@ import styles from "./SiteHeader.module.css";
 
 const LINKS = [
   { href: "/try", label: "Try it" },
+  { href: "/agents", label: "For agents" },
   { href: "/dashboard", label: "Dashboard" },
 ];
 
