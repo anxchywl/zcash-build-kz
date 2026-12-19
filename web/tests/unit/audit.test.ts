@@ -1,0 +1,314 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  auditCli,
+  buildEvidence,
+  checkDecrypted,
+  checkMined,
+  EvidenceSchema,
+  evidenceCli,
+  runAudit,
+  type EvidenceEntry,
+} from "@/features/audit";
+import { CallSchema, type Call, type Payment, type Topup } from "@/features/payments";
+import { ChainUnavailableError, type ChainClient, type IncomingTx } from "@/lib/zcash";
+import sampleOrder from "../../fixtures/overpay/order-delivered.json";
+
+const TXID = "1".repeat(64);
+const OTHER = "2".repeat(64);
+const ID = "testcall0001";
+const MAIN_ID = "maincall0001";
+const ADDRESS = "utest1syntheticaddressfortests";
+const HEIGHT = 4_000_000;
+
+function call(id = ID, over: Partial<Call> = {}, payment: Partial<Payment> = {}): Call {
+  return CallSchema.parse({
+    id, route: "summarize", network: "test", address: ADDRESS, amountZat: 100_000, memo: `z402:${id}`,
+    requestHash: "a".repeat(64), minConfirmations: 0, createdAt: 1000, expiresAt: 1900, servedAt: 1020,
+    result: { model: "m", costCents: 0.1, output: "secret model output", overpayOrderId: "order-1" },
+    payment: {
+      status: "confirmed", paidZat: 120_000, txids: [TXID], seenAt: 1012, confirmedAt: 1090, height: HEIGHT, late: false,
+      ...payment,
+    },
+    ...over,
+  });
+}
+const topup: Topup = { txid: OTHER, network: "main", amountZat: 300_000, amountCents: 100, at: 3000, fundedByCallIds: [MAIN_ID] };
+const entry = (over: Partial<EvidenceEntry> = {}): EvidenceEntry => ({
+  ...buildEvidence([call()], [], 5000).evidence.entries[0],
+  ...over,
+});
+
+type Answer = { status?: number; body: unknown } | Error;
+/** Answers by URL substring and records the URLs; anything unlisted is a 404 for an unknown txid. */
+function explorer(answers: Record<string, Answer>) {
+  const urls: string[] = [];
+  const fetchImpl = (async (url: string) => {
+    urls.push(url);
+    const answer = Object.entries(answers).find(([part]) => url.includes(part))?.[1] ?? notFound;
+    if (answer instanceof Error) throw answer;
+    const text = typeof answer.body === "string" ? answer.body : JSON.stringify(answer.body);
+    return new Response(text, { status: answer.status ?? 200 });
+  }) as typeof fetch;
+  return { fetchImpl, urls };
+}
+const notFound = { status: 404, body: { status: 404, detail: "Transaction not found" } };
+const mined = (data: object = {}, network = "testnet") => ({
+  body: {
+    data: { txid: TXID, blockHeight: String(HEIGHT), confirmations: 5, isCanonical: true, status: "confirmed", ...data },
+    meta: { network },
+  },
+});
+
+const output = (over: Partial<IncomingTx> = {}): IncomingTx => ({
+  txid: TXID, address: ADDRESS, amountZat: 120_000, memo: `z402:${ID}`, height: HEIGHT, confirmations: 5, seenAt: 1012, ...over,
+});
+const wallet = (outputs: IncomingTx[], over: Partial<ChainClient> = {}): ChainClient => ({
+  source: "zecd",
+  status: async () => ({ network: "test", source: "zecd", tipHeight: HEIGHT + 5, ready: true }),
+  newAddress: async () => ADDRESS,
+  listIncoming: async () => outputs,
+  getIncoming: async () => outputs[0] ?? null,
+  ...over,
+});
+
+function capture(fetchImpl: typeof fetch = explorer({}).fetchImpl) {
+  const lines: string[] = [];
+  const push = (text: string) => void lines.push(text);
+  return { io: { out: push, err: push, fetch: fetchImpl }, text: () => lines.join("\n") };
+}
+
+describe("buildEvidence", () => {
+  it("states what the store holds and never the address, output or request hash", () => {
+    const { evidence, skipped } = buildEvidence([call()], [], 5000);
+    expect(skipped).toEqual([]);
+    expect(evidence).toEqual({
+      generatedAt: 5000,
+      entries: [{
+        kind: "call", network: "test", txid: TXID, height: HEIGHT, amountZat: 120_000, memo: `z402:${ID}`, callId: ID,
+        overpayOrderId: "order-1", seenAfterSeconds: 12, fundedByCallIds: [], at: 1020,
+      }],
+    });
+    expect(JSON.stringify(evidence)).not.toMatch(/utest1|secret model output|aaaa/);
+  });
+
+  it("never presents the Overpay fixture order as a real one", () => {
+    const result = { model: "m", costCents: 0.1, output: "", overpayOrderId: sampleOrder.data.id };
+    expect(buildEvidence([call(ID, { result })], [], 5000).evidence.entries[0].overpayOrderId).toBeNull();
+  });
+
+  it("skips unserved, unconfirmed and split payments with a reason", () => {
+    const { evidence, skipped } = buildEvidence([
+      call("unserved0001", { servedAt: null, result: null }),
+      call("seenonly0001", {}, { status: "seen", confirmedAt: null, height: null }),
+      call("twopaids0001", {}, { txids: [TXID, OTHER] }),
+    ], [], 5000);
+    expect(evidence.entries).toEqual([]);
+    expect(skipped.map((s) => s.reason)).toEqual([
+      "not served yet",
+      'payment is "seen", not confirmed in a block',
+      "paid by 2 transactions, an entry describes exactly one",
+    ]);
+  });
+
+  it("exports the mainnet sale with the top-up it funded", () => {
+    const sale = call(MAIN_ID, { network: "main" });
+    const { evidence } = buildEvidence([sale], [{ ...topup, height: 3_000_000 }], 5000);
+    expect(evidence.entries.map((e) => [e.kind, e.network, e.callId, e.memo, e.fundedByCallIds])).toEqual([
+      ["call", "main", MAIN_ID, `z402:${MAIN_ID}`, []],
+      ["topup", "main", null, null, [MAIN_ID]],
+    ]);
+  });
+
+  it("leaves out a top-up that is not mined or names a call that is not exported", () => {
+    const { evidence, skipped } = buildEvidence([call()], [{ ...topup, height: null }, { ...topup, height: 3 }], 5000);
+    expect(evidence.entries).toHaveLength(1);
+    expect(skipped.map((s) => s.reason)).toEqual(["not mined", `funded by call ${MAIN_ID}, which is not an exported mainnet call`]);
+  });
+});
+
+describe("EvidenceSchema", () => {
+  it.each([
+    ["an unplanned field", [{ ...entry(), address: ADDRESS }]],
+    ["a foreign memo", [entry({ memo: "hello" })]],
+    ["a height of -1", [entry({ height: -1 })]],
+    ["the same payment twice", [entry(), entry()]],
+  ])("refuses %s", (_, entries) => {
+    expect(EvidenceSchema.safeParse({ generatedAt: 1, entries }).success).toBe(false);
+  });
+});
+
+describe("checkMined", () => {
+  const check = (answers: Record<string, Answer>, over: Partial<EvidenceEntry> = {}) =>
+    checkMined(entry(over), explorer(answers).fetchImpl);
+
+  it("passes a transaction mined at the stated height", async () => {
+    expect(await check({ [TXID]: mined() })).toEqual({ status: "pass", detail: "mined at this height, confirmations 5" });
+  });
+
+  it("asks each network's own explorer", async () => {
+    const { fetchImpl, urls } = explorer({ [TXID]: mined({}, "mainnet") });
+    expect((await checkMined(entry({ network: "main" }), fetchImpl)).status).toBe("pass");
+    expect((await checkMined(entry(), fetchImpl)).status).toBe("unchecked");
+    expect(urls.map((url) => new URL(url).host)).toEqual(["api.zecblock.com", "api.testnet.zecblock.com"]);
+  });
+
+  const timeout = Object.assign(new Error("late"), { name: "TimeoutError" });
+  const pending = { body: { data: { inMempool: true }, meta: { network: "testnet" } } };
+  it.each<[string, Record<string, Answer>, string, RegExp]>([
+    ["wrong height", { [TXID]: mined({ blockHeight: "4000001" }) }, "fail", /height 4000001, the evidence says 4000000/],
+    ["unknown txid", {}, "fail", /no such transaction in a testnet block/],
+    ["mempool", { "/mempool/": pending }, "fail", /still in the mempool/],
+    ["reorged out", { [TXID]: mined({ isCanonical: false }) }, "fail", /reorganised out/],
+    ["height -1", { [TXID]: mined({ blockHeight: "-1" }) }, "fail", /not mined/],
+    ["height null", { [TXID]: mined({ blockHeight: null, confirmations: null }) }, "fail", /not mined/],
+    ["no confirmations", { [TXID]: mined({ confirmations: 0 }) }, "fail", /not mined/],
+    ["another txid", { [TXID]: mined({ txid: OTHER }) }, "unchecked", /different transaction/],
+    ["unknown status", { [TXID]: mined({ status: "odd" }) }, "unchecked", /does not call it confirmed/],
+    ["endpoint down", { [TXID]: new TypeError("fetch failed") }, "unchecked", /not reachable/],
+    ["timeout", { [TXID]: timeout }, "unchecked", /did not answer in 15 s/],
+    ["rate limit", { [TXID]: { status: 429, body: {} } }, "unchecked", /rate limiting/],
+    ["server error", { [TXID]: { status: 502, body: "bad gateway" } }, "unchecked", /HTTP 502/],
+    ["route gone", { [TXID]: { status: 404, body: { status: 404, detail: "No route" } } }, "unchecked", /no longer answers/],
+    ["not JSON", { [TXID]: { body: "<html>" } }, "unchecked", /cannot read/],
+    ["missing fields", { [TXID]: { body: { data: { txid: TXID } } } }, "unchecked", /cannot read/],
+  ])("does not pass on %s", async (_, answers, status, detail) => {
+    const result = await check(answers);
+    expect(result.status).toBe(status);
+    expect(result.detail).toMatch(detail);
+  });
+});
+
+describe("checkDecrypted", () => {
+  it("passes when amount and memo match", async () => {
+    expect((await checkDecrypted(entry(), wallet([output()]))).status).toBe("pass");
+  });
+
+  it("adds up outputs to the call's address and ignores the others, in any order", async () => {
+    const outputs = [
+      output({ address: "utest1other", amountZat: 7, memo: null }),
+      output({ amountZat: 20_000, memo: null }),
+      output({ amountZat: 100_000 }),
+      output({ txid: OTHER, amountZat: 9 }),
+    ];
+    expect((await checkDecrypted(entry(), wallet(outputs))).status).toBe("pass");
+  });
+
+  const down = async () => { throw new ChainUnavailableError("down"); };
+  const syncing = async () => ({ network: "test" as const, source: "zecd" as const, tipHeight: 1, ready: false });
+  it.each<[string, ChainClient, string, RegExp]>([
+    ["amount mismatch", wallet([output({ amountZat: 1 })]), "fail", /paid 1 zat, the evidence says 120000 zat/],
+    ["memo mismatch", wallet([output({ memo: "z402:someoneelse1" })]), "fail", /no output carries the memo/],
+    ["binary memo", wallet([output({ memo: null })]), "fail", /no output carries the memo/],
+    ["unmined", wallet([output({ height: null, confirmations: 0 })]), "fail", /unmined/],
+    ["another height", wallet([output({ height: 7 })]), "fail", /at height 7/],
+    ["not our payment", wallet([]), "fail", /sees no payment/],
+    ["wallet down", wallet([], { listIncoming: down }), "unchecked", /cannot be read/],
+    ["wallet syncing", wallet([], { status: syncing }), "unchecked", /syncing/],
+    ["fixture data", wallet([output()], { source: "fixture" }), "unchecked", /fixture/],
+  ])("does not pass on %s", async (_, chain, status, detail) => {
+    const result = await checkDecrypted(entry(), chain);
+    expect(result.status).toBe(status);
+    expect(result.detail).toMatch(detail);
+  });
+});
+
+describe("runAudit", () => {
+  const mainEntry = entry({ network: "main", callId: MAIN_ID, memo: `z402:${MAIN_ID}` });
+  const both = { generatedAt: 1, entries: [entry(), mainEntry] };
+  const allMined = { "testnet.zecblock.com": mined(), "//api.zecblock.com": mined({}, "mainnet") };
+
+  it("passes Level 1 and says amounts were not checked", async () => {
+    const { io, text } = capture(explorer(allMined).fetchImpl);
+    expect(await runAudit(both, null, io)).toBe(true);
+    expect(text()).toContain("level 1: 2 of 2 entries are mined");
+    expect(text()).toContain("amounts, memos and recipients are shielded and were NOT checked");
+    expect(text()).not.toContain(ADDRESS);
+  });
+
+  it("fails when one entry could not be checked", async () => {
+    const { io, text } = capture(explorer({ "testnet.zecblock.com": mined() }).fetchImpl);
+    expect(await runAudit(both, null, io)).toBe(false);
+    expect(text()).toContain("result: NOT passed");
+  });
+
+  it("shows a mainnet entry as not decrypted, never as a Level 2 pass", async () => {
+    const { io, text } = capture(explorer(allMined).fetchImpl);
+    expect(await runAudit(both, wallet([output()]), io)).toBe(true);
+    expect(text()).toContain("level 2: not decrypted here");
+    expect(text()).toContain("level 2: 1 of 1 testnet calls");
+    expect(text()).toContain("1 not decrypted here, so their amounts and memos were NOT checked");
+  });
+
+  it("does not pass --decrypt when nothing was decrypted", async () => {
+    const { io } = capture(explorer(allMined).fetchImpl);
+    expect(await runAudit({ generatedAt: 1, entries: [mainEntry] }, wallet([output()]), io)).toBe(false);
+  });
+});
+
+describe("command line", () => {
+  let root: string;
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), "z402-audit-"));
+    await mkdir(path.join(root, "web/.data"), { recursive: true });
+    vi.spyOn(process, "cwd").mockReturnValue(path.join(root, "web"));
+  });
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+    await rm(root, { recursive: true, force: true });
+  });
+  const save = (calls: Call[], topups: Topup[] = []) =>
+    writeFile(path.join(root, "web/.data/z402.json"), JSON.stringify({ calls, topups }));
+  const evidenceFile = () => path.join(root, "docs/evidence.json");
+  /** env is cached per module load, so the live mode needs a fresh copy */
+  async function liveCli() {
+    vi.stubEnv("CHAIN_SOURCE", "zecd");
+    vi.resetModules();
+    return (await import("@/features/audit")).evidenceCli;
+  }
+
+  it.each([
+    ["missing", null, /cannot read/],
+    ["empty", "", /empty or not valid JSON/],
+    ["malformed", '{"generatedAt":1}', /not valid evidence at entries/],
+    ["without entries", '{"generatedAt":1,"entries":[]}', /no entries/],
+  ])("audit stops on a %s file", async (_, content, message) => {
+    if (content !== null) await writeFile(path.join(root, "e.json"), content);
+    await expect(auditCli(["--file", "../e.json"], capture().io)).rejects.toThrow(message);
+  });
+
+  it("evidence refuses fixture mode, a missing list and a bad id", async () => {
+    await expect(evidenceCli(["--calls", ID], capture().io)).rejects.toThrow(/never evidence/);
+    await expect(evidenceCli([], capture().io)).rejects.toThrow(/usage/);
+    await expect(evidenceCli(["--calls", "NOPE"], capture().io)).rejects.toThrow(/not a call id/);
+  });
+
+  it("evidence writes only the named calls, with the top-up height from the explorer", async () => {
+    await save([call(), call("stranger0001"), call(MAIN_ID, { network: "main" })], [topup]);
+    const { io } = capture(explorer({ [OTHER]: mined({ txid: OTHER, blockHeight: 3_000_000 }, "mainnet") }).fetchImpl);
+    expect(await (await liveCli())(["--calls", `${ID},${MAIN_ID}`], io)).toBe(0);
+    const { entries } = EvidenceSchema.parse(JSON.parse(await readFile(evidenceFile(), "utf8")));
+    expect(entries.map((e) => [e.kind, e.callId, e.height])).toEqual([
+      ["call", ID, HEIGHT], ["call", MAIN_ID, HEIGHT], ["topup", null, 3_000_000],
+    ]);
+  });
+
+  it("evidence writes nothing when a named call is unknown or not confirmed", async () => {
+    await save([call(), call("seenonly0001", {}, { status: "seen", confirmedAt: null, height: null })]);
+    const { io, text } = capture();
+    expect(await (await liveCli())(["--calls", `${ID},seenonly0001,unknown00001`], io)).toBe(1);
+    expect(text()).toMatch(/unknown00001: not in the call store/);
+    expect(text()).toMatch(/seenonly0001: payment is "seen"/);
+    await expect(readFile(evidenceFile())).rejects.toThrow();
+  });
+
+  it("evidence stops when the explorer cannot give the top-up height", async () => {
+    await save([call()], [topup]);
+    const { io } = capture(explorer({ [OTHER]: new TypeError("fetch failed") }).fetchImpl);
+    await expect((await liveCli())(["--calls", ID], io)).rejects.toThrow(/not reachable; nothing was written/);
+  });
+});
