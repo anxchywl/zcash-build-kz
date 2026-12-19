@@ -7,14 +7,9 @@ import { messageFor } from "./messages";
 import { Amount, Button, ErrorNote, Mono } from "./parts";
 import { Qr } from "./qr";
 import { Timeline } from "./timeline";
-import type { CallState } from "./use-call";
+import { missingZat as missingFrom, type CallState } from "./use-call";
 import parts from "./parts.module.css";
 import styles from "./try.module.css";
-
-/** After an underpayment the code asks only for the rest, so nobody pays the full price twice. */
-function uriFor(uri: string, missingZat: number): string {
-  return missingZat > 0 ? uri.replace(/([?&]amount=)[^&]*/, `$1${formatZec(missingZat)}`) : uri;
-}
 
 function waitingText(call: CallPublic | null, minConfirmations: number): string {
   if (call?.payment.status === "confirmed") return "Payment confirmed.";
@@ -32,7 +27,7 @@ type PaymentPanelProps = {
 };
 
 export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: PaymentPanelProps) {
-  const { paid, problem, claiming, pollFailed, checkedUnpaid } = state;
+  const { outdated, paid, problem, claiming, pollFailed, checkedUnpaid } = state;
   const call = paid?.call ?? state.call;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -42,10 +37,8 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
   const unit = network === "main" ? "ZEC" : "TAZ";
   const priceZat = Number(terms.maxAmountRequired);
   const status = problem?.status === 410 ? "expired" : (call?.payment.status ?? extra.status);
-  const missingZat =
-    status === "underpaid" ? (call ? Math.max(0, call.amountZat - call.payment.paidZat) : extra.missingZat) : 0;
+  const missingZat = call ? missingFrom(call) : extra.missingZat;
   const payable = !paid && (status === "requested" || status === "underpaid");
-  const uri = uriFor(extra.uri, missingZat);
   const expired = messageFor({ status: 410 });
 
   return (
@@ -70,7 +63,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
       {missingZat > 0 && (
         <ErrorNote
           title={`The payment is ${missingZat} zatoshi short.`}
-          help={`Send ${formatZec(missingZat)} ${unit} more to the same address. The code below asks for exactly that.`}
+          help={`Send ${formatZec(missingZat)} ${unit} more to the same address.`}
         />
       )}
       {!paid && status === "expired" && (
@@ -81,14 +74,15 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
         </ErrorNote>
       )}
 
-      {payable && (
+      {payable && outdated && !problem && <p role="status">Getting a new payment code for the amount still due.</p>}
+      {payable && !outdated && (
         <>
-          <Qr value={uri} label={`QR code to pay ${formatZec(missingZat || priceZat)} ${unit}`} />
-          <a className={parts.primary} href={uri}>
+          <Qr value={extra.uri} label={`QR code to pay ${formatZec(missingZat || priceZat)} ${unit}`} />
+          <a className={parts.primary} href={extra.uri}>
             Open in wallet
             <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
           </a>
-          <Mono key={uri} value={uri} copyLabel="Copy payment link" />
+          <Mono key={extra.uri} value={extra.uri} copyLabel="Copy payment link" />
           <p className={parts.muted}>
             Pay from a shielded balance. A payment straight from a transparent address works, but makes its sender and
             amount public.
@@ -107,7 +101,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
 
       {!paid && status !== "expired" && (
         <>
-          <p role="status">{claiming ? "Asking the server for the summary." : !problem && waitingText(call, extra.minConfirmations)}</p>
+          <p role="status">{claiming && !outdated ? "Asking the server for the summary." : !problem && waitingText(call, extra.minConfirmations)}</p>
           {checkedUnpaid && <p role="status">No payment seen yet. It can take a few seconds after you send it.</p>}
           {pollFailed && <p role="alert">Cannot check the payment right now. Still trying.</p>}
           {!problem && (

@@ -88,10 +88,28 @@ test("explains an empty and a too long text next to the field", async ({ page })
 });
 
 test("shows the missing zatoshi and asks only for the rest", async ({ page }) => {
+  // a shape the client could not build itself, so a rewritten URI fails here
+  const uri = "zcash:utest1fixtureremainder?memo=ejQwMjpmeDAwMDAwMDAwMDQ&amount=0.00060000";
+  const [terms] = challenge.accepts;
+  const rest = { ...terms, extra: { ...terms.extra, uri, status: "underpaid", missingZat: 60000 } };
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/summarize", async (route) => {
+    if (!route.request().headers()["x-payment"]) return route.fallback();
+    await held;
+    await route.fulfill({ status: 402, json: { ...challenge, accepts: [rest] } });
+  });
   await stubStatus(page, "fx0000000003");
   await openRequest(page);
   await expect(page.getByText("The payment is 60000 zatoshi short.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveAttribute("href", /\?amount=0\.0006&memo=/);
+  await expect(page.getByText("Send 0.0006 TAZ more to the same address.")).toBeVisible();
+  // the first code asks for the full price, so it must be gone before the new one arrives
+  await expect(page.getByText("Getting a new payment code for the amount still due.")).toBeVisible();
+  await expect(qr(page)).toHaveCount(0);
+  answer();
+  await expect(qr(page)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveAttribute("href", uri);
+  await expect(page.getByText(uri, { exact: true })).toBeVisible();
 });
 
 test("offers a new request when the call expired", async ({ page }) => {

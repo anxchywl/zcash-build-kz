@@ -13,6 +13,11 @@ function isPaid({ payment, amountZat, minConfirmations }: CallPublic): boolean {
   return payment.status === "confirmed" || (payment.status === "seen" && minConfirmations === 0);
 }
 
+/** Zatoshi still missing when the call is underpaid, else 0. */
+export function missingZat({ payment, amountZat }: CallPublic): number {
+  return payment.status === "underpaid" ? Math.max(0, amountZat - payment.paidZat) : 0;
+}
+
 /** One call from its payment request to its result. Mount it with key={callId}. */
 export function useCall(callId: string) {
   // undefined until storage is read, null when this tab never had the text of the call
@@ -74,14 +79,17 @@ export function useCall(callId: string) {
     };
   }, [callId, stopped]);
 
+  // Only the server writes payment URIs. When the amount due changed since the saved one, ask for a new one.
+  const outdated = Boolean(saved && call && saved.terms.extra.missingZat !== missingZat(call) && !isPaid(call));
+
   useEffect(() => {
     // one attempt per poll answer, so a 402 after a paid status waits for the next poll
-    if (stopped || !saved || !call || claimedFor.current === call || !isPaid(call)) return;
+    if (stopped || !saved || !call || claimedFor.current === call || (!isPaid(call) && !outdated)) return;
     claimedFor.current = call;
     void claim(saved.text);
-  }, [stopped, saved, call, claim]);
+  }, [stopped, saved, call, outdated, claim]);
 
-  return { saved, call, paid, problem, claiming, pollFailed, checkedUnpaid, claim };
+  return { outdated, saved, call, paid, problem, claiming, pollFailed, checkedUnpaid, claim };
 }
 
 export type CallState = ReturnType<typeof useCall>;

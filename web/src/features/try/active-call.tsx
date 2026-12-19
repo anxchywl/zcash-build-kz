@@ -56,7 +56,7 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
             <p>This tab does not have the text of this call. Paste the exact text you paid for to get its summary.</p>
           )}
         </TextStep>
-        {claiming && <PanelSkeleton label="Getting the summary" />}
+        {claiming && !state.outdated && <PanelSkeleton label="Getting the summary" />}
         {purged && (
           <ErrorNote {...PURGED}>
             <Link className={parts.secondary} href={`/calls/${callId}`}>
