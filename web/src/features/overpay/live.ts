@@ -128,6 +128,8 @@ export function resultFromOrder(order: Order, requestedModel: string): InferResu
   if (!parsed.success) throw new OverpayOutputError(`Overpay order ${order.id} delivered an unexpected shape`);
   const d = parsed.data;
   if (d.error) throw new OverpayOutputError(`The model failed: ${d.reason_code ?? "no reason given"}`);
+  // A filter in front of the model answers with a canned refusal and zero tokens; that is no summary.
+  if (d.usage?.completion_tokens === 0) throw new OverpayOutputError(`The request was refused before the model ran (order ${order.id})`);
   const output = d.description?.trim() ?? "";
   if (!output) throw new OverpayOutputError(`Overpay order ${order.id} delivered empty output`);
   return { output, model: d.model ?? requestedModel, costCents: d.charged_cents ?? order.settled_amount_cents, orderId: order.id };

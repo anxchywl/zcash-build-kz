@@ -43,6 +43,8 @@ function Panels({ stillOpen, onUnauthorized, onSignedOut }: PanelsProps) {
   const stats = usePolled<Stats>("/api/stats", onUnauthorized);
   const calls = usePolled<CallsList>(`/api/calls?limit=${CALLS_LIMIT}`, onUnauthorized);
   const [signOut, setSignOut] = useState<"idle" | "pending" | "failed">("idle");
+  // stats carries the source: until it answers once, rows wait, so fixture calls never show without a label
+  const sourcePending = !stats.data && !stats.error;
   const fixture = stats.data?.source === "fixture" || stats.data?.overpaySource === "fixture";
 
   async function endSession() {
@@ -74,7 +76,12 @@ function Panels({ stillOpen, onUnauthorized, onSignedOut }: PanelsProps) {
         </p>
       )}
       <StatsRow {...stats} />
-      <CallsTable {...calls} rate={topupRate(stats.data?.lastTopup)} />
+      <CallsTable
+        {...calls}
+        data={sourcePending ? null : calls.data}
+        sourceUnknown={!stats.data}
+        rate={topupRate(stats.data?.lastTopup)}
+      />
     </>
   );
 }

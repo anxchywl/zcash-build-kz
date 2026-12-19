@@ -14,6 +14,15 @@ export async function readReason(res: Response): Promise<string> {
   return [body.error, body.hint].filter(Boolean).join(". ");
 }
 
+function describe(err: unknown): string {
+  if (err instanceof SyntaxError) return "The server sent an unreadable answer.";
+  // fetch reports network failures as TypeError and timeouts as DOMException
+  if (err instanceof TypeError || err instanceof DOMException || !(err instanceof Error)) {
+    return "The server did not answer.";
+  }
+  return err.message;
+}
+
 /** Reads a JSON route every 3 s while the tab is visible. A failed read keeps the last data. */
 export function usePolled<T>(url: string, onUnauthorized: () => void): Panel<T> & { retry: () => void } {
   const [panel, setPanel] = useState<Panel<T>>({ data: null, error: null });
@@ -35,10 +44,7 @@ export function usePolled<T>(url: string, onUnauthorized: () => void): Panel<T> 
         if (!stop.signal.aborted) setPanel({ data, error: null });
       } catch (err) {
         if (stop.signal.aborted) return;
-        // fetch reports network failures as TypeError and timeouts as DOMException
-        const network = err instanceof TypeError || err instanceof DOMException;
-        const error = network || !(err instanceof Error) ? "The server did not answer." : err.message;
-        setPanel((last) => ({ data: last.data, error }));
+        setPanel((last) => ({ data: last.data, error: describe(err) }));
       }
     }
 

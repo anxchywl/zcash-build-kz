@@ -1,10 +1,16 @@
-import { NextResponse } from "next/server";
-import challenge from "../../../../fixtures/api/challenge.json";
-import paid from "../../../../fixtures/api/paid.json";
-import { PAYMENT_HEADER, PaidResponseSchema, PaymentChallengeSchema } from "@/features/paywall";
+import { SummarizeRequestSchema, withPaywall, type PaywallHandler, type SummarizeRequest } from "@/features/paywall";
+import { getOverpayClient, summaryPrompt } from "@/features/overpay";
+import { env } from "@/lib/env";
 
-// Stub on main until api-3 lands: serves the frozen fixtures so screens build against real shapes.
-export async function POST(req: Request) {
-  if (req.headers.get(PAYMENT_HEADER)) return NextResponse.json(PaidResponseSchema.parse(paid));
-  return NextResponse.json(PaymentChallengeSchema.parse(challenge), { status: 402 });
-}
+/** One summary from Overpay. The paywall answers 502 on a throw or empty output and keeps the payment for a retry. */
+const summarize: PaywallHandler<SummarizeRequest> = async (_req, { body }) => {
+  const result = await getOverpayClient().infer({ model: env().OVERPAY_MODEL, prompt: summaryPrompt(body.text) });
+  return { output: result.output, model: result.model, costCents: result.costCents, overpayOrderId: result.orderId };
+};
+
+export const POST = withPaywall(summarize, {
+  route: "summarize",
+  priceZat: env().PRICE_ZAT,
+  schema: SummarizeRequestSchema,
+  description: "One summary",
+});
