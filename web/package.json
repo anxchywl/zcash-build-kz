@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "agent": "tsx --env-file-if-exists=.env scripts/agent.ts",
+    "mcp": "tsx --env-file-if-exists=.env scripts/mcp.ts",
     "topup": "tsx --env-file-if-exists=.env scripts/topup.ts",
     "evidence": "tsx --env-file-if-exists=.env scripts/evidence.ts",
     "audit:payments": "tsx --env-file-if-exists=.env scripts/audit.ts"
