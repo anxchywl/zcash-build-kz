@@ -300,9 +300,9 @@ We also use services we did not build: Overpay for the model, a public light ser
 
 | Who | Lane |
 |---|---|
-| Maxim Egof | API, Overpay, server, coordination and merging |
-| Askar Shilderkhan | Zcash: wallets, payment matching, agent, top-up, audit |
-| Nursultan Ramazanov | Interface: pages, design, video |
+| Maxim Egof ([@anxchywl](https://github.com/anxchywl)) | API, Overpay, server, coordination and merging |
+| Askar Shilderkhan ([@Askaaarrr](https://github.com/Askaaarrr)) | Zcash: wallets, payment matching, agent, top-up, audit |
+| Nursultan Ramazanov ([@qwavy](https://github.com/qwavy)) | Interface: pages, design, video |
 
 ## Submitted version and demo
 
