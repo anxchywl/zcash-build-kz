@@ -38,7 +38,7 @@ Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z40
 **How a call works.**
 1. The agent sends `POST /api/summarize`. The server creates a call with its own new shielded address and answers `402` with the price, the address and a payment link.
 2. The agent pays from its own wallet. A person can scan the same link as a QR on `/try`.
-3. The server sees the payment in the mempool through a watch-only wallet.
+3. The server sees the payment in the mempool through a watch-only wallet. On mainnet it then waits for one block.
 4. The agent sends the same request again with the call id in the `X-PAYMENT` header. The server runs the work once and answers `200`. Another retry returns the stored result and does not run the model again.
 
 The summary or translation comes from a model bought through Overpay. Overpay credits can be bought with ZEC, so the ZEC a call earns on mainnet can pay for the next ones. `npm run topup` does that step.
@@ -100,7 +100,7 @@ What the route answers:
 | `accepts[0].maxAmountRequired`, `.asset` | the price in zatoshi, as a string, and `ZEC` |
 | `accepts[0].resource`, `.description`, `.mimeType` | the paid path, what it sells, `application/json` |
 | `accepts[0].payTo`, `.maxTimeoutSeconds` | the shielded address of this one call, and how long the call is open |
-| `accepts[0].extra.callId`, `.network`, `.source`, `.memo`, `.uri` | the call id, `test` or `main`, `zecd` for a live server or `fixture` for a demo that simulates payments, the memo `z402:<callId>`, and a ZIP-321 link with address, amount and memo |
+| `accepts[0].extra.callId`, `.network`, `.source`, `.memo`, `.uri` | the call id, `test` or `main`, `zecd` for a live server or `fixture` for a demo that simulates payments (a server may leave it out; our agent with a real wallet refuses to pay a `fixture` one), the memo `z402:<callId>`, and a ZIP-321 link with address, amount and memo |
 | `accepts[0].extra.feeHintZat`, `.minConfirmations`, `.expiresAt` | the network fee to add, the confirmations needed before the answer, and the end of the call in unix seconds |
 | `accepts[0].extra.status`, `.missingZat`, `.statusUrl` | what the server has seen so far, what is missing after an underpayment, and a path to poll without paying |
 
