@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import sampleOrder from "../../../fixtures/overpay/order-delivered.json";
@@ -14,7 +14,7 @@ import { parseEvidence, readEvidence, type Evidence, type EvidenceEntry } from "
 export type TopupWithHeight = Topup & { height: number | null };
 export type Skipped = { kind: "call" | "topup"; id: string; reason: string };
 
-const USAGE = "usage: npm run evidence -- --calls <callId,callId> (only calls the team paid itself, on the network in ZCASH_NETWORK)";
+const USAGE = "usage: npm run evidence -- --calls <callId,callId> [--file <path>] (only calls the team paid itself, on the network in ZCASH_NETWORK)";
 const NOTHING_WRITTEN = "nothing was written";
 
 function callEntry(call: Call): EvidenceEntry | string {
@@ -87,13 +87,18 @@ export function buildEvidence(
   return { evidence: parseEvidence({ generatedAt: now, entries }, "the export", NOTHING_WRITTEN), skipped };
 }
 
-function readCallIds(args: string[]): string[] {
-  const { values } = parseArgs({ args, options: { calls: { type: "string" } } });
+/** The default is docs/ of the repository. A missing folder stops the run: in a container it would be lost. */
+function readArgs(args: string[]): { ids: string[]; file: string } {
+  const { values } = parseArgs({ args, options: { calls: { type: "string" }, file: { type: "string", default: "../docs/evidence.json" } } });
   const ids = [...new Set((values.calls ?? "").split(",").map((id) => id.trim()).filter(Boolean))];
   if (ids.length === 0) throw new Error(USAGE);
   const bad = ids.find((id) => !CallSchema.shape.id.safeParse(id).success);
   if (bad) throw new Error(`"${bad}" is not a call id. ${USAGE}`);
-  return ids;
+  const file = path.resolve(process.cwd(), values.file);
+  if (!existsSync(path.dirname(file))) {
+    throw new Error(`there is no folder ${path.dirname(file)}, for example inside the app container. Copy docs/evidence.json to web/ and pass --file evidence.json; ${NOTHING_WRITTEN}`);
+  }
+  return { ids, file };
 }
 
 async function withHeight(topup: Topup, fetchImpl: typeof fetch): Promise<TopupWithHeight> {
@@ -140,11 +145,11 @@ async function keepOtherNetwork(file: string, network: Network, fetchImpl: typeo
 }
 
 /**
- * Replaces the entries of ZCASH_NETWORK in docs/evidence.json with the named calls and that
+ * Replaces the entries of ZCASH_NETWORK in the evidence file with the named calls and that
  * network's top-ups, or writes nothing at all when a named call cannot be proven.
  */
 export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
-  const ids = readCallIds(args);
+  const { ids, file } = readArgs(args);
   const { CHAIN_SOURCE, ZCASH_NETWORK: network } = env();
   if (CHAIN_SOURCE !== "zecd") {
     throw new Error("CHAIN_SOURCE is fixture: calls made in this mode are simulated and are never evidence");
@@ -176,11 +181,9 @@ export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
     return 1;
   }
 
-  const file = path.resolve(process.cwd(), "../docs/evidence.json");
   const kept = await keepOtherNetwork(file, network, io.fetch);
   const entries = network === "test" ? [...proven, ...kept] : [...kept, ...proven];
   const checked = parseEvidence({ generatedAt: now, entries }, "the export", NOTHING_WRITTEN);
-  await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, `${JSON.stringify(checked, null, 2)}\n`);
   io.out(`wrote ${entries.length} entries to ${file}`);
   for (const { kind, callId, memo } of proven) {
@@ -188,6 +191,7 @@ export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
   }
   io.out(`network ${network}: ${proven.length} written, calls checked against our wallet, top-up heights from the explorer`);
   if (kept.length > 0) io.out(`other network: ${kept.length} kept from the old file, only their height was checked again`);
-  io.out("next: npm run audit:payments");
+  else io.out("other network: no entries found in the old file, so this file holds one network only");
+  io.out(`next: npm run audit:payments -- --file ${file}`);
   return 0;
 }

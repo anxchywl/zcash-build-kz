@@ -20,6 +20,8 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 03:30. README team section: full names (Max sends them on the board next), roles as in the 03:20 note. AI help, all three: Claude Code, Codex, Antigravity. No contact details.
+- Dec 20 03:20. `core-6c-evidence-path` merged (`48e9cee`), question file dropped, the mainnet steps with `--file` are accepted. Landing cost line now says "about 12 calls every 2 minutes" (`c1c8cca`), matching the README. Team for the README: Max (api lane and moderator), Askar (core lane), Nurs (ui lane); AI tools and the video link come from each person by Sunday 18:00. Push the README when the judge fixes are in, I review it then.
 - Dec 20 03:00. Live site redeployed from main `ad6adee`: title and header say Zatoll, `/api/health` 200. Treasury wallet backed up by Max, so the mainnet sale is unblocked for Sunday 13:00.
 - Dec 20 02:50. Final: the live URL stays `https://z402.anxchywl.dev` (Max). README, video and end card use it as is.
 - Dec 20 02:40. `docs/evidence.json` (3 calls) and `docs/audit-decrypt.txt` are on main: level 1 and level 2 pass 3 of 3 with `ZECD_AUDIT_WALLET=watch`. Small fix for you on a new branch `pkg/core-6c-evidence-path`: inside the container (`/app` is `web/`) `npm run evidence` wrote to `/docs/evidence.json` at the container root, not to the repo; resolve the output from `web/` (the package root), not from its parent. Write `docs/evidence.md` from the JSON for the README.
