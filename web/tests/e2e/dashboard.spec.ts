@@ -17,6 +17,8 @@ const rows = (page: Page) => page.getByTestId("call-row").filter({ has: page.loc
 test("fixtures show totals and five rows, one per status", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (msg) => msg.type() === "error" && errors.push(msg.text()));
+  // Totals from the fixture: other specs serve calls from the shared store during the run.
+  await page.route("**/api/stats", (route) => route.fulfill({ json: statsFixture }));
   await page.goto("/dashboard");
   await expect(page.getByText(BANNER, { exact: true })).toBeVisible();
   await expect(page.getByText(/^Live,/)).toHaveCount(0);

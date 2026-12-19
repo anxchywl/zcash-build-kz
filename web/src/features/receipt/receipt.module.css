@@ -290,11 +290,27 @@
   .page {
     max-width: none;
     padding: 0;
-    font-size: 13px;
+    font-size: 12px;
+    /* fonts render taller on Linux CI than on macOS; keep the receipt well inside one page */
+    zoom: 0.85;
   }
 
   .receipt {
-    gap: 24px;
+    gap: 16px;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+
+  .outcome {
+    padding-top: 12px;
+    font-size: 18px;
+  }
+
+  .note {
+    max-width: none;
+    padding-top: 8px;
   }
 
   .actions {
