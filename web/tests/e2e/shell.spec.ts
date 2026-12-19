@@ -10,7 +10,7 @@ test("landing explains Zatoll and links to the try page and the dashboard", asyn
   await expect(main.getByText("export const POST = withPaywall(handler, {").first()).toBeVisible();
   await expect(main.getByRole("listitem")).toHaveCount(4);
   await expect(main.getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
-  await expect(main.getByRole("link", { name: "See a paid receipt" })).toHaveAttribute("href", "https://z402.anxchywl.dev/calls/a5tdeap75g2c");
+  await expect(main.getByRole("link", { name: "See a paid receipt" })).toHaveAttribute("href", "https://z402.anxchywl.dev/calls/fznxrgnvs5dh");
   await expect(main.getByRole("table", { name: "How it compares" }).getByRole("row")).toHaveCount(6);
   for (const name of ["CipherPay x402", "Kage", "oynozan/z402"]) await expect(main.getByRole("link", { name })).toBeVisible();
 });

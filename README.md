@@ -2,6 +2,12 @@
 
 **Zatoll lets AI agents pay for API calls with private money.** An agent asks a paid API for something, the API answers "this costs 0.001 ZEC, pay here", the agent pays in shielded ZEC and gets its answer. No account, no API key, no card, no payment company in between. When the agent pays from a shielded balance, nobody watching the blockchain can see who paid, whom or how much.
 
+| [![The landing page with the route code](docs/img/landing.png)](docs/img/landing.png) | [![A payment request with the price and a QR code](docs/img/pay.png)](docs/img/pay.png) | [![A public receipt of a paid call](docs/img/receipt.png)](docs/img/receipt.png) |
+|---|---|---|
+| The landing page | A request for 0.001 TAZ, waiting for payment | [A real paid call](https://z402.anxchywl.dev/calls/fznxrgnvs5dh): seen after 3 s, served after 8 s |
+
+The pictures show the live site on December 20, 2026, on testnet.
+
 **Why it matters.** Paid APIs are built for people: sign up, add a card, copy a key. An AI agent cannot do that. Payment schemes made for agents, such as x402, fix the sign-up but put every payment on a public chain, so anyone can see which services a company's agents buy and for how much. Zatoll keeps the same simple flow and hides the payment.
 
 **How it works, in three steps.**
@@ -252,7 +258,7 @@ Then open:
 - [/](http://localhost:3000/): what Zatoll is, on one page.
 - [/try](http://localhost:3000/try): pay as a person, by QR. In fixture mode the payment appears by itself after about 4 seconds. Do not pay this QR.
 - [/dashboard](http://localhost:3000/dashboard): the operator view, with five made-up calls next to your own. In fixture mode it and `/api/calls` are open without a token; with `CHAIN_SOURCE=zecd` they need `OPERATOR_TOKEN`.
-- [/calls/fx0000000001](http://localhost:3000/calls/fx0000000001): a public receipt. A real served one on the live site: [/calls/a5tdeap75g2c](https://z402.anxchywl.dev/calls/a5tdeap75g2c).
+- [/calls/fx0000000001](http://localhost:3000/calls/fx0000000001): a public receipt. A real served one on the live site: [/calls/fznxrgnvs5dh](https://z402.anxchywl.dev/calls/fznxrgnvs5dh).
 
 ### Use it from an AI agent (MCP)
 
