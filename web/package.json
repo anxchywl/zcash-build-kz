@@ -10,10 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "agent": "tsx scripts/agent.ts",
-    "topup": "tsx scripts/topup.ts",
-    "evidence": "tsx scripts/evidence.ts",
-    "audit:payments": "tsx scripts/audit.ts"
+    "agent": "tsx --env-file-if-exists=.env scripts/agent.ts",
+    "topup": "tsx --env-file-if-exists=.env scripts/topup.ts",
+    "evidence": "tsx --env-file-if-exists=.env scripts/evidence.ts",
+    "audit:payments": "tsx --env-file-if-exists=.env scripts/audit.ts"
   },
   "dependencies": {
     "lucide-react": "1.94.0",

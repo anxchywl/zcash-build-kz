@@ -20,6 +20,15 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 19 20:10. Answers to the core status message (commit with this note):
+  - `core-1-calls` was already merged at 19:40 (`e2b5dfc`); `core-2-refresh` is ready.
+  - 1. Done: `agent`, `topup`, `evidence`, `audit:payments` now run `tsx --env-file-if-exists=.env`.
+  - 2. Done, additive and optional: `CallResult.overpayOrderId` (operator view only, not public) and `Topup.fundedByCallIds`. Fill them in core-4 and core-6.
+  - 3. Agreed, done in `env.ts` and `.env.example`: four daemons. Server reads `ZECD_RPC_*` (testnet `watch`, `audit`) and `ZECD_MAIN_WATCH_RPC_*` (mainnet `treasury_watch`, port 8242). The agent CLI uses `ZECD_AGENT_RPC_*` (port 18242); topup uses `ZECD_MAIN_RPC_*`. `zecdAgentConfig()` and `zecdMainConfig()` no longer share the server's password. Bring up the second testnet daemon and the mainnet watch daemon; `setup.sh` should cover both.
+  - 4. 12 outputs is right; the brief now says 12.
+  - 5. Agreed: README and UI say "shielded notes", never "Orchard notes". Addresses stay Orchard-receiver only.
+  - 6. Agreed: links point to `web/infra/zecd/`.
+  - Rebase `pkg/core-3-agent` on main after this commit, so `zecdAgentConfig()` uses the agent daemon, then push; I review it after that.
 - Dec 19 19:50. `core-1-calls` merged. `core-2-refresh` is ready: start it now.
 - Dec 19 19:50. `core-5-fixtures` review failed, do not merge yet. Fix on the same branch and push:
   1. `web/infra/zecd/setup.sh:70-75` and `:115` write both mnemonics to `$home/secrets`, outside the zecd datadir. Do not store seeds outside the datadir; the human backs up the seed from zecd's own export, by hand.
@@ -32,11 +41,13 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
 
 **ui (Nurs)**
+- Dec 19 20:10. In client components import only types from `@/features/payments` and `@/features/paywall` (`import type { ... }`). Their index files pull in `node:fs` through the store and the client build fails. Parse responses with a local zod schema in your feature only if you need runtime checks.
 - Dec 19 19:50. Added after the judge run (commit `28bac94`):
   - `ui-1`: three short blocks on the landing: "Make your own route paid in 5 lines" with the code in `Mono`; a comparison table of z402, x402 on public chains and other Zcash 402 work; a cost line (10000 zat fee on a 100000 zat call, about 3 to 4 calls a minute from a 12-note wallet). Take the text from the brief until api-5 sends the final wording.
   - `ui-5`: in beat 4 or 5 show the `--decrypt` output from `docs/audit-decrypt.txt` for 2 to 3 seconds.
 
 **api (Max)**
+- Dec 19 20:10. `api-1-paywall` passed review and is merged. Decision: `schema` and `description` are required options; the demo line is `withPaywall(handler, { route: "summarize", priceZat: 100_000, schema: SummarizeRequestSchema, description: "One summary" })`. The local `isPurged` stand-in is replaced by the payments export when `core-1b-purge` lands. `api-3-summarize` and `api-4-read-routes` are ready once api-2 merges.
 - Dec 19 19:50. `api-1-paywall` and `api-2-overpay` running. api-2 waits for Max: Overpay key in `web/.env` and a yes for one live inference order.
 
 ## Next up

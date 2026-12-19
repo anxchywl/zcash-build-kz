@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { env } from "@/lib/env";
 import { CallSchema, TopupSchema } from "./schema";
 
 const StoreSchema = z.object({ calls: z.array(CallSchema), topups: z.array(TopupSchema) });
@@ -17,8 +18,7 @@ function storePath(): string {
   return path.join(process.cwd(), ".data", "z402.json");
 }
 
-/** Oldest first. A missing file is an empty store; a damaged one throws and is left as it is. */
-export async function readStore(): Promise<Store> {
+async function loadStore(): Promise<Store> {
   const file = storePath();
   let raw: string;
   try {
@@ -32,6 +32,28 @@ export async function readStore(): Promise<Store> {
   } catch (err) {
     throw new StoreError(`call store .data/z402.json is damaged; fix or move the file, it was not changed`, { cause: err });
   }
+}
+
+/** Deletes model outputs past their time and says whether it deleted any. */
+function purge(store: Store): boolean {
+  const servedBefore = Date.now() / 1000 - env().PURGE_AFTER_HOURS * 3600;
+  let changed = false;
+  for (const { servedAt, result } of store.calls) {
+    if (servedAt === null || !result?.output || servedAt > servedBefore) continue;
+    result.output = "";
+    changed = true;
+  }
+  return changed;
+}
+
+/**
+ * Oldest first. A missing file is an empty store; a damaged one throws and is left as it is.
+ * Expired model outputs are gone from the result and from the file when this resolves.
+ */
+export async function readStore(): Promise<Store> {
+  const store = await loadStore();
+  if (purge(store)) await writeStore(() => undefined);
+  return store;
 }
 
 async function save(store: Store): Promise<void> {
@@ -54,7 +76,8 @@ async function save(store: Store): Promise<void> {
  */
 export function writeStore<T>(change: (store: Store) => T): Promise<T> {
   const run = async () => {
-    const store = await readStore();
+    const store = await loadStore();
+    purge(store);
     const result = change(store);
     await save(store);
     return result;
