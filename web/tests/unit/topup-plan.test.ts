@@ -218,7 +218,7 @@ describe("topupCli", () => {
 
   it.each([
     ["the sale has 9 confirmations", ["--from-calls", CALL]],
-    ["the treasury notes are too new", []],
+    ["the treasury notes are too new", ["--manual"]],
   ])("waits with exit code 0 when %s", async (_name, args) => {
     const t = await cli([...args, "--send"], { depth: 9 });
     expect(t).toMatchObject({ code: 0, sends: [] });
