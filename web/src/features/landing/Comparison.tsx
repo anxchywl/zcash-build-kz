@@ -1,5 +1,5 @@
 import { COMPARISON } from "./content";
-import styles from "./Landing.module.css";
+import styles from "./Comparison.module.css";
 
 // Phones show each row as a block, and display: block drops table semantics, so roles are explicit.
 export function Comparison() {
