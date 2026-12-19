@@ -32,7 +32,7 @@ Every call shows one horizontal line of its life, in monospace, with real elapse
 402 issued ── seen 3.8 s ── served 6.1 s
 ```
 
-Steps: `402 issued`, `seen` (mempool), `confirmed` (block N), `served`. Future steps are muted, the current one is in the accent, failures (`expired`, `underpaid`) in danger with the reason. The steps that happened come in the order they happened, then the ones to come: `served` before `confirmed` when the route answers from the mempool, after it when the route asks for confirmations. On `/try` the current step counts the seconds while the payer waits. At 375 px it wraps to a vertical list with the same labels. It appears on `/try`, on each dashboard row (compact, no labels for future steps) and on the receipt. It is the one place the product shows how fast a shielded payment is seen.
+Steps: `402 issued`, `seen` (mempool), `confirmed` (block N), `served`. Future steps are muted, the current one is in the accent, failures (`expired`, `underpaid`) in danger with the reason. The steps that happened come in the order they happened, then the ones to come: `served` before `confirmed` when the route answers from the mempool, after it when the route asks for confirmations. On `/try` the current step counts the seconds while the payer waits. Where the line does not fit, as on phones and in the `/try` panel, it wraps to a vertical list with the same labels. It appears on `/try`, on each dashboard row (compact, no labels for future steps) and on the receipt. It is the one place the product shows how fast a shielded payment is seen.
 
 ## Landing hero
 The one place with an illustration and free motion; every other screen stays calm.

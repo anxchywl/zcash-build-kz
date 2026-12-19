@@ -126,7 +126,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
           servedAt={call?.servedAt ?? null}
           status={status}
           minConfirmations={extra.minConfirmations}
-          live={call !== null && !paid}
+          live={call !== null && !paid && !problem && status !== "expired" && status !== "underpaid"}
         />
       )}
 
