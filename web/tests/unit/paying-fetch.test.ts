@@ -275,7 +275,10 @@ describe("agentCli", () => {
   /** A fresh module per run, because the environment is read once per process. */
   async function cli(source: "fixture" | "zecd", args: string[], answer: () => Response = () => json(paid), first?: () => Response) {
     vi.resetModules();
-    const vars = { CHAIN_SOURCE: source, ZCASH_NETWORK: "test", ZECD_RPC_USER: "", ZECD_RPC_PASSWORD: "" };
+    // the server's credentials are set on purpose: they must never be enough to pay
+    const server = { ZECD_RPC_USER: "server", ZECD_RPC_PASSWORD: "server" };
+    const agent = { ZECD_AGENT_RPC_USER: "", ZECD_AGENT_RPC_PASSWORD: "" };
+    const vars = { CHAIN_SOURCE: source, ZCASH_NETWORK: "test", ...server, ...agent };
     for (const [name, value] of Object.entries(vars)) vi.stubEnv(name, value);
     const { agentCli } = await import("@/features/agent");
     const lines: string[] = [];
@@ -347,11 +350,12 @@ describe("agentCli", () => {
     expectSimulated(t.lines);
   });
 
-  it("never simulates with CHAIN_SOURCE=zecd: without a wallet it stops before the request", async () => {
+  it("never simulates with CHAIN_SOURCE=zecd: without the agent credentials it stops before the request", async () => {
     const t = await cli("zecd", ["--text", "hello"]);
     expect(t.code).toBe(1);
-    expect(t.lines.join("\n")).toContain("needs ZECD_RPC_USER");
+    expect(t.lines.join("\n")).toContain("needs ZECD_AGENT_RPC_USER and ZECD_AGENT_RPC_PASSWORD");
     expect(t.lines.join("\n")).not.toContain("simulated");
     expect(t.urls).toEqual([]);
+    expect(t.strayRequests).toBe(0);
   });
 });
