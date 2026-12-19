@@ -6,7 +6,8 @@ import sampleOrder from "../../../fixtures/overpay/order-delivered.json";
 import { CallSchema, listTopups, refreshCall, type Call, type Topup } from "@/features/payments";
 import { env } from "@/lib/env";
 import { getChainClient, type ChainClient, type Network } from "@/lib/zcash";
-import { checkMined, lookupTx, provePaid } from "./check";
+import { checkMined, provePaid } from "./check";
+import { lookupTx } from "./explorer";
 import type { CliIo } from "./index";
 import { parseEvidence, readEvidence, type Evidence, type EvidenceEntry } from "./schema";
 

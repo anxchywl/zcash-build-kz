@@ -1,73 +1,271 @@
-# (fill: project name)
+# Zatoll
 
-(fill: one line. What it is, for whom in Kazakhstan, and what Zcash does in it.)
+Zatoll is an HTTP 402 paywall for APIs. An AI agent pays for each call in shielded ZEC, with no account, API key or card, and the chain does not show who paid, whom or how much.
+
+**No third party checks the payment.** There is no facilitator and no payment company. The seller runs one app and one watch-only wallet, and the viewing key never leaves the seller's server. The agent can pay from any shielded balance.
+
+Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z402](https://github.com/oynozan/z402).
+
+The demo sells one thing: a short summary of a text, for 0.001 ZEC. It runs on Zcash testnet at [z402.anxchywl.dev](https://z402.anxchywl.dev).
 
 | Category | Challenge | Network | License |
 |---|---|---|---|
-| (fill) | (fill: none, Zingo or Unstoppable) | (fill: testnet) | MIT |
+| VI Developer Tools and Infrastructure | Overpay "Open for Business" | testnet; one mainnet sale planned | [MIT](LICENSE) |
 
-Demo video: (fill: Telegram message link). Submitted commit: the full hash in the submission form.
+## Quick start: fixture mode
 
-## 1. Team
-- Name: (fill), role: (fill)
-- Name: (fill), role: (fill)
-- Name: (fill), role: (fill)
+You need Node 22 or later. Fixture mode is the supported install for a judge: no wallet, daemon, key or coins. Chain data comes from files, payments are simulated, and the app and the agent label them as such.
 
-## 2. Project Description
-- What problem does your project solve? (fill)
-- Who is it for? (fill)
-- How does it work? (fill: three steps, a diagram if it helps)
-- What works now: (fill)
+```bash
+git clone https://github.com/anxchywl/zcash-build-kz.git
+cd zcash-build-kz/web
+npm ci
+npm run dev
+```
 
-## 3. Zcash Integration
-- How does your project use or contribute to Zcash? (fill)
-- Which Zcash tools, libraries or protocols does it use? (fill)
-- Network used: (fill: testnet, mainnet or simulation)
-- What information remains private, if applicable? (fill)
-- Who can access this information, if applicable? (fill)
+When it prints `Ready`, open a second terminal in `web/`:
 
-### What stays private and who can see it
-| Data | Who can see it | Protected by | What still leaks |
-|---|---|---|---|
-| (fill) | | | |
+```bash
+curl -i http://localhost:3000/api/health
+npm run agent -- --text "$(cat demo/input.txt)"
+```
 
-## 4. Installation
-- Prerequisites: (fill)
-- Dependencies: (fill)
-- Installation steps:
-  ```bash
-  (fill)
-  ```
+The first command answers `200` with `"source":"fixture"`. The second runs the whole loop: it gets a 402, skips the payment, retries and prints the answer. Each line the agent prints starts with `simulated, no payment was made:`. Node may first say that a variables file was not found. That is fine in this mode.
 
-## 5. Running the Project
-- Configuration requirements: copy `.env.example` to `.env` and fill in (fill: what each variable is and how to get it, no real values)
-- Commands to run the project:
-  ```bash
-  (fill)
-  ```
+If port 3000 is taken, start with `PORT=3017 npm run dev`, use 3017 in the links below and add `--url http://localhost:3017/api/summarize` to the agent command.
 
-## 6. Testing
-- Steps to test the project:
-  ```bash
-  (fill)
-  ```
-- Expected results: (fill)
-- Reproduce the core demonstration: (fill: wallet to install, how to get TAZ, exact steps)
+Then open:
+- [/](http://localhost:3000/): what Zatoll is, on one page.
+- [/try](http://localhost:3000/try): pay as a person, by QR. In fixture mode the payment appears by itself after about 4 seconds. Do not pay this QR.
+- [/dashboard](http://localhost:3000/dashboard): the operator view, with five made-up calls next to your own.
+- [/calls/fx0000000001](http://localhost:3000/calls/fx0000000001): a public receipt.
 
-## 7. Project Limitations
-- Incomplete features: (fill)
-- Known issues: (fill)
-- Security and privacy assumptions: (fill)
-- Experimental or simulated components: (fill)
+## Check the real payments
 
-## 8. Existing work and AI assistance
-- Work before Build Weekend: a team workflow kit (rules, checks, CI, secret scan, agent briefs in `.orchestra/` and `.claude/`). (fill: any product work done before Saturday 11:00, with dates; early building is allowed by the rules)
-- Our contributions: (fill)
-- Reused code and libraries, with licenses: (fill)
-- AI assistance: (fill: which models and tools, which parts were generated, how they were reviewed and tested)
+`docs/evidence.json` lists payments our team made itself: three paid testnet calls so far, each answered by a real model through Overpay. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
 
-## 9. Submitted version and demo
-- Repository: (fill)
-- Submitted version: the full commit hash in the submission form
-- Demo video: (fill)
-- Application URL: (fill or "Not applicable" with the reason)
+```bash
+npm run audit:payments
+```
+
+There are two levels, and they prove different things:
+
+| | Level 1, the default | Level 2, `--decrypt` |
+|---|---|---|
+| Who can run it | anyone, with no key and no daemon | only us, because it needs our viewing key |
+| What it asks | a public explorer, zecblock.com | our own watch-only wallet |
+| What it shows | the txid is mined at the stated height, and whether the transaction is fully shielded: one shielded pool, no transparent input or output | the testnet payment has the stated amount and memo |
+| What it does not show | the amount, or that the transaction belongs to Zatoll | anything about mainnet payments and top-ups, which it skips |
+
+We do not publish a viewing key, in this repository or outside it. It would reveal every payment to that wallet, not only the ones in the list.
+
+The command ends with `result: every check that ran passed`. It exits with 1 when an entry fails or the explorer cannot be reached.
+
+## Team
+
+| Who | Lane |
+|---|---|
+| Maxim Egof | API, Overpay, server, coordination and merging |
+| Askar Shilderkhan | Zcash: wallets, payment matching, agent, top-up, audit |
+| Nursultan Ramazanov | Interface: pages, design, video |
+
+## What it does and for whom
+
+**The problem.** A paid API needs a person to sign up, add a card and copy a key. HTTP 402 schemes such as x402 remove that step, but on a public chain each payment shows the payer, the seller and the amount. Anyone can read which services a company's agents buy.
+
+**For whom.** Developers who want agents to pay per call for their API, and people who build those agents.
+
+**How a call works.**
+1. The agent sends `POST /api/summarize`. The server creates a call with its own new shielded address and answers `402` with the price, the address and a payment link.
+2. The agent pays from its own wallet. A person can scan the same link as a QR on `/try`.
+3. The server sees the payment in the mempool through a watch-only wallet.
+4. The agent sends the same request again with the call id in the `X-PAYMENT` header. The server runs the work once and answers `200`. Another retry returns the stored result and does not run the model again.
+
+The summary comes from a model bought through Overpay. Overpay credits can be bought with ZEC, so the ZEC a call earns on mainnet can pay for the next ones. `npm run topup` does that step.
+
+## Put a price on your own route
+
+This is the whole file behind the demo route, [web/src/app/api/summarize/route.ts](web/src/app/api/summarize/route.ts):
+
+```ts
+import { SummarizeRequestSchema, withPaywall, type PaywallHandler, type SummarizeRequest } from "@/features/paywall";
+import { getOverpayClient, summaryPrompt } from "@/features/overpay";
+import { env } from "@/lib/env";
+
+/** One summary from Overpay. The paywall answers 502 on a throw or empty output and keeps the payment for a retry. */
+const summarize: PaywallHandler<SummarizeRequest> = async (_req, { body }) => {
+  const result = await getOverpayClient().infer({ model: env().OVERPAY_MODEL, prompt: summaryPrompt(body.text) });
+  return { output: result.output, model: result.model, costCents: result.costCents, overpayOrderId: result.orderId };
+};
+
+export const POST = withPaywall(summarize, {
+  route: "summarize",
+  priceZat: env().PRICE_ZAT,
+  schema: SummarizeRequestSchema,
+  description: "One summary",
+});
+```
+
+The paywall is the `withPaywall` call at the end. Your handler gets the validated body and returns `{ output, model, costCents }`. Two options are not shown: `minConfirmations` (default 0) and `ttlSeconds` (default 600). It works inside this Next.js app; it is not an npm package.
+
+What the route answers:
+
+| Status | When |
+|---|---|
+| 402 | not paid yet, or underpaid. The body says how much is missing, and the new link asks only for that |
+| 200 | paid: the output and a receipt link |
+| 400, 413 | the body or the `X-PAYMENT` header is malformed; the text is over 8000 characters or the body over 64 KB |
+| 404, 409 | unknown call id; the body is not the one the call was issued for |
+| 410 | expired with no payment, or the result was already deleted |
+| 429 | more than 10 new calls a minute from one address |
+| 502, 503 | the model failed, or the chain cannot be read. A payment is kept, so retry with the same call id |
+
+## How Zatoll uses Zcash
+
+| What | How | Where in the code |
+|---|---|---|
+| Payment request | a ZIP-321 link with address, amount and memo, in the 402 body and as a QR | [zip321.ts](web/src/lib/zcash/zip321.ts), [challenge.ts](web/src/features/paywall/challenge.ts) |
+| One address per call | a new diversified unified address with an Orchard receiver only. It has no transparent receiver, so a payment to it always arrives shielded | [zecd-client.ts](web/src/lib/zcash/zecd-client.ts) |
+| Detection | a watch-only wallet imported from a viewing key (UFVK). Payments are matched by address, so an edited memo does not lose one | [match.ts](web/src/features/payments/match.ts), [refresh.ts](web/src/features/payments/refresh.ts) |
+| Memo | `z402:<callId>`, encrypted to the receiver | [memo.ts](web/src/lib/zcash/memo.ts) |
+| Agent payment | `z_sendmany` with the `FullPrivacy` policy, from shielded notes only | [spend.ts](web/src/features/agent/spend.ts) |
+| Overpay top-up | a shielded mainnet payment of what named calls earned | [topup/](web/src/features/topup/) |
+
+All chain access goes through [zecd](https://github.com/zecrocks/zecd) 0.11.0-rc1 in light mode. The web server has no wallet that can spend. The server and the agent use separate daemons with separate passwords.
+
+### What stays private and what still leaks
+
+| Data | Who can see it | What still leaks |
+|---|---|---|
+| Payer, seller and amount | hidden on the public chain | the 402 states the price, so the amount is easy to guess. The fee, the number of actions and the block time are public |
+| Amount and memo of each payment | the API operator, through the viewing key | a stolen viewing key shows every incoming payment, and the outgoing ones if that wallet spends. It cannot spend |
+| Who called the API | the API server sees the IP address and the time | the server can tie an IP address to a payment by timing |
+| The public receipt | anyone with its link | the amount, the block height and the times, but not the address, memo or txid. The height and time narrow the payment down to a few transactions |
+| The text you send | the API server, Overpay and the model provider | it is not end-to-end private. We store only its hash and delete the output 24 hours after serving |
+| The wallets' network traffic | the light server (`testnet.zec.rocks`) | it sees the daemon's IP address and when it syncs or sends |
+
+This holds when you pay from a shielded balance in the same pool. A payment straight from a transparent address shows its sender and amount on chain. One that moves coins between two shielded pools can show the amount. The server cannot tell the difference, but `npm run audit:payments` can, for the payments in `docs/evidence.json`.
+
+**0-conf trust.** By default a call is served when its payment is in the mempool, before any block. Such a payment could still be double spent or never be mined, and then the seller has worked for free. The payer takes no such risk. The code does not raise the number of confirmations with the price, so set `minConfirmations` on routes where one lost payment matters.
+
+The long version is in [docs/threat-model.md](docs/threat-model.md).
+
+## How Zatoll differs from x402
+
+The 402 body and the `X-PAYMENT` header follow the x402 version 1 layout, so the fields will look familiar. Zatoll does not work with standard x402 clients or facilitators:
+- There is no facilitator. The server checks the payment itself, with its own viewing key.
+- `X-PAYMENT` carries only the call id, with no signature and no txid.
+- The call id works like a bearer ticket. Someone who has both the id and the exact request body could collect the result.
+
+### Other ways to charge per call
+
+From each project's own documentation, read on December 19, 2026. We have not run them.
+
+| | Payer visible on chain | Amount visible on chain | Account needed | Who checks the payment |
+|---|---|---|---|---|
+| Zatoll (this project) | no | no | none | the API server, with its viewing key |
+| [x402 `exact` on EVM chains](https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_evm.md) | yes | yes | none for the payer | a facilitator or the API server |
+| [CipherPay x402](https://github.com/atmospherelabs-dev/cipherpay-x402) | no, shielded ZEC | no | the seller has a CipherPay API key | CipherPay, with the seller's viewing key |
+| [Kage](https://github.com/nickthelegend/zec-shielded-x402) | no, shielded ZEC | no | none for the payer | a facilitator, with the seller's incoming viewing key |
+| [oynozan/z402](https://github.com/oynozan/z402), a separate project that uses our working name | no, shielded deposits | deposits hidden; calls are not on chain | the seller registers with the facilitator | a facilitator, by signed vouchers |
+
+Other projects also charge for HTTP calls in shielded ZEC. What differs here is who has to be trusted: in the three Zcash projects above, a facilitator or a payment service holds the seller's viewing key or checks the vouchers. With Zatoll the seller's own server does that. It still trusts a light server for chain data, which never gets the key. The cost of that choice is an on-chain payment for every call, which voucher designs such as oynozan/z402 avoid.
+
+### Cost and speed
+
+- The payer adds a 10000 zat network fee ([ZIP-317](https://zips.z.cash/zip-0317)). On a 100000 zat call that is 10 percent. At higher prices the share falls.
+- Each payment uses up a note, and its change can be spent after 3 or 4 blocks, about 2 minutes on testnet. A wallet split into 12 notes can therefore send about 12 payments every 2 minutes. This is arithmetic, not a load test.
+
+## Testnet setup
+
+This path needs Docker, test coins and, for real summaries, an Overpay key.
+
+1. Start the two testnet daemons, from the repository root. The script prints the variables to set and the agent's address.
+   ```bash
+   web/infra/zecd/setup.sh
+   ```
+2. In `web/`, copy `.env.example` to `.env` and fill it in. Never commit `.env`.
+
+   | Variable | Value |
+   |---|---|
+   | `CHAIN_SOURCE` | `zecd` |
+   | `ZECD_RPC_URL`, `ZECD_HEALTH_URL`, `ZECD_WALLET`, `ZECD_RPC_USER`, `ZECD_RPC_PASSWORD` | the watch-only daemon, as printed by the script |
+   | `ZECD_AGENT_RPC_URL`, `ZECD_AGENT_WALLET`, `ZECD_AGENT_RPC_USER`, `ZECD_AGENT_RPC_PASSWORD` | the agent's daemon, used only by `npm run agent` |
+   | `OPERATOR_TOKEN` | at least 24 characters, protects the dashboard. `openssl rand -hex 24` makes one |
+   | `OVERPAY_SOURCE`, `OVERPAY_API_KEY` | `live` and your key. Without them the summary is a fixture text, even when the payment is real |
+
+3. Send test coins to the agent's address from the [testnet faucet](https://faucet.testnet.valargroup.dev). Wait for 10 confirmations, about 4 minutes.
+4. From `web/`, split the wallet once so calls can run back to back. This sends a real testnet transaction.
+   ```bash
+   npm run agent -- --split 12
+   ```
+5. About 2 minutes later, start the app with `npm run dev`. In a second terminal, pay for a call:
+   ```bash
+   npm run agent -- --text "$(cat demo/input.txt)"
+   ```
+
+The agent refuses a call that costs more than 200000 zat with the fee. Change that with `--max-zat`. `--dry-run` shows the price and stops before paying. To pay a Zatoll API on another host, add `--url`.
+
+## The two wallets and the Overpay top-up
+
+Testnet and mainnet never mix. Testnet coins (TAZ) have no value, so testnet earnings on the dashboard are nominal. Overpay takes only mainnet ZEC.
+
+`web/infra/zecd/setup.sh main` creates a mainnet `treasury` wallet that can spend, and a watch-only copy that the server reads when `ZCASH_NETWORK=main`. The top-up runs from the command line, never from the web server:
+
+```bash
+npm run topup -- --from-calls <callId>
+```
+
+This shows a plan and pays nothing. Only the same line with `--send` at the end moves money, and a person runs it. It sends what the named mainnet calls earned, minus the network fee, once their payments have 10 confirmations. It does nothing while the Overpay balance is at or above `TOPUP_THRESHOLD_CENTS`.
+
+## The real sale
+
+**TODO(sale):** one paid call on mainnet and the top-up it funds. Neither has happened yet. The txids and the Overpay order will come from `docs/evidence.json`.
+
+## Tests
+
+From `web/`:
+
+```bash
+npm test
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+`npm test` ends with all tests passed. `npm run typecheck` prints no errors. `npm run build` ends with the route table. `npm run test:e2e` runs the screens at desktop width and 375 px, in fixture mode, on port 3100.
+
+## Limitations
+
+- **No refunds.** A late payment is still served. An underpaid call waits for the rest. If the service never recovers, the seller has to return the money by hand.
+- **One process, one file.** Calls live in `web/.data/z402.json` with no database, and the locks and rate limits live in memory. Do not run two copies on one store.
+- **Records are kept.** The store holds each call's address, memo, txids and amount with no end date. Only the model output is deleted.
+- **The rate limit needs one proxy in front.** It reads the address that the proxy adds last to `x-forwarded-for`, so the app port must not be public. A caller with many IPv6 addresses can still get around it.
+- **Every 402 leaves a trace.** An unpaid call also uses up a new address and a row in the store, and both stay. Each status check reads the wallet's whole payment list. This is fine for a demo, not for heavy traffic.
+- **Text answers only.** A paid route returns one text output with a model name and a cost.
+- **Early software.** zecd is a release candidate. Zatoll has had no outside security audit.
+- **Simulated parts.** In fixture mode the payments, the summaries, the five dashboard calls and the Overpay balance are not real.
+
+## Existing work and AI assistance
+
+**Before the build window.** The build window opened on December 19, 2026 at 11:00 (UTC+5). Earlier that day the repository already held a team workflow kit (rules, checks, CI, secret scan), research on zecd and Zcash names, and an app scaffold with the chain client, ZIP-321 and memo helpers, fixtures and tests. The paywall, agent, dashboard, receipts, top-up and audit were built after that.
+
+**AI assistance.** This project was built with AI coding agents, and they wrote most of the code and documents, this README included. All three of us used Claude Code, OpenAI Codex and Antigravity. The main one was Claude Code with Claude Opus 5.5. Claude subagents also did research, code review and scoring of the plan. People chose the idea and the scope, and they handle the wallets and real payments. Changes were checked with type checks, unit and browser tests, a secret scan and a review before merging. The briefs and the build log are in [.orchestra/](.orchestra/).
+
+**Libraries and tools.**
+
+| Used for | What | License |
+|---|---|---|
+| App | Next.js, React, zod, qrcode | MIT |
+| Icons | lucide-react | ISC |
+| Development | TypeScript, Playwright | Apache-2.0 |
+| Development | tsx, Vitest, ESLint | MIT |
+| Zcash wallet daemon | zecd 0.11.0-rc1, run from its Docker image | MIT or Apache-2.0 |
+
+We also use services we did not build: Overpay for the model, a public light server for chain data, zecblock.com for the audit and CoinGecko for the ZEC price in the top-up. The 402 layout comes from x402. The agent skills `frontend-design` and `webapp-testing` in `.claude/skills/` are third-party and carry their license files.
+
+## Submitted version and demo
+
+- Application: [z402.anxchywl.dev](https://z402.anxchywl.dev), on testnet
+- **TODO(submission):** the submitted commit and the video link
