@@ -82,9 +82,10 @@ test("header names the network when zecd answers", async ({ page }) => {
   );
   await page.goto("/");
   await expect(page.getByRole("banner")).toContainText("Live, testnet");
-  // the pages with their own label show it once
-  for (const path of ["/try", "/calls/fx0000000001"]) {
+  // the same place on every page, and only there
+  for (const path of ["/try", "/agents", "/dashboard", "/calls/fx0000000001"]) {
     await page.goto(path);
+    await expect(page.getByRole("banner")).toContainText("Live, testnet");
     await expect(page.getByText("Live, testnet", { exact: true })).toHaveCount(1);
   }
 });

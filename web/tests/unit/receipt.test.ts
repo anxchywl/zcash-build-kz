@@ -26,7 +26,8 @@ describe("confirmed row of the receipt", () => {
     expect(row({ status: "confirmed", seenAt: 10, confirmedAt: 60 })).toBe("Yes");
     expect(row({ status: "seen", seenAt: 10 })).toBe("Not yet. Reload to check again.");
     expect(row({ status: "underpaid", seenAt: 10 })).toBe("Not paid in full");
-    expect(row({ status: "expired" })).toBe("No payment on chain now");
+    expect(row({ status: "expired" })).toBe("No");
+    expect(describeConfirmed({ ...base, servedAt: null, payment: { ...base.payment, status: "requested", seenAt: null, confirmedAt: null } })).toBe("Not yet");
   });
 
   it("does not deny an earlier payment that a reorg dropped", () => {

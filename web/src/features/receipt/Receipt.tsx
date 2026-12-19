@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { loadCall, loadSource, type ChainSource, type LoadedCall } from "./load";
-import { Button, ErrorNote, FixtureBanner, ReceiptSkeleton, SourceLabel } from "./parts";
+import { Button, ErrorNote, FixtureBanner, ReceiptSkeleton } from "./parts";
 import { ReceiptView } from "./ReceiptView";
 import styles from "./receipt.module.css";
 
@@ -11,7 +11,8 @@ function SourceNote({ source }: { source: ChainSource }) {
   if (source === "unavailable") {
     return <p className={styles.source}>Data source unavailable, the health check did not answer</p>;
   }
-  return source.source === "fixture" ? <FixtureBanner /> : <SourceLabel network={source.network} />;
+  // the header names a live source
+  return source.source === "fixture" ? <FixtureBanner /> : null;
 }
 
 export function Receipt({ id }: { id: string }) {

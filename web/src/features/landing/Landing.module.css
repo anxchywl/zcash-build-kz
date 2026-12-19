@@ -36,7 +36,12 @@
   margin-top: var(--space-2);
 }
 
-.section > p,
+.cost {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cost,
 .steps {
   max-width: var(--width-measure);
 }
@@ -196,7 +201,8 @@
 }
 
 .proof a,
-.next a {
+.next a,
+.cost a {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);

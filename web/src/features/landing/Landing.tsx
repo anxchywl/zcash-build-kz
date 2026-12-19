@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button, Mono } from "@/components/ui";
+import { PRICE_LIST_PATH } from "@/features/paywall";
 import { Comparison } from "./Comparison";
 import { COMPARISON_SOURCE, COST, HERO_CODE, ROUTE_CODE, STEPS } from "./content";
 import { Drifters } from "./hero/Drifters";
@@ -68,7 +69,12 @@ export function Landing() {
 
       <section className={styles.section} aria-labelledby="cost">
         <h2 id="cost">What a call costs</h2>
-        <p>{COST}</p>
+        <div className={styles.cost}>
+          <p>{COST}</p>
+          <p>
+            Agents read the price of each route from <a href={PRICE_LIST_PATH}>{PRICE_LIST_PATH}</a>.
+          </p>
+        </div>
       </section>
     </main>
   );

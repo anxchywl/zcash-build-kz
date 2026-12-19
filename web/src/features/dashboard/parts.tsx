@@ -117,10 +117,3 @@ export function FixtureBanner() {
   return <p className={styles.banner}>Fixture data, no payment was made</p>;
 }
 
-export function SourceLabel({ network }: { network: Stats["network"] }) {
-  return (
-    <span className={styles.status} data-status="confirmed">
-      {network === "test" ? "Live, testnet" : "Live, mainnet"}
-    </span>
-  );
-}

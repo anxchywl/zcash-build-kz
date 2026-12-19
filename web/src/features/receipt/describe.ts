@@ -12,7 +12,7 @@ export function describeOutcome({ payment, servedAt, minConfirmations }: CallPub
       return {
         label: "Served, payment no longer on chain",
         tone: "danger",
-        detail: "The call was served when its payment was seen. The chain no longer shows the full payment.",
+        detail: "The call was served after its payment arrived. The chain no longer shows the full payment.",
       };
     }
     return {
@@ -63,9 +63,11 @@ export function nextStep({ id, route, servedAt, payment }: CallPublic): { href: 
   return payment.paidZat === 0 ? { href: "/try", label: "Start a new call" } : null;
 }
 
-export function describeConfirmed({ payment }: CallPublic): string {
+export function describeConfirmed({ payment, servedAt }: CallPublic): string {
   if (payment.confirmedAt !== null) return "Yes";
-  if (payment.seenAt === null) return "No payment on chain now";
+  if (payment.status === "expired") return "No";
+  // a served call was paid once, so the chain dropped its payment
+  if (payment.seenAt === null) return servedAt === null ? "Not yet" : "No payment on chain now";
   return payment.status === "underpaid" ? "Not paid in full" : "Not yet. Reload to check again.";
 }
 

@@ -50,15 +50,14 @@ test("fixtures show totals and five rows, one per status", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("live data shows the network and no fixture banner", async ({ page }) => {
+test("live data follows the network and shows no fixture banner", async ({ page }) => {
   const live = { ...statsFixture, source: "zecd", overpaySource: "live" };
   let network = "test";
   await stub(page, { stats: () => ({ json: { ...live, network } }) });
   await page.goto("/dashboard");
-  await expect(page.getByRole("main").getByText("Live, testnet", { exact: true })).toBeVisible();
+  await expect(page.getByText("Margin (testnet, nominal)").first()).toBeAttached();
   await expect(page.getByText(BANNER)).toHaveCount(0);
   network = "main";
-  await expect(page.getByRole("main").getByText("Live, mainnet", { exact: true })).toBeVisible();
   await expect(page.getByText("Margin", { exact: true }).first()).toBeAttached();
   await expect(page.getByText("Margin (testnet, nominal)")).toHaveCount(0);
 });
@@ -67,7 +66,7 @@ test("empty list links to the try page", async ({ page }) => {
   await stub(page, { calls: () => ({ json: { calls: [] } }) });
   await page.goto("/dashboard");
   await expect(page.getByText("No calls yet.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
+  await expect(page.getByRole("main").getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
 });
 
 test("a failed list keeps the totals, and retry recovers", async ({ page }) => {
@@ -173,7 +172,7 @@ test("sign in with the keyboard, wrong token, rate limit, then sign out", async 
 
   await page.goto("/dashboard");
   const token = page.getByLabel("Operator token");
-  await expect(page.getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
+  await expect(page.getByRole("main").getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
   await expect(token).toHaveAttribute("type", "password");
   await expect(rows(page)).toHaveCount(0);
   await token.press("Enter");

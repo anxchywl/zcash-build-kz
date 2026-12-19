@@ -62,11 +62,11 @@ export function ReceiptView({ call }: { call: CallPublic }) {
         </div>
         <div className={styles.actions}>
           {next && (
-            <Link href={next.href} prefetch={false} className={`${styles.button} ${styles.secondary}`}>
+            <Link href={next.href} prefetch={false} className={`${styles.button} ${styles.primary}`}>
               {next.label}
             </Link>
           )}
-          <CopyLink />
+          <CopyLink variant={next ? "secondary" : "primary"} />
         </div>
       </header>
       <section aria-labelledby="facts">
