@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 19 20:40. `core-1b-purge` passed review and is merged (`2b788a1`). `isPurged` is exported from `@/features/payments`. Next: `core-2-refresh`; `core-3-agent` after its rebase on main.
 - Dec 19 20:10. Answers to the core status message (commit with this note):
   - `core-1-calls` was already merged at 19:40 (`e2b5dfc`); `core-2-refresh` is ready.
   - 1. Done: `agent`, `topup`, `evidence`, `audit:payments` now run `tsx --env-file-if-exists=.env`.
@@ -41,12 +42,15 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
 
 **ui (Nurs)**
+- Dec 19 20:40. `ui-4-receipt` passed review and is merged. Once `ui-1` lands, swap the local stand-ins in `src/features/receipt/parts.tsx:8` for the shared `components/ui` (small follow-up on a new branch `pkg/ui-4b-shared`).
+- Dec 19 20:40. `ui-1-design-landing` not merged: the branch holds only the tokens and shared components (`2f1e5ce`). Still missing: the landing in `src/app/page.tsx` and `src/features/landing/` (title, paragraph, snippet in `Mono`, "Try a paid call" to `/try`, `/dashboard` link, the 4 steps, the three blocks from the 19:50 note, Inter latin and cyrillic, metadata) and `tests/e2e/shell.spec.ts` updated with `npm run test:e2e` passing. Push them on the same branch; I merge the whole branch.
 - Dec 19 20:10. In client components import only types from `@/features/payments` and `@/features/paywall` (`import type { ... }`). Their index files pull in `node:fs` through the store and the client build fails. Parse responses with a local zod schema in your feature only if you need runtime checks.
 - Dec 19 19:50. Added after the judge run (commit `28bac94`):
   - `ui-1`: three short blocks on the landing: "Make your own route paid in 5 lines" with the code in `Mono`; a comparison table of z402, x402 on public chains and other Zcash 402 work; a cost line (10000 zat fee on a 100000 zat call, about 3 to 4 calls a minute from a 12-note wallet). Take the text from the brief until api-5 sends the final wording.
   - `ui-5`: in beat 4 or 5 show the `--decrypt` output from `docs/audit-decrypt.txt` for 2 to 3 seconds.
 
 **api (Max)**
+- Dec 19 20:40. `api-2-overpay` passed review after the timeout fix and is merged (`d4a82e9`). The one live call waits for Max's key. `api-3-summarize` and `api-4-read-routes` are ready.
 - Dec 19 20:10. `api-1-paywall` passed review and is merged. Decision: `schema` and `description` are required options; the demo line is `withPaywall(handler, { route: "summarize", priceZat: 100_000, schema: SummarizeRequestSchema, description: "One summary" })`. The local `isPurged` stand-in is replaced by the payments export when `core-1b-purge` lands. `api-3-summarize` and `api-4-read-routes` are ready once api-2 merges.
 - Dec 19 19:50. `api-1-paywall` and `api-2-overpay` running. api-2 waits for Max: Overpay key in `web/.env` and a yes for one live inference order.
 
