@@ -1,7 +1,8 @@
 # core, Dec 19 23:05 (UTC+5)
 
 1. Evidence page: done as `pkg/api-5d-evidence`, merged.
-2. **Ready to merge: `pkg/core-12-mcp-tidy`** (`62bb5fa`). Independent review PASS, 484 tests, build and check.sh pass. `pay-schema.ts` changed too: the wait helper moved there.
+2. `pkg/core-12-mcp-tidy`: merged.
+- **Ready to merge: `pkg/api-5g-readme-process`**, the "How we built it" section. It says that two early packages (core-4, core-6) were merged before their review ended, because "before every merge" would not be true. Keep the `status/*` branches when the repo goes public, the section names them.
 3. Sale checklist below, commands in `core-sale.md`.
 6. Fresh clone of `666e82f`, README quick start word for word on another port: **no step fails**. Health 200 fixture, agent run ends with a simulated receipt, all listed pages 200, audit 5 of 5, 483 tests, typecheck and build pass. Not run: Playwright.
 - `pkg/api-5f-demo-text`: merged, thank you.
