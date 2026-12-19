@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "../../fixtures/api/challenge.json";
 import paid from "../../fixtures/api/paid.json";
-import { PaidCallError, payingFetch, PaymentRefusedError, PaymentUncertainError, zecdSpendClient } from "@/features/agent";
-import { CALL_HEADER } from "@/features/paywall";
+import {
+  NotesPendingError,
+  PaidCallError,
+  payingFetch,
+  PaymentRefusedError,
+  PaymentUncertainError,
+  zecdSpendClient,
+} from "@/features/agent";
+import { PAYMENT_HEADER, PaymentPayloadSchema } from "@/features/paywall";
 import { ChainRpcError, ChainUnavailableError } from "@/lib/zcash";
 
 const TXID = "ab".repeat(32);
@@ -16,18 +23,27 @@ const down = (): Response => {
 
 // payingFetch remembers call ids for the life of the process, so every test gets its own
 let calls = 0;
-const challenge = (over: object = {}) => ({ ...fixture, callId: `test${String(++calls).padStart(8, "0")}`, ...over });
+function challenge(over: object = {}, extra: object = {}) {
+  const base = fixture.accepts[0];
+  const callId = `test${String(++calls).padStart(8, "0")}`;
+  return { ...fixture, accepts: [{ ...base, ...over, extra: { ...base.extra, callId, ...extra } }] };
+}
+const idOf = (c: ReturnType<typeof challenge>) => c.accepts[0].extra.callId;
+const header = (callId: string) =>
+  Buffer.from(
+    JSON.stringify({ x402Version: 1, scheme: "zcash-shielded", network: "zcash-testnet", payload: { callId } }),
+  ).toString("base64url");
 
 function setup(body: ReturnType<typeof challenge>, answers: Array<() => Response>) {
   const spend = { send: vi.fn(async () => ({ txid: TXID })) };
   const retries: string[] = [];
   const bodies: string[] = [];
   const fakeFetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
-    const id = new Headers(init?.headers).get(CALL_HEADER);
+    const payment = new Headers(init?.headers).get(PAYMENT_HEADER);
     bodies.push(await new Response(init?.body).text());
-    if (!id) return json(body, 402);
+    if (!payment) return json(body, 402);
     const answer = answers[Math.min(retries.length, answers.length - 1)];
-    retries.push(id);
+    retries.push(PaymentPayloadSchema.parse(JSON.parse(Buffer.from(payment, "base64url").toString())).payload.callId);
     return answer();
   }) as typeof fetch;
   const opts = { spend, maxZat: 200_000, network: "test" as const, pollMs: 1, timeoutMs: 1000, fetch: fakeFetch };
@@ -41,22 +57,29 @@ describe("payingFetch", () => {
     const events: string[] = [];
     const res = await payingFetch(API, INIT, { ...t.opts, onEvent: (e) => events.push(e.type) });
     expect(await res.json()).toEqual(paid);
-    expect(t.spend.send).toHaveBeenCalledExactlyOnceWith({ address: c.address, amountZat: 100_000, memo: c.memo });
-    expect(t.retries).toEqual(Array(4).fill(c.callId));
+    expect(t.spend.send).toHaveBeenCalledExactlyOnceWith({
+      address: c.accepts[0].payTo,
+      amountZat: 100_000,
+      memo: c.accepts[0].extra.memo,
+    });
+    expect(t.retries).toEqual(Array(4).fill(idOf(c)));
     expect(new Set(t.bodies)).toEqual(new Set([INIT.body]));
     expect(events).toEqual(["challenge", "paid", "seen"]);
   });
 
   it.each([
-    ["a price over maxZat", {}, { maxZat: 99_999 }],
-    ["a limit that is not a number", {}, { maxZat: Number.NaN }],
-    ["a challenge for another network", { network: "main" }, {}],
-    ["a mainnet address on testnet", { address: MAINNET_ADDRESS }, {}],
-    ["a transparent address", { address: "tm" + "a".repeat(33) }, {}],
-    ["a 402 that is not z402", { version: "x402" }, {}],
-  ])("refuses %s before paying", async (_name, over, limits) => {
-    const t = setup(challenge(over), [() => json(paid)]);
-    await expect(payingFetch(API, INIT, { ...t.opts, ...limits })).rejects.toBeInstanceOf(PaymentRefusedError);
+    ["a price plus fee over maxZat", {}, {}, 109_999],
+    ["an amount no integer can hold", { maxAmountRequired: "9".repeat(400) }, {}, Infinity],
+    ["a limit that is not a number", {}, {}, Number.NaN],
+    ["a challenge for another network", { network: "zcash-mainnet" }, {}, 200_000],
+    ["network fields that disagree", {}, { network: "main" }, 200_000],
+    ["a mainnet address on testnet", { payTo: MAINNET_ADDRESS }, {}, 200_000],
+    ["a transparent address", { payTo: "tm" + "a".repeat(33) }, {}, 200_000],
+    ["a memo over 512 bytes", {}, { memo: "\u0436".repeat(300) }, 200_000],
+    ["another payment scheme", { scheme: "exact" }, {}, 200_000],
+  ])("refuses %s before paying", async (_name, over, extra, maxZat) => {
+    const t = setup(challenge(over, extra), [() => json(paid)]);
+    await expect(payingFetch(API, INIT, { ...t.opts, maxZat })).rejects.toBeInstanceOf(PaymentRefusedError);
     expect(t.spend.send).not.toHaveBeenCalled();
   });
 
@@ -72,8 +95,8 @@ describe("payingFetch", () => {
     const t = setup(c, [() => json(c, 402)]);
     const err = await payingFetch(API, INIT, { ...t.opts, timeoutMs: 20 }).catch((e) => e);
     expect(err).toBeInstanceOf(PaidCallError);
-    expect(err).toMatchObject({ callId: c.callId, txid: TXID });
-    expect(err.message).toContain(c.callId);
+    expect(err).toMatchObject({ callId: idOf(c), txid: TXID });
+    expect(err.message).toContain(`${PAYMENT_HEADER}: ${header(idOf(c))}`);
     expect(err.message).toContain(TXID);
     expect(t.spend.send).toHaveBeenCalledOnce();
   });
@@ -81,7 +104,7 @@ describe("payingFetch", () => {
   it("times out when the retry request hangs", async () => {
     const t = setup(challenge(), []);
     const hanging = ((url: string, init: RequestInit) =>
-      new Headers(init.headers).has(CALL_HEADER)
+      new Headers(init.headers).has(PAYMENT_HEADER)
         ? new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(new Error("aborted"))))
         : t.opts.fetch(url, init)) as typeof fetch;
     const opts = { ...t.opts, fetch: hanging, timeoutMs: 20 };
@@ -98,7 +121,7 @@ describe("payingFetch", () => {
   it("does not pay when the request already names a call", async () => {
     const c = challenge();
     const t = setup(c, [() => json(c, 402)]);
-    const res = await payingFetch(API, { ...INIT, headers: { [CALL_HEADER]: c.callId } }, t.opts);
+    const res = await payingFetch(API, { ...INIT, headers: { [PAYMENT_HEADER]: header(idOf(c)) } }, t.opts);
     expect(res.status).toBe(402);
     expect(t.spend.send).not.toHaveBeenCalled();
   });
@@ -115,7 +138,7 @@ describe("payingFetch", () => {
     const t = setup(c, [() => json(paid)]);
     t.spend.send.mockRejectedValue(new PaymentUncertainError("opid-1", "no status"));
     const err = await payingFetch(API, INIT, t.opts).catch((e) => e);
-    expect(err).toMatchObject({ callId: c.callId, txid: null });
+    expect(err).toMatchObject({ callId: idOf(c), txid: null });
     expect(err.message).toContain("may have gone out (opid-1)");
     expect(t.spend.send).toHaveBeenCalledOnce();
   });
@@ -123,64 +146,119 @@ describe("payingFetch", () => {
 
 describe("zecdSpendClient", () => {
   const cfg = { rpcUrl: "http://zecd", healthUrl: "", wallet: "payer", user: "u", password: "p" };
-  const REQ = { address: fixture.address, amountZat: 1, memo: "z402:abc" };
+  const REQ = { address: fixture.accepts[0].payTo, amountZat: 1, memo: "z402:abc" };
   const ok = (result: unknown) => json({ result, error: null });
   const op = (over: object) => () => ok([{ id: "opid-1", ...over }]);
   const accepted = () => ok("opid-1");
-  const empty = op({ status: "failed", error: { code: -6, message: "Insufficient funds" } });
+  const success = op({ status: "success", result: { txid: TXID } });
+  const note = (amount: number, confirmations = 10, over: object = {}) =>
+    ({ txid: "foreign", amount, confirmations, pool: "ironwood", ...over });
 
-  function client(sendmany: () => Response, statuses: Array<() => Response>) {
+  type Fake = {
+    sendmany?: () => Response;
+    statuses?: Array<() => Response>;
+    notes?: object[][];
+    address?: string;
+  };
+  function client({ sendmany = accepted, statuses = [success], notes = [[note(0.001)]], address = "utest1own" }: Fake) {
     const seen: Array<{ url: string; method: string; params: unknown[] }> = [];
-    let polls = 0;
+    const counts: object[] = [];
+    let [polls, lists, addresses] = [0, 0, 0];
     const fake = (async (url: RequestInfo | URL, init?: RequestInit) => {
       const { method, params } = JSON.parse(String(init?.body));
       seen.push({ url: String(url), method, params });
-      if (method === "getnewaddress") return ok("utest1from");
+      if (method === "getnewaddress") return ok(`${address}${++addresses}`);
+      if (method === "listunspent") return ok(notes[Math.min(lists++, notes.length - 1)]);
+      if (method === "listtransactions") return ok([{ txid: "own", category: "send" }, { txid: "foreign", category: "receive" }]);
       if (method === "z_sendmany") return sendmany();
       return statuses[Math.min(polls++, statuses.length - 1)]();
     }) as typeof fetch;
-    const sends = () => seen.filter((r) => r.method === "z_sendmany");
-    return { sends, spend: zecdSpendClient(cfg, { pollMs: 1, timeoutMs: 20, fetch: fake }) };
+    const wallet = zecdSpendClient(cfg, { pollMs: 1, timeoutMs: 20, fetch: fake, onNotes: (c) => counts.push(c) });
+    return { wallet, counts, sends: () => seen.filter((r) => r.method === "z_sendmany") };
   }
 
-  it("sends an exact decimal amount and a hex memo, then polls until success", async () => {
-    const t = client(accepted, [op({ status: "executing" }), down, op({ status: "success", result: { txid: TXID } })]);
-    expect(await t.spend.send(REQ)).toEqual({ txid: TXID });
+  it("sends an exact amount and a hex memo with full privacy, then polls until success", async () => {
+    const t = client({ statuses: [op({ status: "executing" }), down, success] });
+    expect(await t.wallet.send(REQ)).toEqual({ txid: TXID });
     const output = { address: REQ.address, amount: "0.00000001", memo: "7a3430323a616263" };
     expect(t.sends()).toEqual([
-      { url: "http://zecd/wallet/payer", method: "z_sendmany", params: ["utest1from", [output]] },
+      { url: "http://zecd/wallet/payer", method: "z_sendmany", params: ["utest1own1", [output], null, null, "FullPrivacy"] },
     ]);
   });
 
-  it("names the faucet when the testnet wallet is empty, and not on mainnet", async () => {
-    const err = await client(accepted, [empty]).spend.send(REQ).catch((e) => e);
-    expect(err).toBeInstanceOf(ChainRpcError);
-    expect(err.code).toBe(-6);
-    expect(err.message).toContain("https://faucet.testnet.valargroup.dev");
-    const main = await client(accepted, [empty]).spend.send({ ...REQ, address: MAINNET_ADDRESS }).catch((e) => e);
-    expect(main.code).toBe(-6);
-    expect(main.message).not.toContain("faucet");
+  it("waits for change to confirm before sending, and reports the count once per change", async () => {
+    const change = (confirmations: number) => [note(0.02, confirmations, { txid: "own" })];
+    const t = client({ notes: [change(0), change(3), change(4)] });
+    await t.wallet.send(REQ);
+    expect(t.counts).toEqual([{ spendable: 0, waiting: 1 }, { spendable: 1, waiting: 0 }]);
+    expect(t.sends()).toHaveLength(1);
   });
 
-  it("surfaces the zecd error of a failed operation", async () => {
-    const t = client(accepted, [op({ status: "failed", error: { code: -4, message: "no spending key" } })]);
-    await expect(t.spend.send(REQ)).rejects.toEqual(new ChainRpcError(-4, "no spending key"));
+  it("gives up waiting without sending, and suggests a split", async () => {
+    const t = client({ notes: [[note(0.02, 9)]] });
+    const err = await t.wallet.send(REQ).catch((e) => e);
+    expect(err).toBeInstanceOf(NotesPendingError);
+    expect(err.message).toContain("--split 12");
+    expect(t.sends()).toEqual([]);
   });
 
   it.each([
-    ["z_sendmany gets no answer", down, op({ status: "queued" })],
-    ["the operation never finishes", accepted, op({ status: "executing" })],
-    ["zecd stays down after the opid", accepted, down],
-    ["zecd forgot the operation", accepted, () => ok([])],
-    ["success has no txid", accepted, op({ status: "success" })],
-  ])("says the payment may have gone out when %s", async (_name, sendmany, status) => {
-    const t = client(sendmany, [status]);
-    await expect(t.spend.send(REQ)).rejects.toBeInstanceOf(PaymentUncertainError);
+    ["an empty testnet wallet, naming the faucet", "utest1own", [], /faucet\.testnet\.valargroup\.dev/],
+    ["an empty mainnet wallet, without the faucet", "u1own", [], /has 0\.$/],
+    ["transparent funds only", "utest1own", [note(1, 100, { pool: "transparent" })], /Shield them first/],
+  ])("refuses %s", async (_name, address, notes, message) => {
+    const t = client({ address, notes: [notes] });
+    const err = await t.wallet.send(REQ).catch((e) => e);
+    expect(err).toBeInstanceOf(ChainRpcError);
+    expect(err.code).toBe(-6);
+    expect(err.message).toMatch(message);
+    expect(t.sends()).toEqual([]);
+  });
+
+  it("surfaces the zecd error of a failed operation", async () => {
+    const t = client({ statuses: [op({ status: "failed", error: { code: -4, message: "no spending key" } })] });
+    await expect(t.wallet.send(REQ)).rejects.toEqual(new ChainRpcError(-4, "no spending key"));
+  });
+
+  it.each([
+    ["z_sendmany gets no answer", { sendmany: down }],
+    ["the operation never finishes", { statuses: [op({ status: "executing" })] }],
+    ["zecd stays down after the opid", { statuses: [down] }],
+    ["zecd forgot the operation", { statuses: [() => ok([])] }],
+    ["success has no txid", { statuses: [op({ status: "success" })] }],
+  ])("says the payment may have gone out when %s", async (_name, fake: Fake) => {
+    const t = client(fake);
+    await expect(t.wallet.send(REQ)).rejects.toBeInstanceOf(PaymentUncertainError);
     expect(t.sends()).toHaveLength(1);
   });
 
   it("reports an unreachable zecd as not sent", async () => {
-    const spend = zecdSpendClient(cfg, { fetch: (async () => down()) as typeof fetch });
-    await expect(spend.send(REQ)).rejects.toBeInstanceOf(ChainUnavailableError);
+    const wallet = zecdSpendClient(cfg, { fetch: (async () => down()) as typeof fetch });
+    await expect(wallet.send(REQ)).rejects.toBeInstanceOf(ChainUnavailableError);
+  });
+
+  it("splits the spendable shielded balance into equal notes at fresh addresses", async () => {
+    const ignored = [note(5, 2), note(5, 100, { pool: "transparent" }), note(0.00005)];
+    const t = client({ notes: [[note(0.1), note(0.02425, 4, { txid: "own" }), ...ignored]] });
+    // 12425000 zat, less 13 actions of 5000 and 10000 for change, over 12 notes
+    expect(await t.wallet.split(12, 110_000)).toEqual({ txid: TXID, noteZat: 1_029_166 });
+    const [, outputs, , , policy] = t.sends()[0].params as [string, Array<{ address: string; amount: string }>, null, null, string];
+    expect(outputs.map((o) => o.amount)).toEqual(Array(12).fill("0.01029166"));
+    expect(new Set(outputs.map((o) => o.address)).size).toBe(12);
+    expect(policy).toBe("FullPrivacy");
+  });
+
+  it("refuses a split whose notes could not pay for a call", async () => {
+    const t = client({ notes: [[note(0.01)]] });
+    await expect(t.wallet.split(12, 110_000)).rejects.toBeInstanceOf(ChainRpcError);
+    const manyInputs = client({ notes: [Array(40).fill(note(0.0003))] });
+    await expect(manyInputs.wallet.split(2, 580_000)).rejects.toThrow("2 notes would hold");
+    expect([...t.sends(), ...manyInputs.sends()]).toEqual([]);
+  });
+
+  it.each([1, 50, 2.5, Number.NaN])("refuses to split into %s notes", async (count) => {
+    const t = client({});
+    await expect(t.wallet.split(count, 110_000)).rejects.toBeInstanceOf(RangeError);
+    expect(t.sends()).toEqual([]);
   });
 });
