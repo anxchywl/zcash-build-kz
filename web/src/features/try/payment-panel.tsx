@@ -7,11 +7,18 @@ import { messageFor } from "./messages";
 import { Amount, Button, ErrorNote, Mono, PanelSkeleton } from "./parts";
 import { Qr } from "./qr";
 import { Timeline } from "./timeline";
-import { missingZat as missingFrom, type CallState } from "./use-call";
+import { missingZat as missingFrom, type CallState, type PollFailure } from "./use-call";
 import parts from "./parts.module.css";
 import styles from "./try.module.css";
 
-const NO_STATUS = "The server has no status for this call.";
+const FAILURES: Record<PollFailure, { title: string; next: string }> = {
+  unknown: {
+    title: "The server has no status for this call.",
+    next: "After you pay, press Check payment now to get the summary.",
+  },
+  chain: { title: "The Zcash node is unavailable.", next: "Your payment is not lost. Still trying." },
+  unreachable: { title: "Cannot check the payment right now.", next: "Still trying." },
+};
 
 function waitingText(call: CallPublic | null, minConfirmations: number): string {
   if (call?.payment.status === "confirmed") return "Payment confirmed.";
@@ -95,7 +102,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
       {!current && !paid && !problem && !pollFailed && <PanelSkeleton label="Checking the status of this call" />}
       {!current && !paid && !problem && pollFailed && (
         <ErrorNote
-          title={pollFailed === "unknown" ? NO_STATUS : "The status of this call could not be checked."}
+          title={FAILURES[pollFailed].title}
           help="The payment code stays hidden so you do not pay twice. Try again to ask the paid API itself."
         >
           <Button pending={claiming} onClick={onCheck}>
@@ -121,9 +128,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
           {checkedUnpaid && <p role="status">No payment seen yet. It can take a few seconds after you send it.</p>}
           {pollFailed && (
             <p role="alert">
-              {pollFailed === "unknown"
-                ? `${NO_STATUS} After you pay, press Check payment now to get the summary.`
-                : "Cannot check the payment right now. Still trying."}
+              {FAILURES[pollFailed].title} {FAILURES[pollFailed].next}
             </p>
           )}
           {!problem && (

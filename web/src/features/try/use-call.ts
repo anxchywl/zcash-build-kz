@@ -7,6 +7,11 @@ import { readCall, saveCall, takeFresh, type SavedCall } from "./storage";
 const POLL_MS = 2_000;
 // An expired call can still be paid late, so it is checked, only less often.
 const EXPIRED_POLL_MS = 10_000;
+// zecd answers "still syncing" for a moment when a block lands, so one or two 503s are not worth an alarm.
+const CHAIN_DOWN_AFTER = 3;
+
+/** "unknown": the status route has no such call, "chain": the node is down, "unreachable": no proper answer. */
+export type PollFailure = "unknown" | "chain" | "unreachable";
 
 function isPaid({ payment, amountZat, minConfirmations }: CallPublic): boolean {
   if (payment.paidZat < amountZat) return false;
@@ -27,11 +32,12 @@ export function useCall(callId: string) {
   const [paid, setPaid] = useState<PaidResponse | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [claiming, setClaiming] = useState(false);
-  // "unknown": the status route has no such call, "unreachable": it did not answer properly
-  const [pollFailed, setPollFailed] = useState<"unknown" | "unreachable" | null>(null);
+  const [pollFailed, setPollFailed] = useState<PollFailure | null>(null);
   const [checkedUnpaid, setCheckedUnpaid] = useState(false);
   const busy = useRef(false);
   const polled = useRef(false);
+  const syncingPolls = useRef(0);
+  const syncingClaims = useRef(0);
   const claimedFor = useRef<CallPublic | null>(null);
 
   useEffect(() => {
@@ -41,7 +47,7 @@ export function useCall(callId: string) {
 
   const network = saved?.terms.network ?? (call?.network === "main" ? "zcash-mainnet" : "zcash-testnet");
   const claim = useCallback(
-    async (text: string) => {
+    async (text: string, automatic = false) => {
       if (busy.current) return;
       busy.current = true;
       setClaiming(true);
@@ -49,7 +55,13 @@ export function useCall(callId: string) {
       setCheckedUnpaid(false);
       const result = await postSummarize(text, { id: callId, network });
       if (result.kind === "paid") setPaid(result.paid);
-      if (result.kind === "problem") setProblem(result.problem);
+      if (result.kind === "problem" && result.problem.status === 503) {
+        syncingClaims.current++;
+        if (!automatic || syncingClaims.current >= CHAIN_DOWN_AFTER) setProblem(result.problem);
+      } else {
+        syncingClaims.current = 0;
+        if (result.kind === "problem") setProblem(result.problem);
+      }
       if (result.kind === "terms") {
         const next = { text: text.trim(), terms: result.terms };
         saveCall(callId, next);
@@ -76,11 +88,12 @@ export function useCall(callId: string) {
       if (abort.signal.aborted) return;
       // this tab holds terms the paywall issued, so only the paid route may say that the call does not exist
       if (next === 404 && !hasTerms) return setProblem({ status: 404 });
-      if (typeof next === "number") setPollFailed(next === 404 ? "unknown" : "unreachable");
-      else {
+      syncingPolls.current = next === 503 ? syncingPolls.current + 1 : 0;
+      if (typeof next !== "number") {
         setPollFailed(null);
         setCall(next);
-      }
+      } else if (next !== 503) setPollFailed(next === 404 ? "unknown" : "unreachable");
+      else if (syncingPolls.current >= CHAIN_DOWN_AFTER) setPollFailed("chain");
       const expired = typeof next !== "number" && next.payment.status === "expired";
       timer = setTimeout(poll, expired ? EXPIRED_POLL_MS : POLL_MS);
     };
@@ -100,7 +113,7 @@ export function useCall(callId: string) {
     // one attempt per poll answer, so a 402 after a paid status waits for the next poll
     if (stopped || !saved || !call || claimedFor.current === call || (!isPaid(call) && !outdated)) return;
     claimedFor.current = call;
-    void claim(saved.text);
+    void claim(saved.text, true);
   }, [stopped, saved, call, outdated, claim]);
 
   return { current, outdated, saved, call, paid, problem, claiming, pollFailed, checkedUnpaid, claim };

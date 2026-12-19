@@ -6,8 +6,9 @@ import { PaymentChallengeSchema, type PaymentChallenge } from "../../src/feature
 
 const field = (page: Page) => page.getByLabel("Text to summarize");
 const qr = (page: Page) => page.getByRole("img", { name: /QR code to pay/ });
-// a call this tab never had the text of
-const NO_TEXT_ID = "notext000000";
+// demo calls the fixture server seeds; this browser never had their text
+const REQUESTED_ID = "fx0000000004";
+const EXPIRED_ID = "fx0000000005";
 const main = (page: Page) => page.getByRole("main");
 const getSummary = (page: Page) => page.getByRole("button", { name: "Get a summary" });
 
@@ -18,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 /** The fixture chain never pays a new call, so its later states come from fixtures/api under the real id. */
-async function stubStatus(page: Page, fixture: "confirmed" | "seen" | "underpaid" | "requested" | "expired") {
+async function stubStatus(page: Page, fixture: "seen" | "underpaid" | "expired") {
   const call = calls.calls.find((c) => c.payment.status === fixture)!;
   await page.route("**/api/calls/*", (route) =>
     route.fulfill({ json: { ...call, id: new URL(route.request().url()).pathname.split("/").pop() } }),
@@ -67,7 +68,6 @@ test("shows the QR and amount of a real 402, then the paid summary", async ({ pa
 });
 
 test("fetches the summary by itself once the payment is seen, with the x402 header", async ({ page }) => {
-  await stubStatus(page, "requested");
   const { accepts } = await openRequest(page);
   await expect(qr(page)).toBeVisible();
   await stubRetry(page, 200, paid);
@@ -85,7 +85,6 @@ test("fetches the summary by itself once the payment is seen, with the x402 head
 });
 
 test("keeps the call and the text over refresh and back", async ({ page }) => {
-  await stubStatus(page, "requested");
   await page.goto("/try");
   const text = "Қазақстан туралы ұзақ мәтін. Длинный текст о Казахстане. ".repeat(130);
   await field(page).fill(text);
@@ -154,7 +153,6 @@ test("keeps the payment when the model fails and retries", async ({ page }) => {
 });
 
 test("offers to restore the text on 409", async ({ page }) => {
-  await stubStatus(page, "requested");
   await stubRetry(page, 409, { error: "body changed" });
   await openRequest(page);
   await page.getByRole("button", { name: "Check payment now" }).click();
@@ -167,7 +165,6 @@ test("offers to restore the text on 409", async ({ page }) => {
 test("asks for the text when the link is opened in another tab", async ({ page, context }) => {
   const { accepts } = await openRequest(page);
   const other = await context.newPage();
-  await stubStatus(other, "requested");
   await other.goto(`/try?call=${accepts[0].extra.callId}`);
   await expect(other.getByText("This tab does not have the text of this call.")).toBeVisible();
   const text = await field(other).inputValue();
@@ -213,15 +210,14 @@ test("marks a mainnet call as real ZEC and live", async ({ page }) => {
 
 for (const answer of ["retry", "status"] as const) {
   test(`reports an expired call without its text, from the ${answer} answer`, async ({ page }) => {
-    await stubStatus(page, answer === "status" ? "expired" : "requested");
+    const id = answer === "status" ? EXPIRED_ID : REQUESTED_ID;
     if (answer === "retry") await stubRetry(page, 410, { error: "expired" });
-    await page.goto(`/try?call=${NO_TEXT_ID}`);
+    await page.goto(`/try?call=${id}`);
     if (answer === "retry") await page.getByRole("button", { name: "Get the summary" }).click();
     await expect(page.getByText("This request expired.")).toBeVisible();
-    await stubStatus(page, "requested");
-    await page.getByRole("button", { name: "Get a new request" }).click();
+      await page.getByRole("button", { name: "Get a new request" }).click();
     await expect(qr(page)).toBeVisible();
-    await expect(page).not.toHaveURL(new RegExp(NO_TEXT_ID));
+    await expect(page).not.toHaveURL(new RegExp(id));
   });
 }
 
@@ -245,7 +241,6 @@ test("explains a status 404 and lets the paid route decide", async ({ page }) =>
 test("shows no payment code after back and forward until the status is known", async ({ page }) => {
   let answer = () => {};
   const held = new Promise<void>((resolve) => (answer = resolve));
-  await stubStatus(page, "requested");
   await page.route("**/api/calls/*", async (route) => {
     await held;
     await route.fallback();
@@ -344,14 +339,13 @@ for (const status of ["slow", "failed"] as const) {
     await expect(qr(page)).toBeVisible();
     let answer = () => {};
     const held = new Promise<void>((resolve) => (answer = resolve));
-    if (status === "slow") await stubStatus(page, "requested");
     await page.route("**/api/calls/*", async (route) => {
       if (status === "failed") return route.abort();
       await held;
       await route.fallback();
     });
     await page.reload();
-    if (status === "failed") await expect(page.getByText("The status of this call could not be checked.")).toBeVisible();
+    if (status === "failed") await expect(page.getByText("Cannot check the payment right now.")).toBeVisible();
     else await expect(page.getByText("Checking the status of this call")).toBeVisible();
     await expect(qr(page)).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveCount(0);
@@ -370,10 +364,53 @@ test("shows the code of a fresh challenge before the first status answer", async
 });
 
 test("asks for a text when an expired call is renewed without one", async ({ page }) => {
-  await stubStatus(page, "expired");
-  await page.goto(`/try?call=${NO_TEXT_ID}`);
+  await page.goto(`/try?call=${EXPIRED_ID}`);
   await page.getByRole("button", { name: "Clear text" }).click();
   await page.getByRole("button", { name: "Get a new request" }).click();
   await expect(page.getByText("Paste some text to summarize.")).toBeVisible();
-  await expect(page).toHaveURL(`/try?call=${NO_TEXT_ID}`);
+  await expect(page).toHaveURL(`/try?call=${EXPIRED_ID}`);
+});
+
+for (const failures of [1, 3]) {
+  test(`${failures === 1 ? "stays quiet on one 503" : "shows the chain error after three 503s"} while polling`, async ({ page }) => {
+    let polls = 0;
+    let down = true;
+    await page.route("**/api/calls/*", (route) => {
+      polls++;
+      return down && (failures === 3 || polls === 2)
+        ? route.fulfill({ status: 503, json: { error: "the wallet is still syncing" } })
+        : route.fallback();
+    });
+    await openRequest(page);
+    const chainError = page.getByText("The Zcash node is unavailable.");
+    if (failures === 1) {
+      for (const seen of [1, 2, 3]) {
+        await expect.poll(() => polls, { timeout: 5_000 }).toBeGreaterThanOrEqual(seen);
+        await expect(chainError).toHaveCount(0);
+      }
+      await expect(qr(page)).toBeVisible();
+      return;
+    }
+    await expect.poll(() => polls, { timeout: 5_000 }).toBe(2);
+    await expect(chainError).toHaveCount(0);
+    await expect(chainError).toBeVisible();
+    expect(polls).toBe(3);
+    down = false;
+    await expect(chainError).toHaveCount(0);
+  });
+}
+
+test("gets the summary by itself after one 503 from the paid route", async ({ page }) => {
+  let tries = 0;
+  await page.route("**/api/summarize", (route) => {
+    if (!route.request().headers()["x-payment"]) return route.fallback();
+    tries++;
+    return tries === 1
+      ? route.fulfill({ status: 503, json: { error: "Chain unavailable" } })
+      : route.fulfill({ status: 200, json: paid });
+  });
+  await stubStatus(page, "seen");
+  await openRequest(page);
+  await expect(page.getByText(paid.output)).toBeVisible();
+  expect(tries).toBe(2);
 });
