@@ -25,8 +25,8 @@ export function Qr({ value, label, used }: QrProps) {
         {/* without its finder squares a used code cannot be scanned and paid twice */}
         {!used && finders.map(([x, y]) => (
           <g key={`${x} ${y}`}>
-            <rect x={x + 0.5} y={y + 0.5} width={6} height={6} rx={1.8} className={styles.ring} />
-            <rect x={x + 2} y={y + 2} width={3} height={3} rx={0.9} />
+            <rect x={x + 0.5} y={y + 0.5} width={6} height={6} rx={1.4} className={styles.ring} />
+            <rect x={x + 2} y={y + 2} width={3} height={3} rx={0.7} />
           </g>
         ))}
         {/* the keeper's shield, drawn in a 24 by 28 box */}

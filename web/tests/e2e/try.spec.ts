@@ -165,6 +165,7 @@ test("keeps the payment when the model fails and retries", async ({ page }) => {
   await stubRetry(page, 502, { error: "model failed" });
   await openRequest(page);
   await expect(page.getByText("Your payment is kept and you will not pay again.")).toBeVisible();
+  await expect(qr(page)).toHaveCount(0);
   await expect(page.getByLabel("Call timeline")).not.toContainText("waiting");
   await page.unrouteAll();
   await page.getByRole("button", { name: "Try again" }).click();
@@ -202,6 +203,43 @@ test("never mentions a payment in another tab while the call is unpaid", async (
   await page.getByRole("button", { name: "Continue this call" }).click();
   await expect(page.getByText("Send the exact original text to go on with this call.")).toBeVisible();
   await expect(page.getByText("The payment is kept.")).toHaveCount(0);
+});
+
+test("never asks for money next to a kept payment, whatever the last status said", async ({ page }) => {
+  await page.route("**/api/calls/*", (route) => route.fulfill({ status: 404, json: { error: "No call with this id" } }));
+  await stubRetry(page, 502, { error: "model failed" });
+  await openRequest(page);
+  await expect(qr(page)).toBeVisible();
+  await page.getByRole("button", { name: "Check payment now" }).click();
+  await expect(page.getByText("Your payment is kept and you will not pay again.")).toBeVisible();
+  await expect(qr(page)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy payment link" })).toHaveCount(0);
+});
+
+test("hides the code when its time is over and the status is unknown", async ({ page }) => {
+  await page.route("**/api/calls/*", (route) => route.abort());
+  await page.route("**/api/summarize", async (route) => {
+    const body = (await (await route.fetch()).json()) as PaymentChallenge;
+    body.accepts[0].extra.expiresAt = Math.floor(Date.now() / 1000) + 3;
+    await route.fulfill({ status: 402, json: body });
+  });
+  await openRequest(page);
+  await expect(qr(page)).toBeVisible();
+  await expect(page.getByText("This request expired.")).toBeVisible({ timeout: 8000 });
+  await expect(qr(page)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveCount(0);
+});
+
+test("a link selected by hand is copied whole", async ({ page }) => {
+  await page.route("**/api/calls/*", (route) => route.abort());
+  const { accepts } = await openRequest(page);
+  const copied = await main(page).locator("code").first().evaluate((el) => {
+    const data = new DataTransfer();
+    el.dispatchEvent(new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }));
+    return data.getData("text/plain");
+  });
+  expect(copied).toBe(accepts[0].extra.uri);
 });
 
 test("live testnet offers the faucet and a paid receipt", async ({ page }) => {

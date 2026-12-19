@@ -2,7 +2,7 @@ import { Timeline } from "@/components/ui";
 import { formatElapsed } from "@/components/ui/format";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CallPublic } from "@/features/payments";
 import type { PaymentRequirements } from "@/features/paywall";
 import { formatZec } from "@/lib/zcash/zatoshi";
@@ -29,7 +29,18 @@ function waitingText(call: CallPublic | null, minConfirmations: number): string 
   if (call?.payment.status === "confirmed") return "Payment confirmed.";
   if (call?.payment.status !== "seen") return "Waiting for your payment. This page checks every 2 seconds.";
   if (minConfirmations === 0) return "The summary comes next.";
-  return `Waiting for ${minConfirmations} ${minConfirmations === 1 ? "confirmation" : "confirmations"}, about 75 seconds each.`;
+  return `Waiting for ${minConfirmations} ${minConfirmations === 1 ? "confirmation, about 75 seconds" : "confirmations, about 75 seconds each"}.`;
+}
+
+/** True once the computer's clock passes the moment. */
+function usePassed(unixSeconds: number): boolean {
+  const [passed, setPassed] = useState(false);
+  useEffect(() => {
+    setPassed(false);
+    const timer = setTimeout(() => setPassed(true), Math.max(0, unixSeconds * 1000 - Date.now()));
+    return () => clearTimeout(timer);
+  }, [unixSeconds]);
+  return passed;
 }
 
 type PaymentPanelProps = {
@@ -50,16 +61,20 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
   const network = terms.network === "zcash-mainnet" ? "main" : "test";
   const unit = network === "main" ? "ZEC" : "TAZ";
   const priceZat = Number(terms.maxAmountRequired);
-  const status = problem?.status === 410 ? "expired" : (call?.payment.status ?? extra.status);
+  const known = problem?.status === 410 ? "expired" : (call?.payment.status ?? extra.status);
+  // the server decides when a call expires; without its answer the code must not outlive its time
+  const passed = usePassed(extra.expiresAt);
+  const status = known === "requested" && pollFailed && passed ? "expired" : known;
   const missingZat = call ? missingFrom(call) : extra.missingZat;
-  const payable = current && !paid && (status === "requested" || status === "underpaid");
+  // after a failed claim the money may already be there, so nothing here may ask for it again
+  const payable = current && !paid && !problem && (status === "requested" || status === "underpaid");
   const expired = messageFor({ status: 410 });
   const arrived = current && !paid && (status === "seen" || status === "confirmed");
   const seenAt = call?.payment.seenAt ?? null;
 
   function progress(): string | false {
     if (claiming && !outdated) return "Asking the server for the summary.";
-    if (checkedUnpaid) return "No payment seen yet. It can take a few seconds after you send it.";
+    if (checkedUnpaid && status === "requested") return "No payment seen yet. It can take a few seconds after you send it.";
     return !problem && waitingText(call, extra.minConfirmations);
   }
 
