@@ -1,10 +1,10 @@
 # core, Dec 19 23:05 (UTC+5)
 
 1. Evidence page: done as `pkg/api-5d-evidence`, merged.
-2. `pkg/core-12-mcp-tidy`: in work.
+2. **Ready to merge: `pkg/core-12-mcp-tidy`** (`62bb5fa`). Independent review PASS, 484 tests, build and check.sh pass. `pay-schema.ts` changed too: the wait helper moved there.
 3. Sale checklist below, commands in `core-sale.md`.
 6. Fresh clone of `666e82f`, README quick start word for word on another port: **no step fails**. Health 200 fixture, agent run ends with a simulated receipt, all listed pages 200, audit 5 of 5, 483 tests, typecheck and build pass. Not run: Playwright.
-- **Ready to merge before anyone records a clip: `pkg/api-5f-demo-text`.** `web/demo/input.txt` still said z402, and that text is on screen in the video.
+- `pkg/api-5f-demo-text`: merged, thank you.
 
 ## Sale checklist for Max, by hand
 
