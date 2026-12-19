@@ -109,7 +109,8 @@ describe("withPaywall", () => {
   it("402: no header gives an x402 challenge", async () => {
     const res = await POST(request({ text: "hello" }));
     expect(res.status).toBe(402);
-    const { accepts } = PaymentChallengeSchema.parse(await res.json());
+    const { accepts, error } = PaymentChallengeSchema.parse(await res.json());
+    expect(error).toBe("Payment required: 0.001 TAZ to a shielded address, one per call");
     expect(accepts[0]).toMatchObject({ scheme: "zcash-shielded", network: "zcash-testnet", maxAmountRequired: "100000", resource: "/api/summarize" });
     expect(accepts[0].extra).toMatchObject({ feeHintZat: 10_000, status: "requested", missingZat: 0 });
     expect(accepts[0].extra.uri).toMatch(/^zcash:utest1.*amount=0\.001&memo=/);

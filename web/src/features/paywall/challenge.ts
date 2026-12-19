@@ -16,7 +16,8 @@ function missingZat({ payment, amountZat }: Call): number {
 export function toChallenge(call: Call, description: string): PaymentChallenge {
   return PaymentChallengeSchema.parse({
     x402Version: X402_VERSION,
-    error: `Payment required: ${formatZec(call.amountZat)} ZEC to a shielded address, one per call`,
+    // testnet coins are TAZ; `asset` stays "ZEC" as the x402 field names the coin, not the network
+    error: `Payment required: ${formatZec(call.amountZat)} ${call.network === "main" ? "ZEC" : "TAZ"} to a shielded address, one per call`,
     accepts: [
       {
         scheme: SCHEME,
