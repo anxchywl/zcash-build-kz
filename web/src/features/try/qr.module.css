@@ -18,6 +18,21 @@
   display: block;
   width: 100%;
   fill: var(--ink);
+  transition: opacity var(--motion);
+}
+
+.used .code {
+  opacity: 0.12;
+}
+
+.used .caption {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code {
+    transition: none;
+  }
 }
 
 .ring {

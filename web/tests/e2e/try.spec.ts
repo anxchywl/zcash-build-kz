@@ -68,9 +68,23 @@ test("shows the QR and amount of a real 402, then the paid summary", async ({ pa
   await expect(receipt(page)).toHaveAttribute("href", `/calls/${accepts[0].extra.callId}`);
   await expect(page.getByRole("heading", { name: "Summary", exact: true })).toBeFocused();
   await expect(page.getByLabel("Call timeline")).toContainText("seen 4 s");
+  await expect(page.getByText(/^Payment seen 4 s after the request, at \d\d:\d\d your time\. Receipt /)).toBeVisible();
   await expect(main(page).getByText("Fixture data, no payment was made")).toBeVisible();
   await expect(qr(page)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
+});
+
+test("a seen payment fades the code and takes the wallet link away", async ({ page }) => {
+  await stubStatus(page, "seen");
+  await page.route("**/api/summarize", async (route) => {
+    if (!route.request().headers()["x-payment"]) return route.fallback();
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fulfill({ status: 502, json: { error: "model failed" } });
+  });
+  await openRequest(page);
+  await expect(page.getByText("Payment seen, do not pay again")).toBeVisible();
+  await expect(qr(page)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveCount(0);
 });
 
 test("asks for the summary with the x402 header and the same text", async ({ page }) => {
@@ -236,7 +250,10 @@ for (const answer of ["retry", "status"] as const) {
     const id = answer === "status" ? EXPIRED_ID : REQUESTED_ID;
     if (answer === "retry") await stubRetry(page, 410, { error: "expired" });
     await page.goto(`/try?call=${id}`);
-    if (answer === "retry") await page.getByRole("button", { name: "Get the summary" }).click();
+    if (answer === "retry") {
+      await field(page).fill("The text of another tab.");
+      await page.getByRole("button", { name: "Continue this call" }).click();
+    }
     await expect(page.getByText("This request expired.")).toBeVisible();
       await page.getByRole("button", { name: "Get a new request" }).click();
     await expect(qr(page)).toBeVisible();

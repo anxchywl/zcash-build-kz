@@ -4,8 +4,10 @@ import styles from "./qr.module.css";
 
 const QUIET_ZONE = 4;
 
+type QrProps = { value: string; label: string; /** the payment has arrived: the code fades so nobody pays twice */ used: boolean };
+
 /** Dark on a light tile in both themes, because many wallet cameras cannot read an inverted code. */
-export function Qr({ value, label }: { value: string; label: string }) {
+export function Qr({ value, label, used }: QrProps) {
   const { size, finders, mark, path } = useMemo(() => {
     const layout = layoutQr(value);
     return { ...layout, path: modulesPath(layout) };
@@ -13,15 +15,15 @@ export function Qr({ value, label }: { value: string; label: string }) {
   const full = size + QUIET_ZONE * 2;
 
   return (
-    <figure className={styles.frame}>
+    <figure className={`${styles.frame} ${used ? styles.used : ""}`}>
       <svg
         viewBox={`${-QUIET_ZONE} ${-QUIET_ZONE} ${full} ${full}`}
         className={styles.code}
-        role="img"
-        aria-label={label}
+        {...(used ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
       >
         <path d={path} />
-        {finders.map(([x, y]) => (
+        {/* without its finder squares a used code cannot be scanned and paid twice */}
+        {!used && finders.map(([x, y]) => (
           <g key={`${x} ${y}`}>
             <rect x={x + 0.5} y={y + 0.5} width={6} height={6} rx={1.8} className={styles.ring} />
             <rect x={x + 2} y={y + 2} width={3} height={3} rx={0.9} />
@@ -34,7 +36,7 @@ export function Qr({ value, label }: { value: string; label: string }) {
           <path d="M12 13V19" className={styles.slot} />
         </svg>
       </svg>
-      <figcaption className={styles.caption}>Scan with a Zcash wallet</figcaption>
+      <figcaption className={styles.caption}>{used ? "Payment seen, do not pay again" : "Scan with a Zcash wallet"}</figcaption>
     </figure>
   );
 }

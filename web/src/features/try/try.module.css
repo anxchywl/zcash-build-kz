@@ -1,11 +1,11 @@
 /* Fallbacks cover the tokens ui-1 adds to globals.css (surface, on-accent, ok). */
 .main {
-  max-width: 1120px;
+  max-width: var(--width-content);
   margin: 0 auto;
-  padding: 24px 16px 64px;
+  padding: var(--space-5) var(--space-4) var(--space-8);
   display: grid;
-  gap: 32px;
-  font-size: 15px;
+  gap: var(--space-6);
+  font-size: var(--text-15);
   --surface: var(--color-surface, var(--color-bg));
   --on-accent: var(--color-on-accent, var(--color-bg));
   --ok: var(--color-ok, var(--color-accent));
@@ -17,12 +17,12 @@
 }
 
 .main h1 {
-  font-size: 32px;
+  font-size: var(--text-32);
   font-weight: 600;
 }
 
 .main h2 {
-  font-size: 22px;
+  font-size: var(--text-22);
   font-weight: 600;
   margin: 0;
 }
@@ -33,8 +33,8 @@
 
 .header {
   display: grid;
-  gap: 12px;
-  max-width: 68ch;
+  gap: var(--space-3);
+  max-width: var(--width-measure);
 }
 
 .grid,
@@ -43,29 +43,39 @@
 .textStep,
 .result {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   align-content: start;
   min-width: 0;
 }
 
 .grid {
-  gap: 32px;
+  gap: var(--space-6);
 }
 
 .column {
-  gap: 24px;
+  gap: var(--space-5);
+}
+
+/* on a phone the wallet link comes first: a phone cannot scan its own screen */
+.pay {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.timeline {
+  min-width: 0;
 }
 
 .textStep {
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .panel {
   align-self: start;
   background: var(--surface);
   border: 1px solid var(--color-border);
-  border-radius: 10px;
-  padding: 16px;
+  border-radius: var(--radius-panel);
+  padding: var(--space-4);
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -76,14 +86,14 @@
 .textStep textarea {
   width: 100%;
   resize: vertical;
-  padding: 12px;
+  padding: var(--space-3);
   font: inherit;
   /* 16px keeps iOS from zooming into the field */
   font-size: 16px;
   color: var(--color-text);
   background: var(--surface);
   border: 1px solid var(--color-text-muted);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   overflow-wrap: anywhere;
 }
 
@@ -100,7 +110,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--target);
 }
 
 .fieldError {
@@ -116,7 +126,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
+  gap: var(--space-1) var(--space-3);
 }
 
 .realMoney {
@@ -125,8 +135,8 @@
 }
 
 .output {
-  max-width: 68ch;
-  font-size: 17px;
+  max-width: var(--width-measure);
+  font-size: var(--text-17);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -134,19 +144,19 @@
 .steps {
   padding-left: 20px;
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .noCoins a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  min-width: 44px;
+  min-height: var(--target);
+  min-width: var(--target);
 }
 
 @media (min-width: 768px) {
   .main {
-    padding: 48px 24px 64px;
+    padding: var(--space-7) var(--space-5) var(--space-8);
   }
 
   .grid {
@@ -154,14 +164,28 @@
   }
 
   .panel {
-    padding: 24px;
+    padding: var(--space-5);
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .grid {
+    grid-template-rows: auto 1fr;
+  }
+
+  .timeline {
+    grid-column: 1;
+  }
+
+  .pay > a {
+    order: 1;
   }
 }
 
 @media (min-width: 1120px) {
   .grid {
     grid-template-columns: minmax(0, 1fr) 400px;
-    gap: 48px;
+    gap: var(--space-7);
   }
 }
 

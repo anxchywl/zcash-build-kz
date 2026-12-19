@@ -28,7 +28,7 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
     if (savedText !== undefined) onText(savedText);
   }, [savedText, onText]);
   // the example on screen is not the text of a call that was opened from a link
-  const foreign = saved === null && call !== null;
+  const foreign = saved === null && call !== null && call.payment.status !== "expired";
   useEffect(() => {
     if (foreign && text === EXAMPLE_TEXT) onText("");
     // only when the call appears: the payer may paste the example back
@@ -69,9 +69,9 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
           pending={claiming}
           showMissing={renewAsked}
           submitLabel={received ? "Get the summary" : "Continue this call"}
-          onSubmit={saved === null && !paid && !unknown ? (t) => void claim(t) : undefined}
+          onSubmit={saved === null && !paid && !unknown && !expired ? (t) => void claim(t) : undefined}
         >
-          {saved === null && !paid && !unknown && (
+          {saved === null && !paid && !unknown && !expired && (
             <p>
               This tab does not have the text of this call.{" "}
               {received
