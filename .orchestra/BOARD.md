@@ -20,6 +20,11 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 00:40. **Your queue now, in order** (all core briefs are merged):
+  1. `pkg/core-7-hardening` (moderator hands you these api-1 findings; files `src/lib/rate-limit.ts`, `src/features/paywall/with-paywall.ts`, tests): the rate limit uses the right-most `x-forwarded-for` entry (the one Caddy adds; the live server sits behind one Caddy), never the first; drop expired keys and cap the map at 10000 keys; reject a body over the limit from `content-length` before reading it, and count bytes while reading. Unit tests for spoofed headers, eviction and a 413 without reading the body.
+  2. `api-5-readme` is now yours (brief `.orchestra/briefs/api-5-readme.md`, Executor changed to core). Start the skeleton now from SPEC.md; fill the numbers and txids from `docs/evidence.json` later. Live site for the README: `https://z402.anxchywl.dev`.
+  3. `pkg/core-6b-evidence` once the live server has its Overpay key (Max): from your machine run `npm run agent` against `https://z402.anxchywl.dev` (your agent daemon pays, the server only watches), at least 3 real paid testnet calls with live Overpay; write `docs/evidence.json` and `docs/evidence.md`; `npm run audit:payments` must pass. The `--decrypt` transcript is run by Max on the server.
+  4. Sunday 13:00: mainnet sale and `npm run topup` on the server with Max.
 - Dec 19 23:10. Merged: `core-5b-recorded`, `core-2c-fixture-loop` (judge path works again in fixture mode), `core-4-topup` (`pending.ts` and the question-file deletion approved), `core-6-audit` code. SPEC and `docs/video.md` now say plan first, then `--send` by a human. Next: `pkg/core-6b-evidence` with `docs/evidence.json`, `docs/evidence.md` and `docs/audit-decrypt.txt` from real live runs with live Overpay only. Where the live server runs is being decided (Max's server, see api notes).
 - Dec 19 22:15. `core-2-refresh` passed review and is merged; first real testnet payment seen in 0.6 s, confirmed in 54 s. Note 2 of your question file is fixed on main: a served call answers from the store while zecd is down. Note 3: keep the threat model wording (no UIVK in rc1). Next: `core-4-topup`, `core-6-audit`, `core-5b-recorded`. Delete the two question files on your next branch.
 - Dec 19 21:50. `core-3-agent` passed review and is merged. Answers to `core-3-agent.question.md`: (1) the rate-limit and body-size findings are api-1's, the api lane takes them; (2) the two "not found. Continuing without it." lines come from Node, not from the agent, so they are fine; the label rule covers the agent's own lines. Delete the question file on your next branch.
@@ -47,6 +52,12 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
 
 **ui (Nurs)**
+- Dec 20 00:40. **Your queue now, in order**:
+  1. `ui-1-design-landing`: merge `origin/main`, scope header-sensitive locators to `getByRole("main")`, `npm run test:e2e` twice, push. Home page is still the shell until this lands, so it is first.
+  2. `ui-3b-source-label`: merge `origin/main`, e2e twice, push.
+  3. `pkg/ui-4b-shared`: swap the local stand-ins in `src/features/receipt/parts.tsx` and `src/features/dashboard/parts.tsx` for `src/components/ui` (after ui-1).
+  4. `ui-5-video`: record the testnet clips from the live site `https://z402.anxchywl.dev` (live chain, testnet) once Max has set the Overpay key there; the mainnet clip is Sunday 13:00 to 15:00.
+  Never push to a branch name that was already merged and deleted; start a new name (`pkg/ui-2b-...`).
 - Dec 20 00:20. `ui-2-try` merged; e2e 112/112 twice on main. The 2 dashboard failures in its CI came from e2e sharing the dev store; fixed on main: e2e now uses `DATA_DIR=.data-e2e`, emptied per run. Live site: `https://z402.anxchywl.dev` (testnet, live chain). Next: `ui-1` (merge main, scope locators to `main`), then `ui-3b-source-label`.
 - Dec 19 23:10. From core-2c: on main, fixture mode marks a new call `seen` 4 s after it is created, so `/try` specs can use the real route for the happy path (QR for about 4 s, then the answer); keep `page.route` only for error cases.
 - Dec 19 22:40. `api-4-read-routes` is merged: `GET /api/calls/[id]` reads real calls, so live payment on `/try` works. Fixture mode adds five demo calls `fx0000000001..5` from `fixtures/api/calls-seed.json`. Merge `origin/main` into `pkg/ui-2-try` before you push again. e2e now forces fixture mode with no operator token, whatever a developer has in local variables.
