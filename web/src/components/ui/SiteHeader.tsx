@@ -6,13 +6,10 @@ import { SourceLabel } from "./SourceLabel";
 import styles from "./SiteHeader.module.css";
 
 const LINKS = [
-  { href: "/try", label: "Try it" },
+  { href: "/try", label: "Try a paid call" },
   { href: "/agents", label: "For agents" },
   { href: "/dashboard", label: "Dashboard" },
 ];
-
-/** These pages name their data source next to the data, so the header does not repeat it. */
-const OWN_LABEL = ["/try", "/dashboard", "/calls/"];
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -25,11 +22,9 @@ export function SiteHeader() {
           <Link key={href} href={href} className={styles.link} aria-current={current(href)}>{label}</Link>
         ))}
       </nav>
-      {!OWN_LABEL.some((path) => pathname.startsWith(path)) && (
-        <span className={styles.source}>
-          <SourceLabel />
-        </span>
-      )}
+      <span className={styles.source}>
+        <SourceLabel />
+      </span>
     </header>
   );
 }

@@ -32,14 +32,6 @@ export function FixtureBanner() {
   return <p className={styles.banner}>Fixture data, no payment was made</p>;
 }
 
-export function SourceLabel({ network }: { network: Network }) {
-  return (
-    <p className={styles.source}>
-      <Status tone="ok">{network === "test" ? "Live, testnet" : "Live, mainnet"}</Status>
-    </p>
-  );
-}
-
 export function ErrorNote({ title, children, action }: { title: string; children: ReactNode; action: ReactNode }) {
   return (
     <div className={styles.error} role="alert">

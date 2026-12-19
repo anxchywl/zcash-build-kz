@@ -72,10 +72,6 @@ export function FixtureBanner() {
   return <p className={styles.banner}>Fixture data, no payment was made</p>;
 }
 
-export function SourceLabel({ network }: { network: Network }) {
-  return <p className={styles.live}>{network === "main" ? "Live, mainnet" : "Live, testnet"}</p>;
-}
-
 export function PanelSkeleton({ label }: { label: string }) {
   return (
     <div className={styles.skeleton} role="status">

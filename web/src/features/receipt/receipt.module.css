@@ -14,8 +14,7 @@
   margin: 0;
 }
 
-.sourceSlot {
-  min-height: 24px;
+.sourceSlot:not(:empty) {
   margin-bottom: 24px;
 }
 

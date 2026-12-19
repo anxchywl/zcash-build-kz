@@ -1,0 +1,36 @@
+.layer {
+  position: absolute;
+  inset: 0 calc(-1 * var(--space-4));
+  z-index: -1;
+  pointer-events: none;
+}
+
+.shape {
+  position: absolute;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.2;
+}
+
+.shape text {
+  fill: currentColor;
+  stroke: none;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.accent { color: var(--color-accent); }
+.ink { color: var(--color-text); }
+.ok { color: var(--color-ok); }
+
+/* one column: the shapes would sit under the text */
+@media (max-width: 1023px) {
+  .wide {
+    /* not display: none, the script needs its place when the window grows */
+    visibility: hidden;
+  }
+}

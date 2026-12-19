@@ -7,7 +7,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
-  max-width: 1152px;
+  max-width: var(--width-content);
   margin: 0 auto;
   padding: 24px 16px 64px;
   font-size: 15px;
@@ -180,7 +180,7 @@
 
 @media (min-width: 768px) {
   .page {
-    padding-top: 32px;
+    padding: 32px 24px 64px;
   }
 
   .stats {

@@ -5,7 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "./parts";
 import styles from "./receipt.module.css";
 
-export function CopyLink() {
+export function CopyLink({ variant }: { variant: "primary" | "secondary" }) {
   const [result, setResult] = useState<"idle" | "copied" | "failed">("idle");
 
   async function copy() {
@@ -20,7 +20,7 @@ export function CopyLink() {
   const Icon = result === "copied" ? Check : Copy;
   return (
     <div className={styles.actions}>
-      <Button variant="primary" onClick={copy}>
+      <Button variant={variant} onClick={copy}>
         <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
         Copy receipt link
       </Button>

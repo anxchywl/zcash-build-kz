@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ChainStatus } from "@/lib/zcash/types";
-import { FixtureBanner, SourceLabel } from "./parts";
+import { FixtureBanner } from "./parts";
 import parts from "./parts.module.css";
 
 const HEALTH_TIMEOUT_MS = 10_000;
@@ -41,17 +41,12 @@ export function useChainSource(): ChainSource {
   return source;
 }
 
-/** Says where the chain data comes from, so fixture data is never taken for a payment. */
+/** Warns about fixture data and about a node that is not ready. The header names a live source. */
 export function SourceLine({ source }: { source: ChainSource }) {
   if (source === null) return <p className={parts.muted}>Checking the data source</p>;
   if (source === "unavailable") {
     return <p className={parts.warning}>Data source unavailable, the health check did not answer</p>;
   }
   if (source.source === "fixture") return <FixtureBanner />;
-  return (
-    <>
-      <SourceLabel network={source.network} />
-      {!source.ready && <p className={parts.warning}>The node is still syncing, payments may show up late</p>}
-    </>
-  );
+  return source.ready ? null : <p className={parts.warning}>The node is still syncing, payments may show up late</p>;
 }

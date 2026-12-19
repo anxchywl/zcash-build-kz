@@ -1,4 +1,6 @@
+/* isolated: the drifting shapes go behind all of its text */
 .main {
+  isolation: isolate;
   display: grid;
   gap: var(--space-8);
   max-width: var(--width-content);
@@ -11,6 +13,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
+}
+
+.hero {
+  position: relative;
 }
 
 .intro {
@@ -30,7 +36,12 @@
   margin-top: var(--space-2);
 }
 
-.section > p,
+.cost {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cost,
 .steps {
   max-width: var(--width-measure);
 }
@@ -164,7 +175,11 @@
   .hero {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     align-items: center;
-    gap: var(--space-7);
+    gap: var(--space-5) var(--space-7);
+  }
+
+  .intro {
+    grid-row: span 2;
   }
 
   .section {
@@ -186,7 +201,8 @@
 }
 
 .proof a,
-.next a {
+.next a,
+.cost a {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);

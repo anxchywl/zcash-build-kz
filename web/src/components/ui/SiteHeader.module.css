@@ -50,6 +50,14 @@
   font-size: var(--text-13);
 }
 
+/* the three links need a phone's whole width, the live label stays next to the name */
+@media (max-width: 767px) {
+  .nav {
+    order: 1;
+    width: 100%;
+  }
+}
+
 @media (min-width: 768px) {
   .header {
     padding: var(--space-3) var(--space-5);

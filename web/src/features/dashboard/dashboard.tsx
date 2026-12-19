@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import type { CallsList, Stats } from "@/features/paywall";
 import { CALLS_LIMIT, CallsTable } from "./calls-table";
 import { topupRate } from "./format";
-import { Button, ErrorNote, FixtureBanner, SourceLabel } from "./parts";
+import { Button, ErrorNote, FixtureBanner } from "./parts";
 import { SignIn } from "./sign-in";
 import { StatsRow } from "./stats-row";
 import { usePolled } from "./use-polled";
@@ -61,7 +61,6 @@ function Panels({ stillOpen, onUnauthorized, onSignedOut }: PanelsProps) {
     <>
       <header className={styles.header}>
         <h1>Dashboard</h1>
-        {stats.data?.source === "zecd" && <SourceLabel network={stats.data.network} />}
         <Button variant="text" pending={signOut === "pending"} onClick={endSession}>
           Sign out
         </Button>
