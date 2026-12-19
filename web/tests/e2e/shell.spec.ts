@@ -63,7 +63,7 @@ test("shapes hidden on a phone drift after the window grows", async ({ page }) =
 test("long code scrolls inside its panel on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  const code = page.getByRole("group", { name: "Code" });
+  const code = page.getByRole("region", { name: "The real 402 from the live site" }).getByRole("group", { name: "Code" });
   expect(await code.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

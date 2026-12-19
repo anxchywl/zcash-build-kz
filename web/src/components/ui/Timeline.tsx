@@ -20,27 +20,20 @@ function useNow(on: boolean): number | null {
   return now;
 }
 
-const SUFFIX: Record<string, string> = { current: ", the current step", future: ", not yet", failed: ", failed", done: "" };
-
-/** "seen 3.8 s" reads as "seen 3.8 seconds", so a screen reader does not spell the units */
-function spoken(text: string): string {
-  return text.replace(/(\d) s\b/g, "$1 seconds").replace(/(\d) min\b/g, "$1 minutes").replace(/(\d) h\b/g, "$1 hours");
-}
-
 export function Timeline({ compact = false, live = false, ...call }: TimelineProps) {
   const now = useNow(live);
   const steps = timelineSteps({ ...call, now }).filter((step) => !compact || step.tone !== "future");
   const list = (
     <ol className={`${styles.steps} ${compact ? styles.compact : styles.full}`} aria-label="Call timeline">
-      {steps.map((step) => {
-        const text = `${step.label}${step.detail && !(compact && step.tone === "failed") ? `, ${step.detail}` : ""}`;
-        return (
-          <li key={step.key} className={`${styles.step} ${styles[step.tone]}`} aria-current={step.tone === "current" ? "step" : undefined}>
-            <span aria-hidden>{text}</span>
-            <span className={styles.hidden}>{spoken(text)}{SUFFIX[step.tone]}</span>
-          </li>
-        );
-      })}
+      {steps.map((step) => (
+        <li key={step.key} className={`${styles.step} ${styles[step.tone]}`} aria-current={step.tone === "current" ? "step" : undefined}>
+          <span className={styles.label}>
+            {step.label}
+            {step.detail && !(compact && step.tone === "failed") && `, ${step.detail}`}
+          </span>
+          {step.tone === "future" && <span className={styles.hidden}>, not yet</span>}
+        </li>
+      ))}
     </ol>
   );
   // the container measures the panel, not the screen; in a table cell it would collapse the column
