@@ -13,23 +13,28 @@ export function useChainStatus(): ChainInfo | "unavailable" | null {
   const [info, setInfo] = useState<ChainInfo | "unavailable" | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let left = false;
+    let controller: AbortController;
     let timer: ReturnType<typeof setTimeout>;
     const check = async () => {
       let next: ChainInfo | null = null;
+      controller = new AbortController();
+      timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
       try {
-        const res = await fetch("/api/health", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
+        const res = await fetch("/api/health", { cache: "no-store", signal: controller.signal });
         const body = (await res.json()) as { ok: boolean; chain?: { source: Source; network: Network } };
         if (body.chain) next = { ok: body.ok, source: body.chain.source, network: body.chain.network };
       } catch {
         // no answer counts as unavailable, the next check decides again
       }
-      if (controller.signal.aborted) return;
+      clearTimeout(timer);
+      if (left) return;
       setInfo(next ?? "unavailable");
       if (!next?.ok) timer = setTimeout(check, RETRY_MS);
     };
     void check();
     return () => {
+      left = true;
       controller.abort();
       clearTimeout(timer);
     };
