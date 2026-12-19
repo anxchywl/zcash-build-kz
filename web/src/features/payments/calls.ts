@@ -82,6 +82,11 @@ export function isPaid({ payment, amountZat, minConfirmations }: Call): boolean 
   return payment.status === "confirmed" || (payment.status === "seen" && minConfirmations === 0);
 }
 
+/** True once the model output was deleted, PURGE_AFTER_HOURS after the call was served. */
+export function isPurged({ servedAt, result }: Call): boolean {
+  return servedAt !== null && result?.output === "";
+}
+
 /** Stores the result once. Later calls return the stored call with its first result. */
 export async function markServed(id: string, result: CallResult): Promise<Call> {
   const parsed = CallResultSchema.parse(result);
