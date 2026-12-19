@@ -164,7 +164,8 @@ export function withPaywall<T>(handler: PaywallHandler<T>, options: PaywallOptio
         result = await handler(req, { call: current, body });
       } catch (err) {
         // the caller gets no reason, so the operator needs it here: this call is paid and not served
-        console.error(`call ${current.id} is paid, but ${route} failed: ${err instanceof Error ? err.message : "unknown error"}`);
+        const reason = err instanceof Error ? err.message.replace(/\p{C}/gu, " ").slice(0, 200) : "unknown error";
+        console.error(`call ${current.id} is paid, but ${route} failed: ${reason}`);
         return errorResponse(502, "The paid service failed", RETRY_HINT);
       }
       if (result.output.trim() === "") return errorResponse(502, "The paid service returned no output", RETRY_HINT);

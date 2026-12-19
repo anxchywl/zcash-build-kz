@@ -253,7 +253,7 @@ describe("withPaywall", () => {
     const id = await issue();
     pay(id, seen);
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    handler.mockRejectedValueOnce(new Error("overpay 402"));
+    handler.mockRejectedValueOnce(new Error("overpay\n402"));
     const res = await POST(request({ text: "hello" }, { payment: header(id) }));
     expect(res.status).toBe(502);
     const body = await res.json();
