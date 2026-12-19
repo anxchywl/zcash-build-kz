@@ -8,7 +8,8 @@ export type TimelineCall = {
   confirmedAt: number | null;
   servedAt: number | null;
   status: PaymentStatus;
-  height: number | null;
+  /** operator views only, the public call has none */
+  height?: number | null;
 };
 
 export type StepTone = "done" | "current" | "future" | "failed";
@@ -37,7 +38,7 @@ export function timelineSteps(call: TimelineCall): TimelineStep[] {
     ...reached.map(({ key, at }): TimelineStep => ({
       key,
       label: `${key} ${formatElapsed(at - call.createdAt)}`,
-      detail: key === "confirmed" && call.height !== null ? `block ${call.height}` : undefined,
+      detail: key === "confirmed" && call.height ? `block ${call.height}` : undefined,
       tone: "done",
     })),
   ];

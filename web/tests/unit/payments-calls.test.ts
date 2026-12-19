@@ -160,11 +160,12 @@ describe("lists and public view", () => {
     expect(view.address).toBe(call.address);
   });
 
-  it("toPublic also drops the address, memo and txids", async () => {
+  it("toPublic also drops the address, memo, txids and block height", async () => {
     const call = await markServed((await createCall(input)).id, result);
-    const view = toPublic({ ...call, payment: { ...call.payment, txids: ["c".repeat(64)] } });
+    const view = toPublic({ ...call, payment: { ...call.payment, txids: ["c".repeat(64)], height: 4762781 } });
     for (const key of ["requestHash", "address", "memo"]) expect(view).not.toHaveProperty(key);
     expect(view.payment).not.toHaveProperty("txids");
+    expect(view.payment).not.toHaveProperty("height");
     expect(view.result).toEqual({ model: "test-model", costCents: 0.2 });
     expect(JSON.stringify(view)).not.toContain(call.address);
   });

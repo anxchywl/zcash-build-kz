@@ -8,7 +8,7 @@ const IdSchema = CallSchema.shape.id;
 const fail = (status: number, error: string, hint?: string) =>
   NextResponse.json(ApiErrorSchema.parse({ error, hint }), { status });
 
-/** Public: anyone with the id sees the call without its address, memo or txids. */
+/** Public: anyone with the id sees the call without its address, memo, txids or block height. */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = IdSchema.safeParse((await params).id);
   if (!id.success) return fail(400, "A call id is 12 lowercase letters or digits");

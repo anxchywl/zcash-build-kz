@@ -26,14 +26,14 @@ test("served call shows proof, timeline and what leaks, under the fixture banner
   await expect(page.getByText("Paid and served")).toBeVisible();
   await expect(page.getByText("Fixture data, no payment was made")).toBeVisible();
   await expect(page.getByText(/^Live, /)).toHaveCount(0);
-  await expect(page.getByRole("definition").filter({ hasText: "4760290" })).toBeVisible();
+  await expect(page.getByText("4760290")).toHaveCount(0);
   await expect(page.getByText("openai/gpt-5-mini")).toBeVisible();
   await expect(page.getByText("$0.0008")).toBeVisible();
   await expect(page.getByRole("list", { name: "Call timeline" }).getByRole("listitem")).toHaveText([
     "402 issued",
     "seen 4 s",
     "served 6 s",
-    "confirmed 52 s (block 4760290)",
+    "confirmed 52 s",
   ]);
   const table = page.getByRole("table");
   for (const detail of ["Sender", "Amount", "Memo", "Link between calls"]) {
@@ -90,7 +90,7 @@ test("overpaid and late payments are stated", async ({ page }) => {
 });
 
 test("a served call whose payment left the chain says so", async ({ page }) => {
-  await mockCall(page, { payment: { status: "requested", paidZat: 0, seenAt: null, confirmedAt: null, height: null } });
+  await mockCall(page, { payment: { status: "requested", paidZat: 0, seenAt: null, confirmedAt: null } });
   await page.goto("/calls/fx0000000001");
   await expect(page.getByText("Served, payment no longer on chain")).toBeVisible();
 });

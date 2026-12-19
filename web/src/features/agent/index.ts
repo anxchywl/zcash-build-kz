@@ -120,8 +120,7 @@ async function run(args: string[], simulated: boolean, out: Print, fetchImpl: ty
     out("retry: the API answered 200 to the request that names the call");
     out(`output (${SIMULATED}): ${paid.output}`);
   } else {
-    const { height } = paid.call.payment;
-    if (seen) out(minConfirmations > 0 && height ? `confirmed at block ${height}` : seen);
+    if (seen) out(minConfirmations > 0 ? `confirmed, the API asks for ${minConfirmations} ${minConfirmations === 1 ? "confirmation" : "confirmations"}` : seen);
     out(`output: ${paid.output}`);
   }
   out(`receipt: ${new URL(paid.receiptUrl, url).href}`);

@@ -56,9 +56,10 @@ export function describeOutcome({ payment, servedAt, minConfirmations }: CallPub
   }
 }
 
-export function describeBlock({ payment }: CallPublic): string {
-  if (payment.height !== null) return String(payment.height);
-  return payment.seenAt !== null ? "Not in a block yet. Reload to check again." : "None";
+export function describeConfirmed({ payment }: CallPublic): string {
+  if (payment.confirmedAt !== null) return "Yes";
+  if (payment.seenAt === null) return "No payment on chain now";
+  return payment.status === "underpaid" ? "Not paid in full" : "Not yet. Reload to check again.";
 }
 
 const utc = new Intl.DateTimeFormat("en-GB", {
