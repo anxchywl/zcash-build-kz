@@ -26,10 +26,10 @@ const TILE = (
 
 /** Home places in percent of the layer, so the set reads the same on any screen. */
 const SHAPES: { art: ReactNode; size: number; x: number; y: number; turn: number; tone: string; wide?: boolean }[] = [
-  { art: COIN, size: 46, x: 3, y: 12, turn: -12, tone: styles.accent, wide: true },
+  { art: COIN, size: 46, x: 4, y: -1, turn: -12, tone: styles.accent, wide: true },
   { art: TILE, size: 64, x: 44, y: 4, turn: 10, tone: styles.ink, wide: true },
   { art: SHIELD, size: 52, x: 90, y: 8, turn: 12, tone: styles.ok },
-  { art: QR, size: 48, x: 2, y: 78, turn: -14, tone: styles.ink },
+  { art: QR, size: 48, x: 3, y: 89, turn: -14, tone: styles.ink, wide: true },
   { art: COIN, size: 32, x: 51, y: 52, turn: 16, tone: styles.accent, wide: true },
   { art: COIN, size: 40, x: 95, y: 58, turn: 8, tone: styles.accent },
   { art: TILE, size: 56, x: 22, y: 90, turn: -8, tone: styles.accent, wide: true },

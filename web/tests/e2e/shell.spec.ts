@@ -31,6 +31,15 @@ test("the toll keeper takes a coin when the hero button is pointed at, then rest
   await expect(keeper).not.toHaveAttribute("data-act", "paid", { timeout: 6000 });
 });
 
+test("a payment waits for the running action to end", async ({ page }) => {
+  await page.goto("/");
+  const keeper = page.getByTestId("keeper");
+  await expect(keeper).toHaveAttribute("data-act", /look|tip|guard|beep/, { timeout: 9000 });
+  await page.getByRole("main").getByRole("link", { name: "Try a paid call" }).first().hover();
+  expect(await keeper.getAttribute("data-act")).not.toBe("paid");
+  await expect(keeper).toHaveAttribute("data-act", "paid", { timeout: 1000 });
+});
+
 test("nothing moves in the hero with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
