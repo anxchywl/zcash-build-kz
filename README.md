@@ -309,7 +309,7 @@ npm run test:e2e
 
 ### Check the real payments
 
-`docs/evidence.json` lists payments our team made itself: five paid testnet calls, two of them through our MCP server by a test client, not a language model, and [one sale on mainnet](#the-real-sale) with the top-up it funded. A real model answered every call, through Overpay. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
+`docs/evidence.json` lists payments our team made itself: six paid testnet calls, three of them through our MCP server by a test client, not a language model, and [one sale on mainnet](#the-real-sale) with the top-up it funded. A real model answered every call, through Overpay. [docs/evidence.md](docs/evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
 
 ```bash
 npm run audit:payments
@@ -335,6 +335,7 @@ The command ends with `result: every check that ran passed`. It exits with 1 whe
 - **Records are kept.** The store holds each call's address, memo, txids and amount with no end date. Only the model output is deleted.
 - **The rate limit needs one proxy in front.** It reads the address that the proxy adds last to `x-forwarded-for`, so the app port must not be public. A caller with many IPv6 addresses can still get around it.
 - **Every 402 leaves a trace.** An unpaid call also uses up a new address and a row in the store, and both stay. Each status check reads the wallet's whole payment list. This is fine for a demo, not for heavy traffic.
+- **It depends on Overpay and the model seller.** On December 20, 2026 Overpay rejected every order for the OpenAI model we used, and paid calls answered 502 until we set `OVERPAY_MODEL` to a DeepSeek model. The payments were kept and the calls were served on a retry. There is no automatic switch to another model.
 - **Text answers only.** A paid route returns one text output with a model name and a cost.
 - **Early software.** zecd is a release candidate. Zatoll has had no outside security audit.
 - **Simulated parts.** In fixture mode the payments, the summaries, the five dashboard calls and the Overpay balance are not real.
