@@ -362,7 +362,7 @@ A clip recorded by Askar by Sunday 15:00, not live at 18:00. Text through the wh
 - Fallback: none by simulation. No sale by 15:00: cut S13 to S15, see "If the sale did not happen".
 
 **S14, 2:29 to 2:38**
-- Screen: terminal, `npm run topup -- --from-calls [callId]` and the printed mainnet txid, readable for at least 2 s. A visible cut and the clock show the wait for 10 confirmations. Text: the txid in monospace.
+- Screen: terminal, `npm run topup -- --from-calls [callId]` (the plan), then the same line with `--send` and the printed mainnet txid, readable for at least 2 s. A visible cut and the clock show the wait for 10 confirmations. Text: the txid in monospace.
 - Voice: "After ten confirmations, topup sent what that call earned, minus the network fee, to Overpay, which sells us the model."
 - Prepares: Askar, clip B08.
 - Fallback: if the clip is unreadable, the mainnet explorer page of the top-up txid, dated.
