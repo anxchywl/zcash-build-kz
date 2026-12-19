@@ -1,6 +1,6 @@
 import { Button, Mono } from "@/components/ui";
 import { Comparison } from "./Comparison";
-import { COST, HERO_CODE, ROUTE_CODE, ROUTE_LINES, STEPS } from "./content";
+import { CIPHERPAY_URL, COST, HERO_CODE, ROUTE_CODE, STEPS } from "./content";
 import styles from "./Landing.module.css";
 
 export function Landing() {
@@ -34,15 +34,18 @@ export function Landing() {
       </section>
 
       <section className={styles.section} aria-labelledby="route">
-        <h2 id="route">Make your own route paid in {ROUTE_LINES} lines</h2>
+        <h2 id="route">Make your own route paid in 5 lines</h2>
         <div className={styles.code}>
-          <Mono value={ROUTE_CODE} block copy copyLabel="Copy code" />
+          <Mono value={ROUTE_CODE} block scroll copy copyLabel="Copy code" />
         </div>
       </section>
 
       <section className={styles.section} aria-labelledby="compare">
         <h2 id="compare">How it compares</h2>
-        <Comparison />
+        <div>
+          <Comparison />
+          <a href={CIPHERPAY_URL} className={styles.source}>Source for the CipherPay column: its README on GitHub</a>
+        </div>
       </section>
 
       <section className={styles.section} aria-labelledby="cost">

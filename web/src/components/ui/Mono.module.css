@@ -47,6 +47,16 @@
   overflow-wrap: anywhere;
 }
 
+.scroll .pre {
+  overflow-x: auto;
+}
+
+.scroll .line {
+  padding-left: 0;
+  text-indent: 0;
+  white-space: pre;
+}
+
 .copyGroup {
   display: inline-flex;
   align-items: center;
@@ -85,7 +95,16 @@
   flex-direction: row-reverse;
 }
 
-/* on phones the copy button gets its own row, so code keeps the full width */
+/* the copy button gets its own row here and on phones, so code keeps the full width */
+.scroll {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.scroll .copyGroup {
+  align-self: flex-end;
+}
+
 @media (max-width: 767px) {
   .block {
     flex-direction: column;

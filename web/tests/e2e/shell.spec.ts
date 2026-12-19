@@ -14,6 +14,21 @@ test("landing explains z402 and links to the try page and the dashboard", async 
   await expect(main.getByRole("table", { name: "How it compares" }).getByRole("row")).toHaveCount(5);
 });
 
+for (const path of ["/", "/dashboard", "/calls/fx0000000001"]) {
+  test(`title of ${path} names z402 once`, async ({ page }) => {
+    await page.goto(path);
+    expect((await page.title()).match(/z402/g)).toHaveLength(1);
+  });
+}
+
+test("long code scrolls inside its panel on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const code = page.getByRole("group", { name: "Code" });
+  expect(await code.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
 test("header never claims live data in fixture mode", async ({ page }) => {
   const health = page.waitForResponse("**/api/health");
   await page.goto("/");
@@ -49,8 +64,8 @@ test("copy button copies the whole route example", async ({ page, context }) => 
   await page.getByRole("button", { name: "Copy code" }).click();
   await expect(page.getByText("Copied", { exact: true })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied.split("\n")).toHaveLength(7);
-  await expect(page.getByRole("heading", { name: "Make your own route paid in 7 lines" })).toBeVisible();
+  expect(copied.split("\n")).toHaveLength(5);
+  await expect(page.getByRole("heading", { name: "Make your own route paid in 5 lines" })).toBeVisible();
 });
 
 test("health route reports fixture source", async ({ request }) => {

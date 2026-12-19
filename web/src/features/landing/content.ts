@@ -7,9 +7,9 @@ export const HERO_CODE = `export const POST = withPaywall(handler, {
 
 export const ROUTE_CODE = `import { SummarizeRequestSchema, withPaywall } from "@/features/paywall";
 import { handler } from "./handler";
-${HERO_CODE}`;
-
-export const ROUTE_LINES = ROUTE_CODE.split("\n").length;
+export const POST = withPaywall(handler, {
+  route: "summarize", priceZat: 100_000, schema: SummarizeRequestSchema, description: "One summary",
+});`;
 
 export const STEPS = [
   "The agent calls your route with no payment.",
@@ -22,7 +22,7 @@ export const COMPARISON = {
   columns: ["z402", "x402 on public chains", "CipherPay x402 on Zcash"],
   rows: [
     { label: "Payer visible on chain", cells: ["No", "Yes", "No"] },
-    { label: "Amount visible on chain", cells: ["No, only the network fee", "Yes", "No, only the network fee"] },
+    { label: "Amount visible on chain", cells: ["No", "Yes", "No"] },
     {
       label: "Account needed",
       cells: ["None", "None to pay. Some facilitators ask the seller for one", "The seller registers for an API key"],
@@ -38,5 +38,7 @@ export const COMPARISON = {
   ],
 };
 
+export const CIPHERPAY_URL = "https://github.com/atmospherelabs-dev/cipherpay-x402";
+
 export const COST =
-  "The payer adds a 10000 zat network fee to a 100000 zat call. That is 10 percent at this price and less at higher prices. One agent wallet split into 12 notes pays for about 3 to 4 calls a minute.";
+  "The payer adds a 10000 zat network fee to a 100000 zat call. The fee is visible on chain, the amount is not. The fee is 10 percent at this price and less at higher prices. One agent wallet split into 12 notes pays for about 3 to 4 calls a minute.";

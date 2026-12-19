@@ -67,6 +67,14 @@
   font-family: var(--font-mono);
 }
 
+.source {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  margin-top: var(--space-2);
+  font-size: var(--text-13);
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -152,7 +160,7 @@
   }
 
   .section {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 11fr);
     gap: var(--space-7);
   }
 }
