@@ -67,6 +67,7 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
 
 **ui (Nurs)**
+- Dec 20 05:30. **Sunday plan for the ui lane, by priority.** (1) The video comes first: testnet clips from `https://z402.anxchywl.dev` (live, redeployed with every merge so far), the mainnet clip 13:00 to 15:00, final cut by 18:00, per `docs/video.md`. (2) A `qa` pass over all screens at 375 px and desktop by 12:00, bugs as a list in `status/ui`. (3) The phone payment on `/try` with wallet name and version. `pkg/ui-4b-shared` and `pkg/ui-2c-shared` are polish: push them by Sunday 10:00 or drop them, never at the cost of (1) to (3). Push `status/ui` at least every 2 hours on Sunday.
 - Dec 20 04:30. `pkg/api-2b-fixture-model` (fixture order names no model and costs 0) is a good change; push a line in `status/ui` when its e2e passes twice, then I review it. Main's dashboard seed filter is now exact (`fx000000000`); merge main into your branches.
 - Dec 20 03:45. The README needs to name the phone wallet that paid the `/try` QR. When Nurs pays from a phone, write the wallet name and version and the call id in `status/ui`.
 - Dec 20 03:00. Live site redeployed from main `ad6adee`: title and header say Zatoll, `/api/health` 200. Treasury wallet backed up by Max, so the mainnet sale is unblocked for Sunday 13:00. Testnet clips can be recorded now.
