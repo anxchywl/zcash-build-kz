@@ -53,10 +53,10 @@ export const CallOperatorSchema = CallSchema.omit({ requestHash: true, result: t
 });
 export type CallOperator = z.infer<typeof CallOperatorSchema>;
 
-/** What anyone with a call id sees (receipt, polling): no address, memo or txids, so the
- *  web app never republishes what the viewing key protects. */
+/** What anyone with a call id sees (receipt, polling): no address, memo, txids or block
+ *  height, so the web app never republishes what the viewing key protects. */
 export const CallPublicSchema = CallOperatorSchema.omit({ address: true, memo: true, payment: true, result: true }).extend({
-  payment: PaymentSchema.omit({ txids: true }),
+  payment: PaymentSchema.omit({ txids: true, height: true }),
   result: CallResultSchema.omit({ output: true, overpayOrderId: true }).nullable(),
 });
 export type CallPublic = z.infer<typeof CallPublicSchema>;

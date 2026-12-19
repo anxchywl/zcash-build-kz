@@ -118,7 +118,6 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
           confirmedAt={call?.payment.confirmedAt ?? null}
           servedAt={call?.servedAt ?? null}
           status={status}
-          height={call?.payment.height ?? null}
         />
       )}
 

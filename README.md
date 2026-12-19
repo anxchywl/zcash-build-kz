@@ -142,7 +142,7 @@ All chain access goes through [zecd](https://github.com/zecrocks/zecd) 0.11.0-rc
 | Payer, seller and amount | hidden on the public chain | the 402 states the price, so the amount is easy to guess. The fee, the number of actions and the block time are public |
 | Amount and memo of each payment | the API operator, through the viewing key | a stolen viewing key shows every incoming payment, and the outgoing ones if that wallet spends. It cannot spend |
 | Who called the API | the API server sees the IP address and the time | the server can tie an IP address to a payment by timing |
-| The public receipt | anyone with its link | the amount, the block height and the times, but not the address, memo or txid. The height and time narrow the payment down to a few transactions |
+| The public receipt | anyone with its link | the amount and the times, but not the address, memo, txid or block height. The times still narrow the payment down to a few transactions |
 | The text you send | the API server, Overpay and the model provider | it is not end-to-end private. We store only its hash and delete the output 24 hours after serving |
 | The wallets' network traffic | the light server (`testnet.zec.rocks`) | it sees the daemon's IP address and when it syncs or sends |
 

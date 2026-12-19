@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { CallPublic } from "@/features/payments";
 import { CopyLink } from "./CopyLink";
-import { describeBlock, describeOutcome, formatCost, formatTime } from "./describe";
+import { describeConfirmed, describeOutcome, formatCost, formatTime } from "./describe";
 import { DisclosureTable } from "./DisclosureTable";
 import { Amount, Status } from "./parts";
 import styles from "./receipt.module.css";
@@ -29,7 +29,7 @@ export function ReceiptView({ call }: { call: CallPublic }) {
   const facts: [string, ReactNode][] = [
     ["Price", <Amount key="price" zat={call.amountZat} network={call.network} />],
     ["Paid", <Paid key="paid" call={call} />],
-    ["Block height", describeBlock(call)],
+    ["Confirmed", describeConfirmed(call)],
     ["Network", call.network === "test" ? "Zcash testnet" : "Zcash mainnet"],
     ["API route", call.route],
     ["Issued", formatTime(call.createdAt)],
@@ -54,7 +54,6 @@ export function ReceiptView({ call }: { call: CallPublic }) {
           confirmedAt={payment.confirmedAt}
           servedAt={call.servedAt}
           status={payment.status}
-          height={payment.height}
         />
         <CopyLink />
       </header>

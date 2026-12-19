@@ -28,9 +28,9 @@ Public: that a transaction happened, its fee, its number of actions and its bloc
 - The IP address and time of every request. The server knows when it issued a 402 and when the payment appeared, so it can tie an IP address to a transaction. Zatoll does nothing against this. A payer who cares can use Tor or a proxy.
 - Which calls came from the same IP address, even though each call has its own address.
 
-The public receipt shows the status, the amount, the block height, the times, the model and its cost. It leaves out the address, the memo and the txids.
+The public receipt shows the status, the amount, the times, the model and its cost. It leaves out the address, the memo, the txids and the block height.
 
-This still leaks something. The block height and the time narrow the payment down to the shielded transactions of one block, which on a quiet chain can be a single one. Someone with the receipt link can then guess the txid. The chain still hides the payer, the seller and the amount of that transaction, but the receipt states the amount. Share a receipt link only with people who may know this.
+This still leaks something. The times show when the payment was seen and confirmed, and block times are public, so they narrow the payment down to the shielded transactions of one block, which on a quiet chain can be a single one. Someone with the receipt link can then guess the txid. The chain still hides the payer, the seller and the amount of that transaction, but the receipt states the amount. Share a receipt link only with people who may know this.
 
 ## What a stolen viewing key reveals
 
