@@ -15,9 +15,11 @@ export function Comparison() {
         </tr>
       </thead>
       <tbody role="rowgroup">
-        {rows.map(({ label, cells }) => (
+        {rows.map(({ label, href, cells }) => (
           <tr key={label} role="row">
-            <th scope="row" role="rowheader">{label}</th>
+            <th scope="row" role="rowheader">
+              {href ? <a href={href} className={styles.project}>{label}</a> : label}
+            </th>
             {cells.map((cell, i) => (
               <td key={columns[i]} role="cell" data-column={columns[i]}>{cell}</td>
             ))}

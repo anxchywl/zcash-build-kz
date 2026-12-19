@@ -1,15 +1,16 @@
-// Same content as the README: when one changes, change the other.
+// The comparison and the cost say the same as the README: when one changes, change the other.
 export const HERO_CODE = `export const POST = withPaywall(handler, {
   route: "summarize", priceZat: 100_000,
   schema: SummarizeRequestSchema,
   description: "One summary",
 });`;
 
+/** A whole route file that runs as it is. */
 export const ROUTE_CODE = `import { SummarizeRequestSchema, withPaywall } from "@/features/paywall";
-import { handler } from "./handler";
-export const POST = withPaywall(handler, {
-  route: "summarize", priceZat: 100_000, schema: SummarizeRequestSchema, description: "One summary",
-});`;
+export const POST = withPaywall(
+  async (_req, { body }) => ({ output: body.text.toUpperCase(), model: "none", costCents: 0 }),
+  { route: "shout", priceZat: 100_000, schema: SummarizeRequestSchema, description: "In capitals" },
+);`;
 
 export const STEPS = [
   "The agent calls your route with no payment.",
@@ -19,26 +20,39 @@ export const STEPS = [
 ];
 
 export const COMPARISON = {
-  columns: ["Zatoll", "x402 on public chains", "CipherPay x402 on Zcash"],
+  columns: ["Payer visible on chain", "Amount visible on chain", "Account needed", "Who checks the payment"],
   rows: [
-    { label: "Payer visible on chain", cells: ["No", "Yes", "No"] },
-    { label: "Amount visible on chain", cells: ["No", "Yes", "No"] },
+    { label: "Zatoll", href: null, cells: ["No", "No", "None", "Your server, with its own viewing key"] },
     {
-      label: "Account needed",
-      cells: ["None", "None to pay. Some facilitators ask the seller for one", "The seller registers for an API key"],
+      label: "x402 on public chains",
+      href: "https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_evm.md",
+      cells: ["Yes", "Yes", "None for the payer", "A facilitator or your server"],
     },
     {
-      label: "Who checks the payment",
+      label: "CipherPay x402",
+      href: "https://github.com/atmospherelabs-dev/cipherpay-x402",
+      cells: ["No", "No", "The seller has a CipherPay API key", "CipherPay, with the seller's viewing key"],
+    },
+    {
+      label: "Kage",
+      href: "https://github.com/nickthelegend/zec-shielded-x402",
+      cells: ["No", "No", "None for the payer", "A facilitator, with the seller's incoming viewing key"],
+    },
+    {
+      label: "oynozan/z402",
+      href: "https://github.com/oynozan/z402",
       cells: [
-        "Your server, with its own viewing key",
-        "Your server or a facilitator",
-        "CipherPay, with the viewing key you give it",
+        "No, the deposits are shielded",
+        "Deposits are hidden, calls are not on chain",
+        "The seller registers with the facilitator",
+        "A facilitator, by signed vouchers",
       ],
     },
   ],
 };
 
-export const CIPHERPAY_URL = "https://github.com/atmospherelabs-dev/cipherpay-x402";
+export const COMPARISON_SOURCE =
+  "From each project's own documentation, read on December 19, 2026. We have not run them. oynozan/z402 is a separate project, not related to Zatoll.";
 
 export const COST =
   "The payer adds a 10000 zat network fee to a 100000 zat call. The fee is visible on chain, the amount is not. The fee is 10 percent at this price and less at higher prices. One agent wallet split into 12 notes pays for about 12 calls every 2 minutes, while its change confirms.";

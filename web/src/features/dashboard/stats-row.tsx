@@ -30,7 +30,7 @@ function Totals({ stats }: { stats: Stats }) {
         <div>
           <dt>{testnet ? "Earned (testnet)" : "Earned"}</dt>
           <dd>
-            <Amount zat={stats.earnedZat} />
+            <Amount zat={stats.earnedZat} network={stats.network} />
           </dd>
         </div>
         <div>
@@ -53,7 +53,7 @@ function Totals({ stats }: { stats: Stats }) {
       {topup ? (
         <div className={styles.topup}>
           <span>
-            Last top-up {formatCents(topup.amountCents)} for <Amount zat={topup.amountZat} />,{" "}
+            Last top-up {formatCents(topup.amountCents)} for <Amount zat={topup.amountZat} network={topup.network} />,{" "}
             <time dateTime={new Date(topup.at * 1000).toISOString()} title={formatDate(topup.at)}>
               {formatTime(topup.at)}
             </time>

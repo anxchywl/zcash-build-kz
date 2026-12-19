@@ -1,11 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { describeConfirmed } from "@/features/receipt/describe";
+import { describeConfirmed, nextStep } from "@/features/receipt/describe";
 import { CallPublicSchema } from "@/features/payments";
 import fixtures from "../../fixtures/api/calls-public.json";
 
 const base = CallPublicSchema.parse(fixtures.calls[0]);
 const row = (payment: Partial<typeof base.payment>) =>
   describeConfirmed({ ...base, payment: { ...base.payment, seenAt: null, confirmedAt: null, ...payment } });
+
+describe("next step of a receipt", () => {
+  const step = (over: Partial<typeof base>, payment: Partial<typeof base.payment> = {}) =>
+    nextStep({ ...base, servedAt: null, route: "summarize", ...over, payment: { ...base.payment, status: "requested", paidZat: 0, ...payment } });
+
+  it("leads an unserved call on, and never asks a payer to start again", () => {
+    expect(step({})?.href).toBe(`/try?call=${base.id}`);
+    expect(step({}, { status: "underpaid", paidZat: 5 })?.href).toBe(`/try?call=${base.id}`);
+    expect(step({}, { status: "expired" })?.href).toBe("/try");
+    expect(step({ route: "translate" })?.href).toBe("/try");
+    expect(step({ route: "translate" }, { status: "seen", paidZat: 5 })).toBeNull();
+    expect(step({ servedAt: 10 })).toBeNull();
+  });
+});
 
 describe("confirmed row of the receipt", () => {
   it("is true for every status", () => {

@@ -56,6 +56,9 @@ test("shows the QR and amount of a real 402, then the paid summary", async ({ pa
   await expect(qr(page)).toBeVisible();
   await expect(page.getByText("0.001 TAZ")).toBeVisible();
   await expect(page.getByText("testnet, no real value")).toBeVisible();
+  await expect(page.getByText(/in shielded TAZ, testnet coins with no value/)).toBeVisible();
+  const until = new Date(accepts[0].extra.expiresAt * 1000).toISOString();
+  await expect(page.getByText(/^Pay before \d\d:\d\d your time\.$/).locator("time")).toHaveAttribute("datetime", until);
   await expect(page.getByRole("button", { name: "Check payment now" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveAttribute("href", accepts[0].extra.uri);
   await expectNoSidewaysScroll(page);

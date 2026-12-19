@@ -6,7 +6,7 @@ import { ActiveCall } from "./active-call";
 import { postSummarize, type Problem } from "./api";
 import { messageFor } from "./messages";
 import { ErrorNote, PanelSkeleton } from "./parts";
-import { SourceLine, useChainSource } from "./source-line";
+import { SourceLine, useChainSource, type ChainSource } from "./source-line";
 import { markFresh, saveCall } from "./storage";
 import { EXAMPLE_TEXT } from "./text";
 import { TextStep } from "./text-step";
@@ -80,6 +80,12 @@ function Steps({ sourceKnown }: { sourceKnown: boolean }) {
   );
 }
 
+/** Testnet coins are TAZ. Until the server names its network, the text names no coin. */
+function coinName(source: ChainSource): string {
+  if (source === null || source === "unavailable") return "with a shielded Zcash payment";
+  return source.network === "main" ? "in shielded ZEC" : "in shielded TAZ, testnet coins with no value,";
+}
+
 export function TryScreen() {
   const source = useChainSource();
   return (
@@ -87,7 +93,7 @@ export function TryScreen() {
       <header className={styles.header}>
         <SourceLine source={source} />
         <h1>Pay for one summary</h1>
-        <p>Paste a text, pay for it in shielded ZEC from your phone, and read the summary here. No account, no card.</p>
+        <p>Paste a text, pay for it {coinName(source)} from your phone, and read the summary here. No account, no card.</p>
       </header>
       <Suspense fallback={<PanelSkeleton label="Loading the page" />}>
         <Steps sourceKnown={source !== null} />

@@ -56,6 +56,13 @@ export function describeOutcome({ payment, servedAt, minConfirmations }: CallPub
   }
 }
 
+/** Where an unserved call goes on. Only summaries can be paid and collected on /try. */
+export function nextStep({ id, route, servedAt, payment }: CallPublic): { href: string; label: string } | null {
+  if (servedAt !== null) return null;
+  if (route === "summarize" && payment.status !== "expired") return { href: `/try?call=${id}`, label: "Open the payment page" };
+  return payment.paidZat === 0 ? { href: "/try", label: "Start a new call" } : null;
+}
+
 export function describeConfirmed({ payment }: CallPublic): string {
   if (payment.confirmedAt !== null) return "Yes";
   if (payment.seenAt === null) return "No payment on chain now";

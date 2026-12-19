@@ -7,7 +7,7 @@ import { seedCall } from "@/lib/fixture-seed";
 type Props = { params: Promise<{ id: string }> };
 
 const base: Metadata = {
-  description: "Proof that one API call was paid in shielded ZEC and served.",
+  description: "Proof that one API call was paid with a shielded Zcash payment and served.",
   // the call id in the URL is a bearer reference, so receipts stay out of search engines
   robots: { index: false, follow: false },
 };

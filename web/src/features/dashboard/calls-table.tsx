@@ -88,10 +88,10 @@ function Row({ call, rate }: { call: CallOperator; rate: number | null }) {
       </td>
       <td role="cell" data-label="Amount" className={styles.number}>
         <span>
-          <Amount zat={call.amountZat} />
+          <Amount zat={call.amountZat} network={call.network} />
           {payment.paidZat > 0 && payment.paidZat !== call.amountZat && (
             <small>
-              paid <Amount zat={payment.paidZat} />
+              paid <Amount zat={payment.paidZat} network={call.network} />
             </small>
           )}
         </span>
