@@ -12,9 +12,32 @@ Idea chosen: **z402, shielded pay per call** for APIs and AI agents. Category VI
 Frozen on main: schemas in `web/src/features/payments/schema.ts` and `web/src/features/paywall/schema.ts`, API fixtures in `web/fixtures/api/`, route stubs that serve them, new variable names in `web/.env.example`, `tsx` and `lucide-react` installed.
 
 Start now, in parallel:
-- core (Askar): `core-1-calls`, `core-3-agent`; then `core-2-refresh`, `core-4-topup`, `core-6-audit`; `core-5-fixtures` goes to Codex in Askar's lead
+- core (Askar): `core-1-calls` merged; now `core-2-refresh`, `core-3-agent`, `core-1b-purge`, fix `core-5-fixtures`; then `core-4-topup`, `core-6-audit`, `core-5b-recorded`
 - api (Max): `api-1-paywall`, `api-2-overpay`, `api-5-readme` skeleton; then `api-3-summarize`, `api-4-read-routes`
 - ui (Nurs): `ui-1-design-landing`, `ui-2-try`, `ui-3-dashboard`, `ui-4-receipt` against the stubs; `ui-5-video` script
+
+## Notes for lanes
+The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
+
+**core (Askar)**
+- Dec 19 19:50. `core-1-calls` merged. `core-2-refresh` is ready: start it now.
+- Dec 19 19:50. `core-5-fixtures` review failed, do not merge yet. Fix on the same branch and push:
+  1. `web/infra/zecd/setup.sh:70-75` and `:115` write both mnemonics to `$home/secrets`, outside the zecd datadir. Do not store seeds outside the datadir; the human backs up the seed from zecd's own export, by hand.
+  2. `web/infra/zecd/setup.sh:117-122` keeps the UFVK in `secrets/paywall-ufvk.txt` after import and passes it as an argument (visible in `ps`). Pass it on stdin if zecd accepts that, else say so in a comment, and delete the file once the watch import succeeds.
+  3. `*-init.log`, `export.log`, `watch-init.log` can hold keys: do not keep them, or redact before writing.
+  The recorded fixtures (`fixtures/chain/default.json` with `recordedFrom: testnet`) go on a second branch `pkg/core-5b-recorded` after `core-2` lands.
+- Dec 19 19:50. Added after the judge run (commit `28bac94`):
+  - `core-1b-purge`, new small branch `pkg/core-1b-purge`, files `src/features/payments/` except `schema.ts`, `match.ts`, `refresh.ts`: the model output is purged `PURGE_AFTER_HOURS` (default 24) after serve, inside `readStore()` (`result.output` becomes an empty string); export `isPurged(call)`; tests. The prompt is never stored, only its hash.
+  - `core-3`: in fixture mode `npm run agent` runs the whole loop (402, simulated pay, 200); every output line starts with `simulated, no payment was made:`, no txid printed; a test for that label.
+  - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
+
+**ui (Nurs)**
+- Dec 19 19:50. Added after the judge run (commit `28bac94`):
+  - `ui-1`: three short blocks on the landing: "Make your own route paid in 5 lines" with the code in `Mono`; a comparison table of z402, x402 on public chains and other Zcash 402 work; a cost line (10000 zat fee on a 100000 zat call, about 3 to 4 calls a minute from a 12-note wallet). Take the text from the brief until api-5 sends the final wording.
+  - `ui-5`: in beat 4 or 5 show the `--decrypt` output from `docs/audit-decrypt.txt` for 2 to 3 seconds.
+
+**api (Max)**
+- Dec 19 19:50. `api-1-paywall` and `api-2-overpay` running. api-2 waits for Max: Overpay key in `web/.env` and a yes for one live inference order.
 
 ## Next up
 - Saturday night: agent wallet funded and split into 12 notes (Askar); mainnet zecd with an empty `treasury` and `treasury_watch` (Askar); about 0.004 ZEC in Max's own shielded wallet
