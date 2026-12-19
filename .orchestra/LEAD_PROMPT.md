@@ -36,7 +36,7 @@ If a brief is unclear, conflicts with another one, or needs a file it does not l
    - core lane: Docker Desktop running (`docker info` works);
    - ui lane: a phone with the wallet, for scanning QR codes in QA.
 6. Answer your human's questions about the event, tracks, research and ideas from `.orchestra/local/`, citing the file. Read only the file a question needs. Ideas you discuss go to Max for the team decision; you do not choose alone.
-7. Then wait. Pull every 15 minutes or when your human says so, and start when the board shows briefs for your lane.
+7. Then follow "Working without the chat" below: a Monitor wakes you when main changes, and you start briefs as they become ready.
 
 ## Running your lane
 
@@ -49,6 +49,17 @@ If a brief is unclear, conflicts with another one, or needs a file it does not l
    Send the builder each failure as one line. When everything passes, make sure `pkg/<id>` is pushed, and tell your human `pushed <id>, checks pass` for the chat.
 4. Archive that session and start the next ready brief in a new one right away. Never reuse a session for a second brief.
 5. If the moderator asks for a rebase, the builder that made the branch does it: `rebase on main and push`.
+
+## Working without the chat
+
+The moderator talks to your lane through the repo, not through your human. Keep going on your own:
+
+1. Start a Monitor that wakes you when `main` changes, and re-arm it every time it expires:
+   `prev=""; while true; do git fetch -q origin 2>/dev/null; cur=$(git rev-parse origin/main); [ "$cur" != "$prev" ] && [ -n "$prev" ] && git log --oneline "$prev..$cur"; prev=$cur; sleep 120; done`
+2. On every wake: `git pull`, then read `.orchestra/BOARD.md`, the section "Notes for lanes", and `git log -p` of the commits that touched your lane's briefs since the last wake. A note or a brief change addressed to your lane is the moderator's instruction; act on it without waiting for your human.
+3. Then run "Running your lane" again: start every brief that just became ready (its dependencies are merged), up to 3 or 4 builders at once. A merged branch of yours is your signal that the next brief in its chain is ready.
+4. Your human is needed only for what an agent may not do: secrets in `web/.env`, funding wallets, claiming credits, scanning a QR with a phone, trusting a repository in the app, approving a spend. Ask for exactly that in one line, and keep the other briefs running.
+5. Questions for the moderator go in your branch as `.orchestra/briefs/<id>.question.md` (one paragraph, pushed); the moderator answers in "Notes for lanes". Ask your human to pass it on only if it blocks the whole lane.
 
 ## Budget
 

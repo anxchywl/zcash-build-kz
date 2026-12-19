@@ -1,0 +1,175 @@
+import { expect, test, type Page } from "@playwright/test";
+import callsFixture from "../../fixtures/api/calls.json";
+import statsFixture from "../../fixtures/api/stats.json";
+
+// The two operator routes and the session route are stubbed, so these tests hold before and after api-4.
+const BANNER = "Fixture data, no payment was made";
+type Reply = { status?: number; json: unknown };
+
+async function stub(page: Page, replies: { stats?: () => Reply; calls?: () => Reply } = {}) {
+  await page.route("**/api/stats", (route) => route.fulfill(replies.stats?.() ?? { json: statsFixture }));
+  await page.route("**/api/calls?*", (route) => route.fulfill(replies.calls?.() ?? { json: callsFixture }));
+}
+
+const rows = (page: Page) => page.getByTestId("call-row");
+
+test("fixtures show totals and five rows, one per status", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (msg) => msg.type() === "error" && errors.push(msg.text()));
+  await page.goto("/dashboard");
+  await expect(page.getByText(BANNER, { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Live,/)).toHaveCount(0);
+
+  const totals = page.getByRole("region", { name: "Totals" });
+  await expect(totals).toContainText("0.001 ZEC");
+  await expect(totals).toContainText("$0.0008");
+  await expect(totals).toContainText("Margin (testnet, nominal)$0.40");
+  await expect(totals).toContainText("$49.92");
+  await expect(totals).toContainText("dddddddddd...dddddddd");
+
+  await expect(rows(page)).toHaveCount(5);
+  const statuses = ["Confirmed", "Seen", "Underpaid", "Requested", "Expired"];
+  for (const [i, status] of statuses.entries()) {
+    await expect(rows(page).nth(i).getByText(status, { exact: true })).toBeVisible();
+  }
+  await expect(rows(page).first()).toContainText("testnet, nominal");
+  await expect(rows(page).first().getByRole("listitem")).toHaveText([
+    "402 issued",
+    "seen 4 s",
+    "served 6 s",
+    "confirmed 52 s, block 4760290",
+  ]);
+  await expect(rows(page).nth(2)).toContainText("paid 0.0004 ZEC");
+  await expect(rows(page).first().getByRole("link")).toHaveAttribute("href", "/calls/fx0000000001");
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test("live data shows the network and no fixture banner", async ({ page }) => {
+  const live = { ...statsFixture, source: "zecd", overpaySource: "live" };
+  let network = "test";
+  await stub(page, { stats: () => ({ json: { ...live, network } }) });
+  await page.goto("/dashboard");
+  await expect(page.getByText("Live, testnet", { exact: true })).toBeVisible();
+  await expect(page.getByText(BANNER)).toHaveCount(0);
+  network = "main";
+  await expect(page.getByText("Live, mainnet", { exact: true })).toBeVisible();
+  await expect(page.getByText("Margin", { exact: true }).first()).toBeAttached();
+  await expect(page.getByText("Margin (testnet, nominal)")).toHaveCount(0);
+});
+
+test("empty list links to the try page", async ({ page }) => {
+  await stub(page, { calls: () => ({ json: { calls: [] } }) });
+  await page.goto("/dashboard");
+  await expect(page.getByText("No calls yet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
+});
+
+test("a failed list keeps the totals, and retry recovers", async ({ page }) => {
+  let down = true;
+  await stub(page, {
+    stats: () => ({ json: { ...statsFixture, overpayBalanceCents: null, lastTopup: null } }),
+    calls: () => (down ? { status: 503, json: { error: "chain unavailable" } } : { json: callsFixture }),
+  });
+  await page.goto("/dashboard");
+  const calls = page.getByRole("region", { name: "Calls" });
+  await expect(calls.getByRole("alert")).toContainText("Calls could not be loaded. chain unavailable");
+  const totals = page.getByRole("region", { name: "Totals" });
+  await expect(totals).toContainText("Overpay balanceunavailable");
+  await expect(totals).toContainText("no rate yet");
+  down = false;
+  await calls.getByRole("button", { name: "Try again" }).click();
+  await expect(rows(page)).toHaveCount(5);
+  down = true;
+  await expect(calls.getByRole("alert")).toContainText("Calls could not be refreshed.", { timeout: 8_000 });
+  await expect(rows(page)).toHaveCount(5);
+});
+
+test("a long list and recent times", async ({ page }) => {
+  const createdAt = Math.floor(Date.now() / 1000) - 7_200;
+  const calls = Array.from({ length: 50 }, (_, i) => ({
+    ...callsFixture.calls[i % 5],
+    id: `fx${String(i).padStart(10, "0")}`,
+    createdAt,
+  }));
+  await stub(page, { calls: () => ({ json: { calls } }) });
+  await page.goto("/dashboard");
+  await expect(rows(page)).toHaveCount(50);
+  await expect(rows(page).first()).toContainText("2 h ago");
+  await expect(page.getByText("Showing the latest 50 calls.")).toBeVisible();
+});
+
+test("sign in with the keyboard, wrong token, rate limit, then sign out", async ({ page }) => {
+  let signedIn = false;
+  let session: Reply = { status: 401, json: { error: "unauthorized" } };
+  const unauthorized = { status: 401, json: { error: "unauthorized" } };
+  await stub(page, {
+    stats: () => (signedIn ? { json: statsFixture } : unauthorized),
+    calls: () => (signedIn ? { json: callsFixture } : unauthorized),
+  });
+  const bodies: unknown[] = [];
+  await page.route("**/api/operator/session", async (route) => {
+    if (route.request().method() === "DELETE") signedIn = false;
+    else bodies.push(route.request().postDataJSON());
+    await route.fulfill(route.request().method() === "DELETE" ? { json: { ok: true } } : session);
+  });
+
+  await page.goto("/dashboard");
+  const token = page.getByLabel("Operator token");
+  await expect(token).toHaveAttribute("type", "password");
+  await expect(rows(page)).toHaveCount(0);
+  await token.press("Enter");
+  await expect(page.getByText("Enter the operator token")).toBeVisible();
+  expect(bodies).toEqual([]);
+
+  await token.fill("not-the-token");
+  await token.press("Enter");
+  await expect(page.getByText("This token does not match")).toBeVisible();
+  await expect(token).toHaveValue("not-the-token");
+  expect(bodies).toEqual([{ token: "not-the-token" }]);
+
+  session = { status: 429, json: { error: "rate limited" } };
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Too many tries, wait a minute")).toBeVisible();
+
+  session = { json: { ok: true } };
+  signedIn = true;
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(rows(page)).toHaveCount(5);
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByLabel("Operator token")).toBeVisible();
+  await expect(page.getByLabel("Operator token")).toHaveValue("");
+  await expect(rows(page)).toHaveCount(0);
+});
+
+test("polling stops while the tab is hidden", async ({ page }) => {
+  let reads = 0;
+  await stub(page, {
+    calls: () => {
+      reads += 1;
+      return { json: callsFixture };
+    },
+  });
+  await page.clock.install();
+  await page.goto("/dashboard");
+  await expect(rows(page)).toHaveCount(5);
+  const before = reads;
+  await page.clock.runFor(3_100);
+  await expect.poll(() => reads).toBe(before + 1);
+
+  const setHidden = (hidden: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { value, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await setHidden(true);
+  await page.clock.runFor(30_000);
+  expect(reads).toBe(before + 1);
+  await setHidden(false);
+  await expect.poll(() => reads).toBe(before + 2);
+});

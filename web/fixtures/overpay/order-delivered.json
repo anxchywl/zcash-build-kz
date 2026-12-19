@@ -1,0 +1,9 @@
+{
+  "data": {
+    "id": "fixture-order-0001",
+    "fulfillment_status": "delivered",
+    "fulfillment_error": null,
+    "settled_amount_cents": 0.42,
+    "delivered_content": "{\"model\":\"openai/gpt-5-mini\",\"description\":\"Fixture summary. This text was not sent to a model and no credits were spent. Switch OVERPAY_SOURCE to live for a real summary.\",\"charged_cents\":0.42,\"credits_refunded\":true}"
+  }
+}
