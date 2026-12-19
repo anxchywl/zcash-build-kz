@@ -37,7 +37,7 @@ const SHAPES: { art: ReactNode; size: number; x: number; y: number; turn: number
   { art: QR, size: 40, x: 72, y: 2, turn: 14, tone: styles.ink, wide: true },
 ];
 
-/** Shapes behind the hero that wander slowly and move out of the way of the cursor. Decoration only. */
+/** Shapes behind the hero that rest and move out of the way of the cursor. Decoration only. */
 export function Drifters() {
   const layer = useRef<HTMLDivElement>(null);
   useDrift(layer);
