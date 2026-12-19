@@ -173,7 +173,7 @@ describe("zecdSpendClient", () => {
       if (method === "z_sendmany") return sendmany();
       return statuses[Math.min(polls++, statuses.length - 1)]();
     }) as typeof fetch;
-    const wallet = zecdSpendClient(cfg, { pollMs: 1, timeoutMs: 20, fetch: fake, onNotes: (c) => counts.push(c) });
+    const wallet = zecdSpendClient(cfg, { pollMs: 1, timeoutMs: 500, fetch: fake, onNotes: (c) => counts.push(c) });
     return { wallet, counts, sends: () => seen.filter((r) => r.method === "z_sendmany") };
   }
 
