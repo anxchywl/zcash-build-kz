@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ChainClient, IncomingTx, Network } from "@/lib/zcash";
+import { ChainUnavailableError, type ChainClient, type IncomingTx, type Network } from "@/lib/zcash";
 import type { EvidenceEntry } from "./schema";
 
 // Level 1 asks a public block explorer: plain HTTPS, no key, one host per network. We rely on its
@@ -102,32 +102,43 @@ export async function checkMined(entry: EvidenceEntry, fetchImpl: typeof fetch =
   return { status: "pass", detail: `mined at this height, confirmations ${tx.confirmations}` };
 }
 
-/** Level 2: our own testnet viewing key sees this amount and memo in the transaction. */
-export async function checkDecrypted(entry: EvidenceEntry, chain: ChainClient): Promise<CheckResult> {
+/**
+ * The wallet sees this transaction pay the stated amount with the stated memo at the stated height.
+ * Give the call's address when it is known; without it the memo finds the address.
+ */
+export async function checkPaid(entry: EvidenceEntry, chain: ChainClient, address?: string): Promise<CheckResult> {
   const unchecked = (detail: string): CheckResult => ({ status: "unchecked", detail });
   const fail = (detail: string): CheckResult => ({ status: "fail", detail });
-  if (entry.network !== "test") {
-    return { status: "skipped", detail: "the audit wallet is testnet only" };
-  }
-  if (entry.kind !== "call") return { status: "skipped", detail: "a top-up leaves our wallet, the audit reads incoming payments" };
   if (chain.source !== "zecd") return unchecked("the wallet serves fixture data, not the chain");
   let outputs: IncomingTx[];
   try {
     const status = await chain.status();
-    if (status.network !== entry.network) return unchecked("the audit wallet is on another network");
-    if (!status.ready) return unchecked("the audit wallet is still syncing");
+    if (status.network !== entry.network) return unchecked("the wallet is on another network");
+    if (!status.ready) return unchecked("the wallet is still syncing");
     // getIncoming returns one output only, and a transaction can hold several
-    outputs = (await chain.listIncoming()).filter((tx) => tx.txid === entry.txid);
-  } catch {
-    return unchecked("the audit wallet cannot be read");
+    outputs = (await chain.listIncoming({ address })).filter((tx) => tx.txid === entry.txid);
+  } catch (err) {
+    const reason = err instanceof ChainUnavailableError ? `: ${err.message}` : "";
+    return unchecked(`the wallet cannot be read${reason}`);
   }
-  if (outputs.length === 0) return fail("the viewing key sees no payment in this transaction");
+  if (outputs.length === 0) return fail("the wallet sees no payment in this transaction");
   const withMemo = outputs.find((tx) => tx.memo === entry.memo);
   if (!withMemo) return fail(`no output carries the memo ${entry.memo}`);
   if (withMemo.height === null) return fail("the wallet still has it unmined");
-  if (withMemo.height !== entry.height) return fail(`the wallet has it at height ${withMemo.height}`);
+  if (withMemo.height !== entry.height) {
+    return fail(`the wallet has it at height ${withMemo.height}, the evidence says ${entry.height}`);
+  }
   // each call has its own address, so the outputs to it add up to what that call was paid
   const paidZat = outputs.filter((tx) => tx.address === withMemo.address).reduce((sum, tx) => sum + tx.amountZat, 0);
   if (paidZat !== entry.amountZat) return fail(`paid ${paidZat} zat, the evidence says ${entry.amountZat} zat`);
   return { status: "pass", detail: `amount ${paidZat} zat and memo ${entry.memo} match` };
+}
+
+/** Level 2: our own testnet viewing key sees this amount and memo in the transaction. */
+export async function checkDecrypted(entry: EvidenceEntry, chain: ChainClient): Promise<CheckResult> {
+  if (entry.network !== "test") return { status: "skipped", detail: "the audit wallet is testnet only" };
+  if (entry.kind !== "call") {
+    return { status: "skipped", detail: "a top-up leaves our wallet, the audit reads incoming payments" };
+  }
+  return checkPaid(entry, chain);
 }

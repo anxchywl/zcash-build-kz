@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { CallSchema } from "@/features/payments";
 import { NetworkSchema } from "@/lib/zcash";
@@ -17,6 +18,7 @@ export const EvidenceEntrySchema = z
     /** the demo memo z402:<callId>; null for a top-up */
     memo: z.string().nullable(),
     callId: CallId.nullable(),
+    /** the order that answered the call; null for a top-up */
     overpayOrderId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).nullable(),
     /** seconds from issuing the 402 to first seeing the payment, both from the call store */
     seenAfterSeconds: z.number().int().nonnegative().nullable(),
@@ -34,6 +36,7 @@ export const EvidenceEntrySchema = z
     if (entry.callId === null || entry.memo !== `z402:${entry.callId}`) {
       fail("a call needs a callId and the memo z402:<callId>");
     }
+    if (entry.overpayOrderId === null) fail("a call needs the Overpay order that answered it");
     if (entry.fundedByCallIds.length > 0) fail("only a top-up can list fundedByCallIds");
   });
 export type EvidenceEntry = z.infer<typeof EvidenceEntrySchema>;
@@ -52,3 +55,25 @@ export const EvidenceSchema = z
     });
   });
 export type Evidence = z.infer<typeof EvidenceSchema>;
+
+/** Throws a plain reason that ends with `consequence`, for example "nothing was checked". */
+export async function readEvidence(file: string, consequence: string): Promise<Evidence> {
+  let raw: string;
+  try {
+    raw = await readFile(file, "utf8");
+  } catch {
+    throw new Error(`cannot read the evidence file ${file}; ${consequence}`);
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    throw new Error(`${file} is empty or not valid JSON; ${consequence}`);
+  }
+  const parsed = EvidenceSchema.safeParse(json);
+  if (!parsed.success) {
+    const { path: at, message } = parsed.error.issues[0];
+    throw new Error(`${file} is not valid evidence at ${at.join(".") || "the top level"}: ${message}; ${consequence}`);
+  }
+  return parsed.data;
+}

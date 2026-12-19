@@ -1,15 +1,14 @@
 // Public surface of the audit feature, and the CLI that scripts/audit.ts starts. Server and CLI only.
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { zecdAuditConfig } from "@/lib/env";
 import type { ChainClient } from "@/lib/zcash";
 import { zecdClient } from "@/lib/zcash/zecd-client";
 import { checkDecrypted, checkMined, explorerHost, type CheckResult } from "./check";
-import { EvidenceSchema, type Evidence, type EvidenceEntry } from "./schema";
+import { readEvidence, type Evidence, type EvidenceEntry } from "./schema";
 
 export * from "./schema";
-export { checkDecrypted, checkMined, lookupTx, type CheckResult, type TxLookup } from "./check";
+export { checkDecrypted, checkMined, checkPaid, lookupTx, type CheckResult, type TxLookup } from "./check";
 export { buildEvidence, evidenceCli, type Skipped, type TopupWithHeight } from "./export";
 
 type Print = (text: string) => void;
@@ -21,27 +20,6 @@ const LABELS: Record<CheckResult["status"], string> = {
   unchecked: "COULD NOT CHECK",
   skipped: "not decrypted here",
 };
-
-async function readEvidence(file: string): Promise<Evidence> {
-  let raw: string;
-  try {
-    raw = await readFile(file, "utf8");
-  } catch {
-    throw new Error(`cannot read the evidence file ${file}; nothing was checked`);
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(raw);
-  } catch {
-    throw new Error(`${file} is empty or not valid JSON; nothing was checked`);
-  }
-  const parsed = EvidenceSchema.safeParse(json);
-  if (!parsed.success) {
-    const { path: at, message } = parsed.error.issues[0];
-    throw new Error(`${file} is not valid evidence at ${at.join(".") || "the top level"}: ${message}; nothing was checked`);
-  }
-  return parsed.data;
-}
 
 function describe(entry: EvidenceEntry, level1: CheckResult, level2: CheckResult | null): string {
   const who = `${entry.kind.padEnd(5)}  ${entry.network}  ${entry.txid.slice(0, 12)}  height ${entry.height}`;
@@ -93,7 +71,7 @@ export async function auditCli(args: string[], io: CliIo): Promise<number> {
     args,
     options: { decrypt: { type: "boolean", default: false }, file: { type: "string", default: "../docs/evidence.json" } },
   });
-  const evidence = await readEvidence(path.resolve(process.cwd(), values.file));
+  const evidence = await readEvidence(path.resolve(process.cwd(), values.file), "nothing was checked");
   // getChainClient reads the server's wallet; the audit has its own watch-only wallet
   const chain = values.decrypt ? zecdClient(zecdAuditConfig(), "test") : null;
   return (await runAudit(evidence, chain, io)) ? 0 : 1;
