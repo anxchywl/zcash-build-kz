@@ -12,7 +12,8 @@ import { parseZec } from "./zatoshi";
 const TIMEOUT_MS = 10_000;
 // After every new block zecd reads its transactions for 5 to 8 seconds and is not ready meanwhile.
 // Waiting that out is better than an error about once a minute. A real sync takes longer and still fails.
-const BLOCK_WAIT = { totalMs: 10_000, pollMs: 500 };
+// The pages give up after 10 seconds, so the wait ends before that.
+const BLOCK_WAIT = { totalMs: 9_000, pollMs: 1_000 };
 // listtransactions sets no maximum of its own. A small count would hide an older payment behind
 // newer ones, and a hidden payment looks like one that never arrived.
 const LIST_COUNT = 1_000_000;
@@ -70,9 +71,9 @@ export function toIncoming(entry: ListEntry): IncomingTx | null {
 export function zecdClient(cfg: ZecdConfig, network: Network, fetchImpl: typeof fetch = fetch, wait = BLOCK_WAIT): ChainClient {
   const auth = "Basic " + Buffer.from(`${cfg.user}:${cfg.password}`).toString("base64");
 
-  async function request(url: string, init?: RequestInit): Promise<Response> {
+  async function request(url: string, init?: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Response> {
     try {
-      return await fetchImpl(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+      return await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
     } catch {
       throw new ChainUnavailableError("zecd is not reachable");
     }
@@ -111,9 +112,9 @@ export function zecdClient(cfg: ZecdConfig, network: Network, fetchImpl: typeof 
     return address;
   }
 
-  async function readHealth() {
+  async function readHealth(timeoutMs?: number) {
     // /readyz answers 503 with the same JSON while syncing, so read the body either way
-    const res = await request(`${cfg.healthUrl}/readyz`);
+    const res = await request(`${cfg.healthUrl}/readyz`, undefined, timeoutMs);
     const health = ReadyzSchema.safeParse(await res.json().catch(() => null));
     if (!health.success) throw new ChainUnavailableError(`zecd health answered ${res.status} without JSON`);
     const wallet = health.data.wallets[cfg.wallet];
@@ -127,9 +128,9 @@ export function zecdClient(cfg: ZecdConfig, network: Network, fetchImpl: typeof 
     async status() {
       const deadline = Date.now() + wait.totalMs;
       let health = await readHealth();
-      while (!health.ready && health.reason === "enhancing" && Date.now() < deadline) {
+      while (!health.ready && health.reason === "enhancing" && Date.now() + wait.pollMs < deadline) {
         await new Promise((resolve) => setTimeout(resolve, wait.pollMs));
-        health = await readHealth();
+        health = await readHealth(Math.max(1, deadline - Date.now()));
       }
       return { network, source: "zecd", tipHeight: health.tipHeight, ready: health.ready };
     },

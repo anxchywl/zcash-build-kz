@@ -123,6 +123,17 @@ describe("zecdClient", () => {
     expect(await run([answer(false, "syncing"), answer(true)])).toEqual({ ready: false, asked: 1 });
     expect((await run([answer(false, "enhancing")])).ready).toBe(false);
   });
+  it("does not outlast the wait when zecd stops answering in the middle of it", async () => {
+    const enhancing = { ready: false, reason: "enhancing", wallets: { watch: { chain_tip: 5 } } };
+    let asked = 0;
+    const hanging = ((_url: string, init: RequestInit) =>
+      asked++ === 0
+        ? Promise.resolve(json(enhancing, 503))
+        : new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(new Error("late"))))) as typeof fetch;
+    const startedAt = Date.now();
+    await expect(zecdClient(cfg, "test", hanging, { totalMs: 60, pollMs: 1 }).status()).rejects.toBeInstanceOf(ChainUnavailableError);
+    expect(Date.now() - startedAt).toBeLessThan(2_000);
+  });
   it("is ready when its own wallet is, whatever the other wallets do", async () => {
     const wallets = { watch: { ready: true, chain_tip: 5 }, agent: { ready: false, chain_tip: 5 } };
     const client = zecdClient(cfg, "test", fakeFetch(() => json({ ready: false, wallets }, 503)));
