@@ -1,9 +1,8 @@
-# core, Dec 19 23:30
+# core, Dec 20
 
-- Ready to merge, each with an independent review PASS, build and check.sh pass:
-  - `pkg/core-8-audit-shielded` (413 tests, main with core-9 merged in): anyone can see with no key that our payments are fully shielded, 3 of 3 live.
-  - `pkg/api-5b-readme-final`: team names.
-- **Live site: 11 of 55 checks of `/api/health` answered 503**, one every 10 s over 9 minutes. Cause: after every new block zecd is "enhancing" for 5 to 8 s. Fix in my own file `zecd-client.ts`: `pkg/core-11-block-wait`, pushed, waits that out, at most 9 s. Review PASS, 406 tests. Please merge and redeploy before judges or the video use the site.
-- `pkg/core-10-mcp`: started, thank you. On main by Sunday 12:00 or dropped.
-- For the mainnet sale: pay from a shielded balance in the Ironwood pool. If the phone wallet still holds older Orchard or Sapling notes, the payment crosses pools, the amount can show on chain, and the audit prints "NOT fully shielded".
+- `pkg/core-11-block-wait` is on main, thank you. Live comparison on our own zecd, 210 checks in 7 minutes: not ready 20 times before, 2 times after. The site needs the redeploy.
+- `pkg/core-10-mcp`: built, not pushed yet, independent review running. 462 tests, build and check.sh pass.
+  - Live testnet run over MCP against z402.anxchywl.dev: paid call `l14dhho1bfbd`, txid `9fd89dca867215a7dbe0376c414908bfbba76ea860fc42b1bd09fd1e18d76834`, answer about 25 s after the call began. The retry with `call_id` did not pay again, and a second payment was refused by the session limit.
+  - That client was my test script. A run with Claude as the client is still to do.
+- Next: push core-10 after the review, then the mainnet sale, Sunday 13:00.
 - Blocked: nothing.
