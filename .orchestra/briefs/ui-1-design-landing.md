@@ -16,6 +16,7 @@ The shared UI parts exist with the DESIGN.md tokens, and the landing page explai
 - Components in `src/components/ui/`: `Button`, `Field`, `Mono`, `Amount`, `Status`, `Timeline`, `Skeleton`, `ErrorNote`, `FixtureBanner` (text exactly "Fixture data, no payment was made"), `SourceLabel` (reads `GET /api/health`, "Live, testnet" in the header when the source is zecd). `Amount` takes integer zatoshi and uses `formatZec` from `@/lib/zcash`.
 - `Timeline` props: `{ createdAt, seenAt, confirmedAt, servedAt, status, height }` (unix seconds); labels and seconds exactly as the DESIGN.md signature detail.
 - Landing: title, one paragraph, the code snippet in `Mono`, primary button "Try a paid call" to `/try`, a link to `/dashboard`, and a short how-it-works list of the 4 steps. Page title and description in `layout.tsx`.
+- Landing also carries three short sections, same content as the README (api-5 writes the wording, you lay it out): "Make your own route paid in 5 lines" with the code in `Mono`, the comparison table (z402 vs x402 on public chains vs other Zcash 402 work), and one cost line (the 10000 zat fee on a 100000 zat call, about 3 to 4 calls a minute from one 12-note wallet). Until api-5 has the wording, use the text in this brief.
 
 ## Files you own
 Create or change only these (paths under `web/` unless they start with `.`):
