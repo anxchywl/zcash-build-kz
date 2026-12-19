@@ -1,3 +1,4 @@
+import { Timeline } from "@/components/ui";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { CallPublic } from "@/features/payments";
@@ -6,7 +7,6 @@ import { formatZec } from "@/lib/zcash/zatoshi";
 import { messageFor } from "./messages";
 import { Amount, Button, ErrorNote, Mono, PanelSkeleton } from "./parts";
 import { Qr } from "./qr";
-import { Timeline } from "./timeline";
 import { missingZat as missingFrom, type CallState, type PollFailure } from "./use-call";
 import parts from "./parts.module.css";
 import styles from "./try.module.css";
@@ -125,6 +125,8 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
           confirmedAt={call?.payment.confirmedAt ?? null}
           servedAt={call?.servedAt ?? null}
           status={status}
+          minConfirmations={extra.minConfirmations}
+          live={call !== null && !paid}
         />
       )}
 

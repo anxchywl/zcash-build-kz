@@ -5,7 +5,7 @@ import fixtures from "../../fixtures/api/calls-public.json";
 import { CallPublicSchema } from "@/features/payments";
 
 const T0 = 1_766_152_800;
-const base: TimelineCall = { createdAt: T0, seenAt: null, confirmedAt: null, servedAt: null, status: "requested", height: null };
+const base: TimelineCall = { createdAt: T0, seenAt: null, confirmedAt: null, servedAt: null, status: "requested", height: null, minConfirmations: 0 };
 const line = (call: Partial<TimelineCall>) =>
   timelineSteps({ ...base, ...call }).map((s) => `${s.tone}: ${s.label}${s.detail ? `, ${s.detail}` : ""}`);
 
@@ -29,12 +29,27 @@ describe("timelineSteps", () => {
       "done: 402 issued",
       "done: seen 3.8 s",
       "current: served 6.1 s",
+      "future: confirmed",
     ]);
   });
 
   it("mutes the steps that have not happened", () => {
-    expect(line({})).toEqual(["current: 402 issued", "future: seen", "future: served"]);
-    expect(line({ status: "seen", seenAt: T0 + 3 })).toEqual(["done: 402 issued", "current: seen 3 s", "future: served"]);
+    expect(line({})).toEqual(["current: 402 issued", "future: seen", "future: served", "future: confirmed"]);
+    expect(line({ status: "seen", seenAt: T0 + 3 })).toEqual(["done: 402 issued", "current: seen 3 s", "future: served", "future: confirmed"]);
+  });
+
+  it("puts the block before the answer when the route asks for confirmations", () => {
+    expect(line({ minConfirmations: 1 })).toEqual(["current: 402 issued", "future: seen", "future: confirmed", "future: served"]);
+    expect(line({ minConfirmations: 1, status: "seen", seenAt: T0 + 3 }).slice(1)).toEqual(["current: seen 3 s", "future: confirmed", "future: served"]);
+  });
+
+  it("counts the seconds of the current step while somebody waits", () => {
+    expect(line({ now: T0 + 12.7 })[0]).toBe("current: 402 issued, waiting 12 s");
+    expect(line({ now: T0 + 12.7, status: "seen", seenAt: T0 + 4 })[1]).toBe("current: seen 4 s, waiting 8 s");
+    expect(line({ now: T0 - 30 })[0]).toBe("current: 402 issued, waiting under 1 s");
+    for (const call of [{ status: "expired" as const }, { servedAt: T0 + 6 }, { status: "underpaid" as const, seenAt: T0 + 5 }]) {
+      expect(line({ now: T0 + 700, ...call }).join()).not.toContain("waiting");
+    }
   });
 
   it("orders confirmed by time, before or after served", () => {
@@ -61,13 +76,13 @@ describe("timelineSteps", () => {
   });
 
   it("keeps a served call served after a reorg drops its payment", () => {
-    expect(line({ servedAt: T0 + 6 })).toEqual(["done: 402 issued", "current: served 6 s"]);
+    expect(line({ servedAt: T0 + 6 })).toEqual(["done: 402 issued", "current: served 6 s", "future: confirmed"]);
   });
 
   it("gives every fixture call unique steps with one current or failed step", () => {
     for (const raw of fixtures.calls) {
-      const { createdAt, servedAt, payment } = CallPublicSchema.parse(raw);
-      const steps = timelineSteps({ createdAt, servedAt, ...payment });
+      const { createdAt, servedAt, minConfirmations, payment } = CallPublicSchema.parse(raw);
+      const steps = timelineSteps({ createdAt, servedAt, minConfirmations, ...payment });
       expect(new Set(steps.map((s) => s.key)).size).toBe(steps.length);
       expect(steps.filter((s) => s.tone === "current" || s.tone === "failed")).toHaveLength(1);
     }

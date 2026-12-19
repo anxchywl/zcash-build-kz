@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Timeline } from "@/components/ui";
 import type { CallPublic } from "@/features/payments";
 import { CopyLink } from "./CopyLink";
 import { describeConfirmed, describeOutcome, formatCost, formatTime, nextStep } from "./describe";
 import { DisclosureTable } from "./DisclosureTable";
 import { Amount, Status } from "./parts";
 import styles from "./receipt.module.css";
-import { Timeline } from "./Timeline";
 
 function Paid({ call: { amountZat, network, payment } }: { call: CallPublic }) {
   const diff = payment.paidZat - amountZat;
@@ -50,13 +50,16 @@ export function ReceiptView({ call }: { call: CallPublic }) {
           <Status tone={outcome.tone}>{outcome.label}</Status>
         </p>
         <p className={styles.detail}>{outcome.detail}</p>
-        <Timeline
-          createdAt={call.createdAt}
-          seenAt={payment.seenAt}
-          confirmedAt={payment.confirmedAt}
-          servedAt={call.servedAt}
-          status={payment.status}
-        />
+        <div className={styles.timeline}>
+          <Timeline
+            createdAt={call.createdAt}
+            seenAt={payment.seenAt}
+            confirmedAt={payment.confirmedAt}
+            servedAt={call.servedAt}
+            status={payment.status}
+            minConfirmations={call.minConfirmations}
+          />
+        </div>
         <div className={styles.actions}>
           {next && (
             <Link href={next.href} prefetch={false} className={`${styles.button} ${styles.secondary}`}>

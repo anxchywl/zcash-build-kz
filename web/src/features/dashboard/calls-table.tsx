@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { Timeline } from "@/components/ui";
 import type { CallOperator } from "@/features/payments";
 import type { CallsList } from "@/features/paywall";
 import { formatCents, formatDate, formatTime, marginCents } from "./format";
 import { Amount, ErrorNote, Mono, Skeleton, Status } from "./parts";
-import { Timeline } from "./timeline";
 import type { Panel } from "./use-polled";
 import styles from "./dashboard.module.css";
 
@@ -111,11 +111,13 @@ function Row({ call, rate }: { call: CallOperator; rate: number | null }) {
       </td>
       <td role="cell" data-label="Timeline">
         <Timeline
+          compact
           createdAt={call.createdAt}
           seenAt={payment.seenAt}
           confirmedAt={payment.confirmedAt}
           servedAt={call.servedAt}
           status={payment.status}
+          minConfirmations={call.minConfirmations}
           height={payment.height}
         />
       </td>
