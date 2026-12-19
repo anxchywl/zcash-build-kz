@@ -1,0 +1,7 @@
+{
+  "name": "spike-3-zns",
+  "private": true,
+  "dependencies": {
+    "zcashname-sdk": "0.19.0"
+  }
+}

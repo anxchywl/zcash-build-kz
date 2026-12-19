@@ -5,13 +5,13 @@
 - Opening call notes:
 
 ## Decision
-- Idea:
+- Idea: open. Team still deciding; top 3 to be revised after r5 and r6.
 - Category: Challenge:
 - Submitter: Max. All three of us are Kazakhstan residents.
 - Team: Max (api lane, moderator role), Askar (core lane), Nurs (ui lane)
 
 ## Approvals
-- Checkpoint pushes to the team repo:
+- Checkpoint pushes to the team repo: standing yes from Max (Dec 19 02:35) for briefs, BOARD.md and STATUS.md to main. Product code merges only after review.
 - Repo public at submission:
 - Deploy:
 
@@ -20,6 +20,15 @@
 |---|---|---|---|---|
 
 ## Risks and open questions
+- S1: fauzec.com pays on a stale chain; TAZ only from faucet.testnet.valargroup.dev (0.125 per IP per day). Received funds spend only after 10 confirmations, about 4 minutes.
+- A watch-only wallet initialised without --birthday scans from block 1.8M (seen in the moderator's probe). Always pass the birthday.
+- Codex sandbox cannot write the worktree's git index (S3: index.lock blocked), so Codex runs leave files uncommitted; the moderator reviews and commits them on the branch.
+- Network here is slow at times (npm fetches of 100+ s, one DNS failure at 06:00). Install dependencies early on every laptop.
+- The root `.env.example` is outside what this session may edit. Max adds `ZCASH_NETWORK=test` and `CHAIN_SOURCE=fixture` (both are also the defaults).
+- S3 done: ZNS resolve works on testnet and the SDK does not send the queried name; Zcash.me has mainnet profiles only. Nurs still owes the S3 payment (step 5).
+- Guide section 16 says "each project may receive one prize in one entry option"; Telegram (Dec 18) says category plus challenge can both win. Ask at the 11:00 call.
+- A challenge entry must use the same repo and commit as the category entry, so any Zingo PC change has to live inside our repo (patch or subfolder), not only in a separate fork.
+- r5 and r6 read. Top 3 now: 1 Open notary (Records), 2 Shielded pay-per-call for APIs and agents (Dev Tools), 3 Check-before-you-pay names (Identity + Zingo, only if Zingo PC builds in under 2 h). Details in local OPTIONS.md.
 
 ## Submission
 - Final commit:
