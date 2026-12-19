@@ -46,8 +46,10 @@ describe("computeStats", () => {
     expect(StatsSchema.safeParse(stats).success).toBe(true);
   });
 
-  it("picks the newest top-up, or null without one", () => {
-    expect(computeStats([], [topup(1), topup(3), topup(2)], 0, meta).lastTopup?.at).toBe(3);
+  it("picks the newest top-up of the current network, or null without one", () => {
+    const testnet = (at: number): Topup => ({ ...topup(at), network: "test" });
+    expect(computeStats([], [testnet(1), testnet(3), topup(4), testnet(2)], 0, meta).lastTopup?.at).toBe(3);
+    expect(computeStats([], [topup(4)], 0, meta).lastTopup).toBeNull();
     expect(computeStats([], [], 0, meta)).toMatchObject({ callsServed: 0, earnedZat: 0, aiCostCents: 0, lastTopup: null });
   });
 });
