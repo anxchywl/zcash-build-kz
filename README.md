@@ -38,7 +38,7 @@ Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z40
 **How a call works.**
 1. The agent sends `POST /api/summarize`. The server creates a call with its own new shielded address and answers `402` with the price, the address and a payment link.
 2. The agent pays from its own wallet. A person can scan the same link as a QR on `/try`.
-3. The server sees the payment in the mempool through a watch-only wallet.
+3. The server sees the payment in the mempool through a watch-only wallet. On mainnet it then waits for one block.
 4. The agent sends the same request again with the call id in the `X-PAYMENT` header. The server runs the work once and answers `200`. Another retry returns the stored result and does not run the model again.
 
 The summary or translation comes from a model bought through Overpay. Overpay credits can be bought with ZEC, so the ZEC a call earns on mainnet can pay for the next ones. `npm run topup` does that step.
@@ -66,7 +66,7 @@ export const POST = withPaywall(summarize, {
 });
 ```
 
-The paywall is the `withPaywall` call at the end. Your handler gets the validated body and returns `{ output, model, costCents }`. Two options are not shown: `minConfirmations` (default 0) and `ttlSeconds` (default 600). To show the route in the price list, add it to [zatoll.json/route.ts](web/src/app/.well-known/zatoll.json/route.ts). It works inside this Next.js app; it is not an npm package.
+The paywall is the `withPaywall` call at the end. Your handler gets the validated body and returns `{ output, model, costCents }`. Two options are not shown: `minConfirmations` (default 0 on testnet, 1 on mainnet) and `ttlSeconds` (default 600). To show the route in the price list, add it to [zatoll.json/route.ts](web/src/app/.well-known/zatoll.json/route.ts). It works inside this Next.js app; it is not an npm package.
 
 The second paid route, [web/src/app/api/translate/route.ts](web/src/app/api/translate/route.ts), is the same few lines with another prompt and one more field in the schema. An agent pays for it the same way:
 
@@ -100,7 +100,7 @@ What the route answers:
 | `accepts[0].maxAmountRequired`, `.asset` | the price in zatoshi, as a string, and `ZEC` |
 | `accepts[0].resource`, `.description`, `.mimeType` | the paid path, what it sells, `application/json` |
 | `accepts[0].payTo`, `.maxTimeoutSeconds` | the shielded address of this one call, and how long the call is open |
-| `accepts[0].extra.callId`, `.network`, `.memo`, `.uri` | the call id, `test` or `main`, the memo `z402:<callId>`, and a ZIP-321 link with address, amount and memo |
+| `accepts[0].extra.callId`, `.network`, `.source`, `.memo`, `.uri` | the call id, `test` or `main`, `zecd` for a live server or `fixture` for a demo that simulates payments (a server may leave it out; our agent with a real wallet refuses to pay a `fixture` one), the memo `z402:<callId>`, and a ZIP-321 link with address, amount and memo |
 | `accepts[0].extra.feeHintZat`, `.minConfirmations`, `.expiresAt` | the network fee to add, the confirmations needed before the answer, and the end of the call in unix seconds |
 | `accepts[0].extra.status`, `.missingZat`, `.statusUrl` | what the server has seen so far, what is missing after an underpayment, and a path to poll without paying |
 
@@ -161,7 +161,7 @@ All chain access goes through [zecd](https://github.com/zecrocks/zecd) 0.11.0-rc
 
 This holds when you pay from a shielded balance in the same pool. A payment straight from a transparent address shows its sender and amount on chain. One that moves coins between two shielded pools can show the amount. The server cannot tell the difference, but `npm run audit:payments` can, for the payments in `docs/evidence.json`.
 
-**0-conf trust.** By default a call is served when its payment is in the mempool, before any block. Such a payment could still be double spent or never be mined, and then the seller has worked for free. The payer takes no such risk. The code does not raise the number of confirmations with the price, so set `minConfirmations` on routes where one lost payment matters.
+**0-conf trust.** On testnet a call is served by default when its payment is in the mempool, before any block. On mainnet the default is one confirmation, about 75 seconds on average. Our mainnet sale ran before that change. A payment with no confirmation could still be double spent or never be mined, and then the seller has worked for free. The payer takes no such risk. The code does not raise the number of confirmations with the price, so set `minConfirmations` on routes where one lost payment matters.
 
 The long version is in [docs/threat-model.md](docs/threat-model.md).
 

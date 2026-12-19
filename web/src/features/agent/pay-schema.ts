@@ -74,7 +74,7 @@ export function explain(err: unknown): string {
 }
 
 export const RETRY_ADVICE: Record<number, string> = {
-  402: "the API has not seen the full payment yet. Wait a minute, then call again with the same call_id",
+  402: "the API has not seen the full payment yet, or it waits for a confirmation. Wait a minute, then call again with the same call_id",
   404: "the API does not know this call_id. Check the call_id and the url",
   409: "this call_id belongs to another request body. Send exactly the body of the first request",
   410: "the API says this call expired without a payment, or its answer was deleted. Ask the person who runs this wallet",

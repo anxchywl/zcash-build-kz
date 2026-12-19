@@ -103,6 +103,9 @@ export async function readChallenge(res: Response, maxZat: number, network: Netw
       `the challenge is for ${challenge.network} (${extra.network}), the wallet is on ${ZCASH_NETWORKS[network]}`,
     );
   }
+  if (extra.source === "fixture" && env().CHAIN_SOURCE === "zecd") {
+    throw new PaymentRefusedError("the API is a demo that simulates payments, coins sent to it would be lost");
+  }
   const address = checkAddress(challenge.payTo, network);
   if (!address.ok) throw new PaymentRefusedError(`the challenge address was refused: ${address.reason}`);
   if (memoByteLength(extra.memo) > MEMO_MAX_BYTES) throw new PaymentRefusedError("the challenge memo is over 512 bytes");
