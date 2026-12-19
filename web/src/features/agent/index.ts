@@ -1,4 +1,4 @@
-// Public surface of the agent SDK, and the CLI on top of it that scripts/agent.ts starts.
+// Public surface of the agent SDK and its MCP server, and the CLI that scripts/agent.ts starts.
 // Server and CLI only: the spend client holds RPC credentials.
 import { parseArgs } from "node:util";
 import { PaidResponseSchema, type PaymentRequirements } from "@/features/paywall";
@@ -7,6 +7,8 @@ import { formatZec } from "@/lib/zcash";
 import { PaidCallError, payingFetch, readChallenge, type PayingEvent } from "./paying-fetch";
 import { CALL_FEE_ZAT, MAX_SPLIT, MIN_SPLIT, zecdSpendClient, type NoteCount, type SpendClient } from "./spend";
 
+export { mcpCli } from "./mcp-cli";
+export * from "./pay-tool";
 export * from "./paying-fetch";
 export * from "./spend";
 
