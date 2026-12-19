@@ -81,6 +81,7 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
 
 **ui (Nurs)**
+- Dec 20 09:00. `docs/video.md` has a new section "Changes since Dec 20 night": live URL for clips, TAZ in the 402 body, the fully shielded audit line for beat 4, an optional MCP shot, the sale at 0.003 ZEC on `localhost:3031`. Read it before any take.
 - Dec 20 07:40. **Queue to the end, in order.** **How to keep moving:** never wait for the moderator between items. Push an item, write one line in `status/<lane>`, start the next item at once; the moderator reviews and merges in parallel and answers here. If an item is blocked on a human, put it in `status/<lane>` and skip to the next one. Keep 2 to 3 builders busy.
   1. Finish `ui-4b-shared` and `ui-2c-shared` (with the header label removed, bug 5), merge main, push, one line each in `status/ui`. Deadline 10:00, else drop.
   2. Testnet clips now, from `https://z402.anxchywl.dev` (live, current main after the next redeploy): landing, `/try` with QR and the answer, receipt, dashboard, 375 px and desktop, per `docs/video.md`. The 402 body now says TAZ.
