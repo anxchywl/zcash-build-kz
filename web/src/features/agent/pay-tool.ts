@@ -1,6 +1,6 @@
 import { PAYMENT_HEADER, type PaymentRequirements } from "@/features/paywall";
 import type { Network } from "@/lib/zcash";
-import { explain, InputSchema, nothingSent, parsePaid, requestKey, RETRY_ADVICE, SIMULATED, unlessCancelled } from "./pay-schema";
+import { explain, InputSchema, nothingSent, parsePaid, PAY_TOOL, requestKey, RETRY_ADVICE, SIMULATED, unlessCancelled } from "./pay-schema";
 import { payingFetch, paymentHeader, readCapped } from "./paying-fetch";
 import { CALL_FEE_ZAT, NotSentError, type SpendClient, type ZecdWallet } from "./spend";
 
@@ -193,6 +193,5 @@ export function createPayTool(opts: PayToolOptions) {
     }
   }
 
-  return { call };
+  return { definition: PAY_TOOL, call };
 }
-export type PayTool = ReturnType<typeof createPayTool>;

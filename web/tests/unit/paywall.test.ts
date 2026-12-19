@@ -232,9 +232,11 @@ describe("withPaywall", () => {
     expect(first.status).toBe(200);
     const body = PaidResponseSchema.parse(await first.json());
     expect(body).toMatchObject({ output: "summary of hello", receiptUrl: `/calls/${id}` });
+    expect(first.headers.get("zatoll-receipt")).toBe(`/calls/${id}`);
     expect(body.call).not.toHaveProperty("address");
     const second = await POST(request({ text: "hello" }, { payment: header(id) }));
     expect(PaidResponseSchema.parse(await second.json()).output).toBe("summary of hello");
+    expect(second.headers.get("zatoll-receipt")).toBe(`/calls/${id}`);
     expect(handler).toHaveBeenCalledTimes(1);
   });
 

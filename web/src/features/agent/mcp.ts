@@ -1,8 +1,7 @@
-// Hand-written MCP server for one tool: JSON-RPC 2.0, one message per line, over stdio.
+// Hand-written MCP server for a fixed set of tools: JSON-RPC 2.0, one message per line, over stdio.
 // It serves the current stateless revision and the older ones that open with "initialize".
 import { z } from "zod";
-import { PAY_TOOL } from "./pay-schema";
-import type { PayTool } from "./pay-tool";
+import type { ToolContext, ToolResult } from "./pay-tool";
 
 const CURRENT = "2026-07-28";
 const WITH_HANDSHAKE = ["2025-11-25", "2025-06-18", "2024-11-05"];
@@ -51,6 +50,11 @@ class RpcError extends Error {
   }
 }
 
+export type McpTool = {
+  definition: { name: string };
+  call: (args: unknown, ctx: ToolContext) => Promise<ToolResult>;
+};
+
 export type McpIo = {
   input: AsyncIterable<Uint8Array>;
   /** Writes one protocol message. Nothing else may reach stdout. */
@@ -82,7 +86,7 @@ async function* readLines(input: AsyncIterable<Uint8Array>): AsyncGenerator<stri
  * Serves until the input ends. Then every running call is cancelled: one that has not paid never
  * will, and one that is paying is waited for, so that its outcome reaches the operator's log.
  */
-export async function serveMcp(tool: PayTool, { input, write }: McpIo): Promise<void> {
+export async function serveMcp(tools: McpTool[], { input, write }: McpIo): Promise<void> {
   const calls = new Map<Id, AbortController>();
   const running = new Set<Promise<void>>();
   let initialized = false;
@@ -94,7 +98,8 @@ export async function serveMcp(tool: PayTool, { input, write }: McpIo): Promise<
   function startCall(id: Id, params: Message["params"], progressToken: Id | undefined, reply: (result: object) => void) {
     const parsed = CallSchema.safeParse(params);
     if (!parsed.success) throw new RpcError(INVALID_PARAMS, "tools/call needs a tool name");
-    if (parsed.data.name !== PAY_TOOL.name) throw new RpcError(INVALID_PARAMS, "Unknown tool");
+    const tool = tools.find(({ definition }) => definition.name === parsed.data.name);
+    if (!tool) throw new RpcError(INVALID_PARAMS, "Unknown tool");
     if (calls.has(id)) throw new RpcError(INVALID_REQUEST, "This id is already in use by a running request");
     const controller = new AbortController();
     const { signal } = controller;
@@ -148,7 +153,7 @@ export async function serveMcp(tool: PayTool, { input, write }: McpIo): Promise<
         ? send({ id, result })
         : send({ id, result: { resultType: "complete", ...result, ...cache, _meta: { [SERVER_KEY]: SERVER } } });
     if (method === "server/discover") return reply({ supportedVersions: SUPPORTED, capabilities: CAPABILITIES }, CACHE);
-    if (method === "tools/list") return reply({ tools: [PAY_TOOL] }, CACHE);
+    if (method === "tools/list") return reply({ tools: tools.map(({ definition }) => definition) }, CACHE);
     if (method === "tools/call") return startCall(id, params, meta.data.progressToken, reply);
     throw new RpcError(METHOD_NOT_FOUND, "Method not found");
   }

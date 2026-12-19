@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
-import type { z } from "zod";
+import { z } from "zod";
 import { env } from "@/lib/env";
 import { createRateLimiter, clientIp } from "@/lib/rate-limit";
 import { ChainUnavailableError } from "@/lib/zcash";
 import { createCall, getCall, isPaid, isPurged, markServed, refreshCall, toPublic, type Call, type CallResult } from "@/features/payments";
 import { toChallenge, toZcashNetwork } from "./challenge";
-import { PAYMENT_HEADER, PaymentPayloadSchema, type ApiError, type PaidResponse } from "./schema";
+import type { Offer } from "./price-list";
+import { PAYMENT_HEADER, PaymentPayloadSchema, RECEIPT_HEADER, type ApiError, type PaidResponse } from "./schema";
 
 export type PaywallHandler<T> = (req: Request, ctx: { call: Call; body: T }) => Promise<CallResult>;
 
@@ -116,7 +117,7 @@ function paid(call: Call): Response {
   if (isPurged(call)) return errorResponse(410, "This call was served and its result is gone", PURGED_HINT);
   const result = call.result as CallResult;
   const body: PaidResponse = { output: result.output, model: result.model, call: toPublic(call), receiptUrl: `/calls/${call.id}` };
-  return json(200, body);
+  return Response.json(body, { headers: { [RECEIPT_HEADER]: body.receiptUrl } });
 }
 
 /** Runs fn for one call id at a time, so two concurrent retries run the handler once. */
@@ -169,7 +170,9 @@ export function withPaywall<T>(handler: PaywallHandler<T>, options: PaywallOptio
     });
   }
 
-  return async function paywalled(req: Request): Promise<Response> {
+  const offer: Offer = { method: "POST", path: `/api/${route}`, description, priceZat, minConfirmations, body: z.toJSONSchema(schema, { io: "input" }) };
+
+  async function paywalled(req: Request): Promise<Response> {
     try {
       const header = req.headers.get(PAYMENT_HEADER);
       const callId = header === null ? null : readPayment(header);
@@ -180,5 +183,6 @@ export function withPaywall<T>(handler: PaywallHandler<T>, options: PaywallOptio
       if (err instanceof ChainUnavailableError) return errorResponse(503, "Chain unavailable", "Retry in a minute. No payment state was changed.");
       throw err;
     }
-  };
+  }
+  return Object.assign(paywalled, { offer });
 }
