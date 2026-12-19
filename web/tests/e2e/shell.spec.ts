@@ -53,8 +53,9 @@ test("nothing moves in the hero with reduced motion", async ({ page }) => {
   expect(await places(page)).toEqual(before);
 });
 
-test("a phone plays the payment once by itself when the scene is in view", async ({ page }, info) => {
-  test.skip(info.project.name !== "phone", "needs a screen without hover");
+test("a touch screen plays the payment once by itself when the scene is in view", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } });
+  const page = await context.newPage();
   await page.goto("/");
   const keeper = page.getByTestId("keeper");
   await keeper.scrollIntoViewIfNeeded();
@@ -63,6 +64,7 @@ test("a phone plays the payment once by itself when the scene is in view", async
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await keeper.scrollIntoViewIfNeeded();
   await expect(keeper).not.toHaveAttribute("data-act", "paid");
+  await context.close();
 });
 
 const places = (page: Page) =>
