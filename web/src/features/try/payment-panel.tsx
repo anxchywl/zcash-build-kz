@@ -11,6 +11,8 @@ import { missingZat as missingFrom, type CallState } from "./use-call";
 import parts from "./parts.module.css";
 import styles from "./try.module.css";
 
+const NO_STATUS = "The server has no status for this call.";
+
 function waitingText(call: CallPublic | null, minConfirmations: number): string {
   if (call?.payment.status === "confirmed") return "Payment confirmed.";
   if (call?.payment.status !== "seen") return "Waiting for your payment. This page checks every 2 seconds.";
@@ -93,8 +95,8 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
       {!current && !paid && !problem && !pollFailed && <PanelSkeleton label="Checking the status of this call" />}
       {!current && !paid && !problem && pollFailed && (
         <ErrorNote
-          title="The status of this call could not be checked."
-          help="The payment code stays hidden until it is, so you do not pay twice."
+          title={pollFailed === "unknown" ? NO_STATUS : "The status of this call could not be checked."}
+          help="The payment code stays hidden so you do not pay twice. Try again to ask the paid API itself."
         >
           <Button pending={claiming} onClick={onCheck}>
             Try again
@@ -117,7 +119,13 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
         <>
           <p role="status">{claiming && !outdated ? "Asking the server for the summary." : !problem && waitingText(call, extra.minConfirmations)}</p>
           {checkedUnpaid && <p role="status">No payment seen yet. It can take a few seconds after you send it.</p>}
-          {pollFailed && <p role="alert">Cannot check the payment right now. Still trying.</p>}
+          {pollFailed && (
+            <p role="alert">
+              {pollFailed === "unknown"
+                ? `${NO_STATUS} After you pay, press Check payment now to get the summary.`
+                : "Cannot check the payment right now. Still trying."}
+            </p>
+          )}
           {!problem && (
             <Button variant="secondary" pending={claiming} onClick={onCheck}>
               Check payment now

@@ -46,7 +46,7 @@ async function expectNoSidewaysScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 }
 
-test("pays for a summary on fixtures", async ({ page }) => {
+test("shows the QR and amount of a real 402, then the paid summary", async ({ page }) => {
   const { accepts } = await openRequest(page);
   await expect(main(page).getByText("Fixture data, no payment was made")).toBeVisible();
   await expect(qr(page)).toBeVisible();
@@ -67,6 +67,7 @@ test("pays for a summary on fixtures", async ({ page }) => {
 });
 
 test("fetches the summary by itself once the payment is seen, with the x402 header", async ({ page }) => {
+  await stubStatus(page, "requested");
   const { accepts } = await openRequest(page);
   await expect(qr(page)).toBeVisible();
   await stubRetry(page, 200, paid);
@@ -153,6 +154,7 @@ test("keeps the payment when the model fails and retries", async ({ page }) => {
 });
 
 test("offers to restore the text on 409", async ({ page }) => {
+  await stubStatus(page, "requested");
   await stubRetry(page, 409, { error: "body changed" });
   await openRequest(page);
   await page.getByRole("button", { name: "Check payment now" }).click();
@@ -223,15 +225,47 @@ for (const answer of ["retry", "status"] as const) {
   });
 }
 
-test("keeps the code when the status route does not know the call yet", async ({ page }) => {
+test("explains a status 404 and lets the paid route decide", async ({ page }) => {
   await page.route("**/api/calls/*", (route) => route.fulfill({ status: 404, json: { error: "No call with this id" } }));
   await openRequest(page);
-  await expect(page.getByText("Cannot check the payment right now.")).toBeVisible();
+  await expect(page.getByText("The server has no status for this call. After you pay, press Check payment now")).toBeVisible();
+  await expect(qr(page)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("The server has no status for this call.", { exact: true })).toBeVisible();
+  await expect(qr(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Try again" }).click();
   await expect(qr(page)).toBeVisible();
   await stubRetry(page, 404, { error: "Unknown call id" });
   await page.getByRole("button", { name: "Check payment now" }).click();
   await expect(page.getByText("No call with this id.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start a new call" })).toBeVisible();
   await expect(qr(page)).toHaveCount(0);
+});
+
+test("shows no payment code after back and forward until the status is known", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await stubStatus(page, "requested");
+  await page.route("**/api/calls/*", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await openRequest(page);
+  await expect(qr(page)).toBeVisible();
+  // a new code from the paid route is fresh for this view only
+  await page.getByRole("button", { name: "Check payment now" }).click();
+  await expect(page.getByText("No payment seen yet.")).toBeVisible();
+  for (let visit = 0; visit < 2; visit++) {
+    await page.goBack();
+    await expect(getSummary(page)).toBeVisible();
+    await page.goForward();
+    await expect(page.getByText("Checking the status of this call")).toBeVisible();
+    await expect(qr(page)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Copy payment link" })).toHaveCount(0);
+  }
+  answer();
+  await expect(qr(page)).toBeVisible();
 });
 
 test("holds the call until the data source is known", async ({ page }) => {

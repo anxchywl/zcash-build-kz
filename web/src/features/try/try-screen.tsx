@@ -7,7 +7,7 @@ import { postSummarize, type Problem } from "./api";
 import { messageFor } from "./messages";
 import { ErrorNote, PanelSkeleton } from "./parts";
 import { SourceLine, useChainSource } from "./source-line";
-import { saveCall } from "./storage";
+import { markFresh, saveCall } from "./storage";
 import { EXAMPLE_TEXT } from "./text";
 import { TextStep } from "./text-step";
 import styles from "./try.module.css";
@@ -31,6 +31,7 @@ function Steps({ sourceKnown }: { sourceKnown: boolean }) {
     if (result.kind === "terms") {
       const id = result.terms.extra.callId;
       saveCall(id, { text: value.trim(), terms: result.terms });
+      markFresh(id);
       // pushState keeps the step instant on a slow network; Next syncs useSearchParams with it
       if (window.location.href === startedAt) window.history.pushState(null, "", `/try?call=${id}`);
     }

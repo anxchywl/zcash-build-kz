@@ -6,11 +6,11 @@ const textKey = (id: string) => `z402:text:${id}`;
 const termsKey = (id: string) => `z402:terms:${id}`;
 
 // Storage can be full or blocked. The call then still works until the page is reloaded.
-const memory = new Map<string, SavedCall & { savedAt: number }>();
-const FRESH_MS = 5_000;
+const memory = new Map<string, SavedCall>();
+let freshId: string | null = null;
 
 export function saveCall(id: string, call: SavedCall): void {
-  memory.set(id, { ...call, savedAt: Date.now() });
+  memory.set(id, call);
   try {
     sessionStorage.setItem(textKey(id), call.text);
     sessionStorage.setItem(termsKey(id), JSON.stringify(call.terms));
@@ -19,10 +19,16 @@ export function saveCall(id: string, call: SavedCall): void {
   }
 }
 
-/** True right after the server sent these terms, false after a reload or a later visit with back or forward. */
-export function isFresh(id: string): boolean {
-  const kept = memory.get(id);
-  return kept !== undefined && Date.now() - kept.savedAt < FRESH_MS;
+/** Marks terms that just arrived, for the one view that opens next. */
+export function markFresh(id: string): void {
+  freshId = id;
+}
+
+/** True once per mark, so a reload or a later visit with back or forward never counts as fresh. */
+export function takeFresh(id: string): boolean {
+  if (freshId !== id) return false;
+  freshId = null;
+  return true;
 }
 
 export function readCall(id: string): SavedCall | null {

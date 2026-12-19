@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CallPublic } from "@/features/payments";
 import type { PaidResponse } from "@/features/paywall";
 import { fetchCall, postSummarize, type Problem } from "./api";
-import { isFresh, readCall, saveCall, type SavedCall } from "./storage";
+import { readCall, saveCall, takeFresh, type SavedCall } from "./storage";
 
 const POLL_MS = 2_000;
 // An expired call can still be paid late, so it is checked, only less often.
@@ -27,14 +27,15 @@ export function useCall(callId: string) {
   const [paid, setPaid] = useState<PaidResponse | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [claiming, setClaiming] = useState(false);
-  const [pollFailed, setPollFailed] = useState(false);
+  // "unknown": the status route has no such call, "unreachable": it did not answer properly
+  const [pollFailed, setPollFailed] = useState<"unknown" | "unreachable" | null>(null);
   const [checkedUnpaid, setCheckedUnpaid] = useState(false);
   const busy = useRef(false);
   const polled = useRef(false);
   const claimedFor = useRef<CallPublic | null>(null);
 
   useEffect(() => {
-    setFresh(isFresh(callId));
+    if (takeFresh(callId)) setFresh(true);
     setSaved(readCall(callId));
   }, [callId]);
 
@@ -75,8 +76,11 @@ export function useCall(callId: string) {
       if (abort.signal.aborted) return;
       // this tab holds terms the paywall issued, so only the paid route may say that the call does not exist
       if (next === 404 && !hasTerms) return setProblem({ status: 404 });
-      setPollFailed(typeof next === "number");
-      if (typeof next !== "number") setCall(next);
+      if (typeof next === "number") setPollFailed(next === 404 ? "unknown" : "unreachable");
+      else {
+        setPollFailed(null);
+        setCall(next);
+      }
       const expired = typeof next !== "number" && next.payment.status === "expired";
       timer = setTimeout(poll, expired ? EXPIRED_POLL_MS : POLL_MS);
     };
