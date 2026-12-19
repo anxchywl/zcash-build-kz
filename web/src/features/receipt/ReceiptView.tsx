@@ -83,8 +83,8 @@ export function ReceiptView({ call }: { call: CallPublic }) {
         </dl>
         <p className={styles.note}>
           This page is public to anyone with the call id, so it leaves out the payment address, the memo and the
-          transaction id. Showing them would republish what the viewing key protects. The payer has the transaction id in
-          their own wallet.
+          transaction id. Showing them would republish what the viewing key protects.
+          {payment.seenAt !== null && " The payer has the transaction id in their own wallet."}
         </p>
       </section>
       <DisclosureTable />

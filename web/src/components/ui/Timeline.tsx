@@ -27,11 +27,11 @@ export function Timeline({ compact = false, live = false, ...call }: TimelinePro
     <ol className={`${styles.steps} ${compact ? styles.compact : styles.full}`} aria-label="Call timeline">
       {steps.map((step) => (
         <li key={step.key} className={`${styles.step} ${styles[step.tone]}`} aria-current={step.tone === "current" ? "step" : undefined}>
-          <span>
+          <span className={styles.label}>
             {step.label}
             {step.detail && !(compact && step.tone === "failed") && `, ${step.detail}`}
-            {step.tone === "future" && <span className={styles.hidden}>, not yet</span>}
           </span>
+          {step.tone === "future" && <span className={styles.hidden}>, not yet</span>}
         </li>
       ))}
     </ol>
