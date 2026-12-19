@@ -21,6 +21,8 @@ export type SummarizeRequest = z.infer<typeof SummarizeRequestSchema>;
 export const ZcashExtraSchema = z.object({
   callId: z.string().regex(/^[a-z0-9]{12}$/),
   network: NetworkSchema,
+  /** "fixture": a demo server that simulates payments, so nothing should be paid */
+  source: SourceSchema.optional(),
   /** ZIP-321 URI with address, amount and memo */
   uri: z.string().startsWith("zcash:"),
   memo: z.string().max(512),

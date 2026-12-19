@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Call, CallResult, CreateCallInput } from "@/features/payments";
 import { ChainUnavailableError } from "@/lib/zcash";
 
@@ -105,6 +105,32 @@ beforeEach(() => {
   handler.mockClear();
 });
 
+describe("confirmations by default", () => {
+  const options = { route: "summarize", priceZat: 100_000, schema: SummarizeRequestSchema, description: "One summary" };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it.each([
+    ["test", undefined, 0],
+    ["main", undefined, 1],
+    ["main", 0, 0],
+    ["main", 3, 3],
+    ["test", 2, 2],
+  ])("%snet with the option %s asks for %i", async (network, minConfirmations, want) => {
+    vi.stubEnv("ZCASH_NETWORK", network);
+    vi.resetModules();
+    const paywall = await import("@/features/paywall");
+    const route = paywall.withPaywall(handler, { ...options, minConfirmations });
+    expect(paywall.priceList([route]).paid[0].minConfirmations).toBe(want);
+    const id = `tc${String(store.next).padStart(10, "0")}`;
+    await route(request({ text: "hello" }));
+    expect(store.calls.get(id)?.minConfirmations).toBe(want);
+  });
+});
+
 describe("withPaywall", () => {
   it("402: no header gives an x402 challenge", async () => {
     const res = await POST(request({ text: "hello" }));
@@ -112,7 +138,7 @@ describe("withPaywall", () => {
     const { accepts, error } = PaymentChallengeSchema.parse(await res.json());
     expect(error).toBe("Payment required: 0.001 TAZ to a shielded address, one per call");
     expect(accepts[0]).toMatchObject({ scheme: "zcash-shielded", network: "zcash-testnet", maxAmountRequired: "100000", resource: "/api/summarize" });
-    expect(accepts[0].extra).toMatchObject({ feeHintZat: 10_000, status: "requested", missingZat: 0 });
+    expect(accepts[0].extra).toMatchObject({ source: "fixture", minConfirmations: 0, feeHintZat: 10_000, status: "requested", missingZat: 0 });
     expect(accepts[0].extra.uri).toMatch(/^zcash:utest1.*amount=0\.001&memo=/);
     expect(handler).not.toHaveBeenCalled();
   });

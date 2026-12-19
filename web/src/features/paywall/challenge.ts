@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { buildPaymentUri, formatZec, type Network } from "@/lib/zcash";
 import type { Call } from "@/features/payments";
 import { PaymentChallengeSchema, SCHEME, X402_VERSION, type PaymentChallenge } from "./schema";
@@ -32,6 +33,7 @@ export function toChallenge(call: Call, description: string): PaymentChallenge {
         extra: {
           callId: call.id,
           network: call.network,
+          source: env().CHAIN_SOURCE,
           // Underpaid: the URI asks only for the remainder, so the wallet pays exactly what is missing.
           uri: buildPaymentUri({ address: call.address, amountZat: missingZat(call) || call.amountZat, memo: call.memo }, call.network),
           memo: call.memo,

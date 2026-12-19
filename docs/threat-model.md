@@ -52,12 +52,12 @@ During setup the key is passed to one zecd command as an argument. Other users o
 
 ## Trust in unconfirmed payments
 
-By default a call is served when its payment is in the mempool (`minConfirmations: 0`).
+On testnet a call is served by default when its payment is in the mempool (`minConfirmations: 0`). On mainnet the default is 1: the payment must be in a block first, about 75 seconds on average. A route can set its own number.
 
-- A mempool payment can lose to another spend of the same notes, or expire without being mined. The seller then loses the price of one call plus the cost of the work.
+- With 0 confirmations, a mempool payment can lose to another spend of the same notes, or expire without being mined. The seller then loses the price of one call plus the cost of the work.
 - If that happens after serving, the receipt says the payment is no longer on chain.
 - The payer does not carry this risk. A paid call is kept, and a retry does not charge again.
-- The server does not ask for more confirmations at higher prices. A route that sells something expensive should set `minConfirmations`, up to 10.
+- The server does not ask for more confirmations at higher prices. One block can still be replaced by a longer chain. A route that sells something expensive should set `minConfirmations`, up to 10.
 
 ## The light server
 

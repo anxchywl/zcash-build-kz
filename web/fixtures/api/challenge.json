@@ -15,6 +15,7 @@
       "extra": {
         "callId": "fx0000000004",
         "network": "test",
+        "source": "fixture",
         "uri": "zcash:utest1fixtureaddressaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?amount=0.001&memo=ejQwMjpmeDAwMDAwMDAwMDQ",
         "memo": "z402:fx0000000004",
         "feeHintZat": 10000,

@@ -16,6 +16,7 @@ export type PaywallOptions<T> = {
   schema: z.ZodType<T>;
   /** shown in accepts[0].description */
   description: string;
+  /** default: 0 on testnet, 1 on mainnet, where a payment that is never mined costs real money */
   minConfirmations?: number;
   ttlSeconds?: number;
 };
@@ -133,13 +134,15 @@ async function withLock<R>(id: string, fn: () => Promise<R>): Promise<R> {
 }
 
 export function withPaywall<T>(handler: PaywallHandler<T>, options: PaywallOptions<T>) {
-  const { route, priceZat, schema, description, minConfirmations = 0, ttlSeconds = 600 } = options;
+  const { route, priceZat, schema, description, ttlSeconds = 600 } = options;
+  // read per call: the route module also loads at build time, when the network is not set
+  const confirmations = () => options.minConfirmations ?? (env().ZCASH_NETWORK === "main" ? 1 : 0);
 
   async function challenge(req: Request, body: T): Promise<Response> {
     if (!challengeLimiter.hit(clientIp(req))) {
       return errorResponse(429, "Too many payment challenges from this address", "Wait a minute, then retry.");
     }
-    const call = await createCall({ route, amountZat: priceZat, requestHash: hashBody(body), minConfirmations, ttlSeconds });
+    const call = await createCall({ route, amountZat: priceZat, requestHash: hashBody(body), minConfirmations: confirmations(), ttlSeconds });
     return json(402, toChallenge(call, description));
   }
 
@@ -173,7 +176,9 @@ export function withPaywall<T>(handler: PaywallHandler<T>, options: PaywallOptio
     });
   }
 
-  const offer: Offer = { method: "POST", path: `/api/${route}`, description, priceZat, minConfirmations, body: z.toJSONSchema(schema, { io: "input" }) };
+  const offer = (): Offer => ({
+    method: "POST", path: `/api/${route}`, description, priceZat, minConfirmations: confirmations(), body: z.toJSONSchema(schema, { io: "input" }),
+  });
 
   async function paywalled(req: Request): Promise<Response> {
     try {
