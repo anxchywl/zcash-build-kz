@@ -7,7 +7,7 @@
 **How it works, in three steps.**
 1. The agent calls the API. The server answers `402 Payment Required` with a price, a fresh shielded address made for this one call and a payment link.
 2. The agent pays from its own shielded Zcash wallet. A person can pay the same request by scanning a QR code.
-3. The server sees the payment with its own watch-only wallet, 2 to 20 seconds after the 402 in our testnet runs, and returns the answer. No third party checks the payment.
+3. The server sees the payment with its own watch-only wallet, 2 to 20 seconds after the 402 in our testnet runs, and returns the answer. No third party checks the payment. The wallet reads the chain through a public light server, which never gets the viewing key but is trusted to report the chain correctly.
 
 **It pays for itself.** The answers come from an AI model bought through Overpay, and Overpay credits can be bought with ZEC. On December 19, 2026 one real mainnet call earned 0.003 ZEC and `npm run topup` sent 0.0029 ZEC of it, all but the network fee, on to Overpay: the call paid for its own AI. See [The real sale](#the-real-sale).
 
