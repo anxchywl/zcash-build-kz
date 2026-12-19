@@ -31,7 +31,12 @@ export async function recordByHand(txid: string, out: (text: string) => void): P
   const raw = await readPending();
   if (raw === null) throw new Error("no top-up is waiting for its result, so there is nothing to record");
   const pending = PendingSchema.parse(JSON.parse(raw));
-  if (!(await listTopups()).some((t) => t.txid === txid)) await recordTopup({ ...pending, txid });
+  const stored = (await listTopups()).find((t) => t.txid === txid);
+  // the same time and amount mean this very top-up was saved and only the cleanup failed
+  if (stored && (stored.at !== pending.at || stored.amountZat !== pending.amountZat)) {
+    throw new Error(`txid ${txid} belongs to an earlier top-up, so the result of this one is still unknown. ${recoverySteps()}`);
+  }
+  if (!stored) await recordTopup({ ...pending, txid });
   await rm(pendingPath());
   out(`recorded: ${formatZec(pending.amountZat)} ZEC, txid ${txid}`);
 }
