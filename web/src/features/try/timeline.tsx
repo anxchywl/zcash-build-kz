@@ -8,20 +8,19 @@ type TimelineProps = {
   confirmedAt: number | null;
   servedAt: number | null;
   status: PaymentStatus;
-  height: number | null;
 };
 
 /** The life of one call, steps that happened in the order they happened, then the ones to come. */
-export function Timeline({ createdAt, seenAt, confirmedAt, servedAt, status, height }: TimelineProps) {
+export function Timeline({ createdAt, seenAt, confirmedAt, servedAt, status }: TimelineProps) {
   const steps = [
-    { label: "seen", at: seenAt, note: "" },
-    { label: "confirmed", at: confirmedAt, note: height ? `, block ${height}` : "" },
-    { label: "served", at: servedAt, note: "" },
+    { label: "seen", at: seenAt },
+    { label: "confirmed", at: confirmedAt },
+    { label: "served", at: servedAt },
   ];
   const done = steps
-    .filter((s): s is { label: string; at: number; note: string } => s.at !== null)
+    .filter((s): s is { label: string; at: number } => s.at !== null)
     .sort((a, b) => a.at - b.at)
-    .map((s) => `${s.label} ${Math.max(0, s.at - createdAt)} s${s.note}`);
+    .map((s) => `${s.label} ${Math.max(0, s.at - createdAt)} s`);
   const past = ["402 issued", ...done];
   const failed = status === "expired" || status === "underpaid";
   const future = failed ? [] : steps.filter((s) => s.at === null).map((s) => s.label);

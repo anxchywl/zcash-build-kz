@@ -129,7 +129,7 @@ export function toOperator(call: Call): CallOperator {
   return CallOperatorSchema.parse(call);
 }
 
-/** For anyone with the call id: no address, memo or txids. */
+/** For anyone with the call id: no address, memo, txids or block height. */
 export function toPublic(call: Call): CallPublic {
   return CallPublicSchema.parse(call);
 }
