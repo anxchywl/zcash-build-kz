@@ -1,81 +1,53 @@
 // The Overpay top-up CLI that scripts/topup.ts starts. It spends real mainnet ZEC.
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { NotesPendingError, zecdSpendClient } from "@/features/agent";
 import { createFixtureClient, createLiveClient, type OverpayClient } from "@/features/overpay";
-import { listTopups, recordTopup, TopupSchema } from "@/features/payments";
+import { recordTopup } from "@/features/payments";
 import { env, overpayConfig, zecdMainConfig } from "@/lib/env";
 import { ChainRpcError, ChainUnavailableError, checkAddress, formatZec } from "@/lib/zcash";
 import { zecdClient } from "@/lib/zcash/zecd-client";
+import { assertNoRecentTopup, pendingPath, readPending, recordByHand, recoverySteps, type Pending } from "./pending";
 import { earnedByCalls, fetchRate, planTopup, topupFeeZat, WaitingError } from "./plan";
 
 const USAGE =
-  "usage: npm run topup -- [--from-calls id,id] [--dry-run], or npm run topup -- --record TXID after a top-up with an unknown result";
+  "usage: npm run topup -- --from-calls ID,ID shows the plan, npm run topup -- --from-calls ID,ID --send pays it, " +
+  "npm run topup -- --record TXID records a top-up with an unknown result";
 const FIXTURE_LABEL = "fixture Overpay data, nothing is sent";
 const MEMO = "z402:topup";
 const EXPLORER = "https://zecblock.com/tx/";
 const SEND_TIMEOUT_MS = 300_000;
 const INSUFFICIENT_FUNDS = -6;
-// Overpay shows the credits only after a few blocks; until then the old balance invites a second top-up
-const COOLDOWN_SECONDS = 30 * 60;
 
 type Print = (text: string) => void;
 export type TopupIo = { out: Print; err: Print };
 
 const now = () => Math.floor(Date.now() / 1000);
 
-/** Written before sending and removed once the result is known, so no run can pay a second time. */
-const PendingSchema = TopupSchema.omit({ txid: true });
-type Pending = ReturnType<typeof PendingSchema.parse>;
-const pendingPath = () => path.join(process.cwd(), ".data", "topup-pending.json");
-
-async function readPending(): Promise<string | null> {
-  return readFile(pendingPath(), "utf8").catch((err: NodeJS.ErrnoException) => {
-    if (err.code === "ENOENT") return null;
-    throw err;
-  });
+function parseFlags(args: string[]) {
+  const options = {
+    "from-calls": { type: "string" },
+    "dry-run": { type: "boolean", default: false },
+    send: { type: "boolean", default: false },
+    record: { type: "string" },
+  } as const;
+  try {
+    return parseArgs({ args, options }).values;
+  } catch (err) {
+    throw new Error(`${err instanceof Error ? err.message : "unknown arguments"}. ${USAGE}`);
+  }
 }
 
-const recoverySteps = () =>
-  "Do not pay again yet. Look at the transactions of the treasury wallet first. If the payment is there, run: " +
-  "npm run topup -- --record TXID. If it is still not there after an hour, when it can no longer be mined, " +
-  `delete ${pendingPath()} and start over`;
-
 function readArgs(args: string[]) {
-  const { values } = parseArgs({
-    args,
-    options: {
-      "from-calls": { type: "string" },
-      "dry-run": { type: "boolean", default: false },
-      record: { type: "string" },
-    },
-  });
-  const { record, "from-calls": list, "dry-run": dryRun } = values;
-  if (record !== undefined && (list !== undefined || dryRun)) throw new Error(`--record runs on its own. ${USAGE}`);
+  const { record, "from-calls": list, "dry-run": dryRun, send } = parseFlags(args);
+  if (send && dryRun) throw new Error(`--send and --dry-run exclude each other. ${USAGE}`);
+  if (record !== undefined && (list !== undefined || dryRun || send)) throw new Error(`--record runs on its own. ${USAGE}`);
   if (record !== undefined && !/^[0-9a-f]{64}$/.test(record)) throw new Error(`--record needs a txid. ${USAGE}`);
   const callIds = list === undefined ? [] : list.split(",").map((id) => id.trim());
   if (callIds.some((id) => !/^[a-z0-9]{12}$/.test(id))) throw new Error(`--from-calls needs call ids split by commas. ${USAGE}`);
-  if (new Set(callIds).size !== callIds.length) throw new Error("--from-calls names the same call twice");
-  return { callIds, dryRun, record };
-}
-
-/** Records a payment a human found in the treasury wallet. Sends nothing. */
-async function recordByHand(txid: string, out: Print): Promise<void> {
-  const raw = await readPending();
-  if (raw === null) throw new Error("no top-up is waiting for its result, so there is nothing to record");
-  const pending = PendingSchema.parse(JSON.parse(raw));
-  if (!(await listTopups()).some((t) => t.txid === txid)) await recordTopup({ ...pending, txid });
-  await rm(pendingPath());
-  out(`recorded: ${formatZec(pending.amountZat)} ZEC, txid ${txid}`);
-}
-
-async function assertNoRecentTopup(): Promise<void> {
-  const recent = (await listTopups()).find((t) => t.network === "main" && now() - t.at < COOLDOWN_SECONDS);
-  if (recent) {
-    const until = new Date((recent.at + COOLDOWN_SECONDS) * 1000).toISOString();
-    throw new Error(`a top-up was sent less than 30 minutes ago, its credits may not show yet: txid ${recent.txid}. Try again after ${until}`);
-  }
+  if (new Set(callIds).size !== callIds.length) throw new Error(`--from-calls names the same call twice. ${USAGE}`);
+  return { callIds, dryRun, send, record };
 }
 
 async function payee(client: OverpayClient): Promise<{ address: string; requiredConfirmations: number }> {
@@ -145,7 +117,7 @@ function waitingOrRethrow(err: unknown): never {
 }
 
 async function run(args: string[], out: Print): Promise<void> {
-  const { callIds, dryRun, record } = readArgs(args);
+  const { callIds, dryRun, send, record } = readArgs(args);
   if (record !== undefined) return recordByHand(record, out);
   if ((await readPending()) !== null) throw new Error(`an earlier top-up has no known result. ${recoverySteps()}`);
   await assertNoRecentTopup();
@@ -172,16 +144,19 @@ async function run(args: string[], out: Print): Promise<void> {
   if (plan.action === "skip") return out(`nothing to do: ${plan.reason}`);
 
   const feeZat = earned?.feeZat ?? topupFeeZat(1);
-  const source = earned ? `earned by ${callIds.join(", ")}` : "from the treasury";
+  const source = earned ? `earned by ${callIds.join(", ")}` : "manual top-up, not tied to a call";
   out(`plan: send ${formatZec(plan.amountZat)} ZEC (${plan.amountCents} cents) plus ${formatZec(feeZat)} fee, ${source}`);
   out(`to: ${(await payee(overpay)).address}`);
-  if (dryRun || live === null) return out("stopped before sending");
+  if (live === null) return out("stopped before sending, only OVERPAY_SOURCE=live can pay");
+  if (dryRun) return out("stopped before sending, this is a dry run");
+  // opt-in, because npm swallows flags given without the -- in front
+  if (!send) return out("stopped before sending, add --send after -- to pay");
 
   const { amountZat } = plan;
   await pay(live, { network: "main", amountZat, amountCents: plan.amountCents, at: now(), fundedByCallIds: callIds }, feeZat, out);
 }
 
-/** Runs the top-up CLI and returns its exit code. Only OVERPAY_SOURCE=live without --dry-run can pay. */
+/** Runs the top-up CLI and returns its exit code. Only OVERPAY_SOURCE=live with --send can pay. */
 export async function topupCli(args: string[], io: Partial<TopupIo> = {}): Promise<number> {
   const { out = console.log, err = console.error } = io;
   // a hand-recorded txid is a real payment, whatever the Overpay source is

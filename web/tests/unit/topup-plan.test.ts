@@ -167,7 +167,7 @@ describe("topupCli", () => {
   }
 
   it("sends what the named call earned minus the fee, once, and records it", async () => {
-    const t = await cli(["--from-calls", CALL]);
+    const t = await cli(["--from-calls", CALL, "--send"]);
     expect(t.code).toBe(0);
     expect(t.sends).toHaveLength(1);
     expect(t.sends[0][1]).toEqual([{ address: PAYEE, amount: "0.0029", memo: Buffer.from("z402:topup").toString("hex") }]);
@@ -176,33 +176,39 @@ describe("topupCli", () => {
     expect(await savedTopups()).toMatchObject([{ txid: TXID, network: "main", amountZat: 290_000, amountCents: 193, fundedByCallIds: [CALL] }]);
     expect(existsSync(pending())).toBe(false);
 
-    const again = await cli(["--from-calls", CALL]);
+    const again = await cli(["--from-calls", CALL, "--send"]);
     expect(again).toMatchObject({ code: 1, sends: [] });
     expect(again.text).toContain("less than 30 minutes ago");
   });
 
   it("sends TOPUP_AMOUNT_CENTS without --from-calls", async () => {
-    const t = await cli([], { vars: { ZCASH_NETWORK: "test", CHAIN_SOURCE: "fixture" } });
+    const t = await cli(["--send"], { vars: { ZCASH_NETWORK: "test", CHAIN_SOURCE: "fixture" } });
     expect(t.code).toBe(0);
     expect(t.sends[0][1]).toMatchObject([{ address: PAYEE, amount: "0.0015009" }]);
+    expect(t.text).toContain("manual top-up, not tied to a call");
   });
 
-  it("never reaches the treasury in a dry run or with the fixture Overpay client", async () => {
-    const dry = await cli(["--from-calls", CALL, "--dry-run"]);
-    expect(dry.code).toBe(0);
-    expect(dry.lines.at(-1)).toBe("stopped before sending");
-    const fixture = await cli([], { vars: { OVERPAY_SOURCE: "fixture", TOPUP_THRESHOLD_CENTS: "5000" } });
-    expect(fixture.code).toBe(0);
-    for (const line of fixture.lines) expect(line).toMatch(/^fixture Overpay data, nothing is sent: /);
-    expect([...fixture.hosts]).toEqual(["api.coingecko.com"]);
-    for (const t of [dry, fixture]) {
-      expect(t.sends).toEqual([]);
-      expect(t.hosts.has("treasury.test")).toBe(false);
-    }
+  it.each([
+    [["--from-calls", CALL], "stopped before sending, add --send after -- to pay"],
+    [[], "stopped before sending, add --send after -- to pay"],
+    [["--from-calls", CALL, "--dry-run"], "stopped before sending, this is a dry run"],
+  ])("never reaches the treasury with the arguments %j", async (args, last) => {
+    const t = await cli(args);
+    expect(t).toMatchObject({ code: 0, sends: [] });
+    expect(t.lines.at(-1)).toBe(last);
+    expect(t.hosts.has("treasury.test")).toBe(false);
+    expect(existsSync(pending())).toBe(false);
+  });
+
+  it.each([[[]], [["--send"]]])("never pays with the fixture Overpay client and the arguments %j", async (args) => {
+    const t = await cli(args, { vars: { OVERPAY_SOURCE: "fixture", TOPUP_THRESHOLD_CENTS: "5000" } });
+    expect(t).toMatchObject({ code: 0, sends: [] });
+    for (const line of t.lines) expect(line).toMatch(/^fixture Overpay data, nothing is sent: /);
+    expect([...t.hosts]).toEqual(["api.coingecko.com"]);
   });
 
   it("does nothing over the threshold", async () => {
-    const t = await cli(["--from-calls", CALL], { balance: 200 });
+    const t = await cli(["--from-calls", CALL, "--send"], { balance: 200 });
     expect(t).toMatchObject({ code: 0, sends: [] });
     expect(t.text).toContain("nothing to do");
     expect([...t.hosts]).toEqual(["overpay.test"]);
@@ -212,7 +218,7 @@ describe("topupCli", () => {
     ["the sale has 9 confirmations", ["--from-calls", CALL]],
     ["the treasury notes are too new", []],
   ])("waits with exit code 0 when %s", async (_name, args) => {
-    const t = await cli(args, { depth: 9 });
+    const t = await cli([...args, "--send"], { depth: 9 });
     expect(t).toMatchObject({ code: 0, sends: [] });
     expect(t.text).toContain("waiting for confirmations");
     expect(t.text).not.toContain("--split");
@@ -231,7 +237,7 @@ describe("topupCli", () => {
     ["a rate without its time", { rate: () => json({ zcash: { usd: 666 } }) }, "unknown shape"],
     ["a stale rate", { rate: () => json({ zcash: { usd: 666, last_updated_at: unix() - 700 } }) }, "minutes old"],
   ])("stops before sending on %s", async (_name, world, message) => {
-    const t = await cli([], world);
+    const t = await cli(["--send"], world);
     expect(t).toMatchObject({ code: 1, sends: [] });
     expect(t.text).toContain(message);
     expect(existsSync(pending())).toBe(false);
@@ -246,23 +252,24 @@ describe("topupCli", () => {
     ["fixture chain data", {}, { vars: { CHAIN_SOURCE: "fixture" } }, "CHAIN_SOURCE=zecd"],
   ])("refuses --from-calls with %s", async (_name, call, world, message) => {
     await saveStore(call);
-    const t = await cli(["--from-calls", CALL], world);
+    const t = await cli(["--from-calls", CALL, "--send"], world);
     expect(t).toMatchObject({ code: 1, sends: [] });
     expect(t.text).toContain(message);
   });
 
   it("refuses a call that already paid for an older top-up", async () => {
     await saveStore({}, [topup(unix() - 86_400, [CALL])]);
-    const t = await cli(["--from-calls", CALL]);
+    const t = await cli(["--from-calls", CALL, "--send"]);
     expect(t).toMatchObject({ code: 1, sends: [] });
     expect(t.text).toContain("already paid for the top-up");
   });
 
-  it.each([["--from-calls", `${CALL},${CALL}`], ["--from-calls", ""], ["--dryrun"], [CALL], ["--record", "abc"], ["--record", TXID, "--dry-run"]])(
+  it.each([["--from-calls", `${CALL},${CALL}`], ["--from-calls", ""], ["--dryrun"], [CALL], ["--record", "abc"], ["--record", TXID, "--dry-run"], ["--record", TXID, "--send"], ["--send", "--dry-run"]])(
     "refuses the arguments %s %s",
     async (...args) => {
       const t = await cli(args.filter((arg) => arg !== undefined));
       expect(t).toMatchObject({ code: 1, sends: [] });
+      expect(t.text).toContain("usage: npm run topup -- ");
       expect(t.hosts.size).toBe(0);
     },
   );
@@ -272,12 +279,12 @@ describe("topupCli", () => {
     ["zecd succeeded without a txid", { operation: () => ({ status: "success" }) }],
     ["zecd reported a broadcast failure", { operation: () => ({ status: "failed", error: { code: -4, message: "timeout" } }) }],
   ])("blocks every rerun when %s", async (_name, world) => {
-    const t = await cli(["--from-calls", CALL], world);
+    const t = await cli(["--from-calls", CALL, "--send"], world);
     expect(t.code).toBe(1);
     expect(t.sends).toHaveLength(1);
     expect(t.text).toContain("may have been sent");
     expect(t.text).toContain("Look at the transactions of the treasury wallet first");
-    for (const args of [["--from-calls", CALL], []]) {
+    for (const args of [["--from-calls", CALL, "--send"], ["--send"]]) {
       const again = await cli(args);
       expect(again).toMatchObject({ code: 1, sends: [] });
       expect(again.text).toContain("no known result");
@@ -292,13 +299,13 @@ describe("topupCli", () => {
     ["is still sending", () => writeFile(pending(), "{}"), "another top-up is running"],
     ["paid in the meantime", () => saveStore({}, [topup(unix(), [CALL])]), "less than 30 minutes ago"],
   ])("does not send when a second run %s", async (_name, onNotes, message) => {
-    const t = await cli(["--from-calls", CALL], { onNotes });
+    const t = await cli(["--from-calls", CALL, "--send"], { onNotes });
     expect(t).toMatchObject({ code: 1, sends: [] });
     expect(t.text).toContain(message);
   });
 
   it("allows a rerun when zecd certainly sent nothing", async () => {
-    const t = await cli([], { operation: () => ({ status: "failed", error: { code: -6, message: "short" } }) });
+    const t = await cli(["--send"], { operation: () => ({ status: "failed", error: { code: -6, message: "short" } }) });
     expect(t.code).toBe(1);
     expect(existsSync(pending())).toBe(false);
   });
@@ -309,11 +316,11 @@ describe("topupCli", () => {
       await writeFile(store(), "damaged");
       return json({ result: "opid-1", error: null });
     };
-    const t = await cli(["--from-calls", CALL], { send: breakStore });
+    const t = await cli(["--from-calls", CALL, "--send"], { send: breakStore });
     expect(t.code).toBe(1);
     expect(t.lines.findIndex((l) => l.startsWith("sent:") && l.includes(TXID))).toBeLessThan(t.lines.length - 1);
     expect(t.lines.at(-1)).toContain(`Do not pay again. Fix that, then run: npm run topup -- --record ${TXID}`);
-    expect((await cli(["--from-calls", CALL])).sends).toEqual([]);
+    expect((await cli(["--from-calls", CALL, "--send"])).sends).toEqual([]);
     await writeFile(store(), good);
     expect((await cli(["--record", TXID])).code).toBe(0);
     expect(await savedTopups()).toHaveLength(1);
