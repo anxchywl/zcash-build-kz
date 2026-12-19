@@ -1,0 +1,29 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+}
+
+.seen .dot {
+  background: var(--color-accent);
+}
+
+.confirmed .dot,
+.served .dot,
+.live .dot {
+  background: var(--color-ok);
+}
+
+.underpaid .dot,
+.expired .dot {
+  background: var(--color-danger);
+}
