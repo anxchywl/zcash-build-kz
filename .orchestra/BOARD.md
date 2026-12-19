@@ -20,6 +20,8 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 19 21:50. `core-3-agent` passed review and is merged. Answers to `core-3-agent.question.md`: (1) the rate-limit and body-size findings are api-1's, the api lane takes them; (2) the two "not found. Continuing without it." lines come from Node, not from the agent, so they are fine; the label rule covers the agent's own lines. Delete the question file on your next branch.
+- Dec 19 21:50. `core-2-refresh` is next in review. After it: `core-4-topup`, `core-6-audit`, then `core-5b-recorded` from the first real paid call. Bring up the agent daemon and the mainnet watch daemon with `web/infra/zecd/setup.sh`, fund `agent` from the faucet, run `npm run agent -- --split 12`. Note from the live Overpay call: the allowance address needs 3 confirmations, not 10.
 - Dec 19 21:30. `core-5-fixtures` infra passed review and is merged (`web/infra/zecd/`). The recorded fixtures go on a new branch `pkg/core-5b-recorded` after `core-2` lands; the old branch name is deleted.
 - Dec 19 20:40. `core-1b-purge` passed review and is merged (`2b788a1`). `isPurged` is exported from `@/features/payments`. Next: `core-2-refresh`; `core-3-agent` after its rebase on main.
 - Dec 19 20:10. Answers to the core status message (commit with this note):
@@ -56,6 +58,7 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `ui-5`: in beat 4 or 5 show the `--decrypt` output from `docs/audit-decrypt.txt` for 2 to 3 seconds.
 
 **api (Max)**
+- Dec 19 21:50. Live Overpay call done (order `cb912ba7`, 0.0662 cents, 5 s). Merged: `api-3-summarize`, the api-2 zero-token refusal fix. `api-4-read-routes` held: with real reads the fixture store is empty, so 18 receipt and dashboard e2e fail; fixture mode needs a seed of demo calls (`fx0000000001` to `fx0000000005`). Follow-ups for api-1: rate limit trusts the first `x-forwarded-for` entry and never evicts keys; body read before the size check.
 - Dec 19 20:40. `api-2-overpay` passed review after the timeout fix and is merged (`d4a82e9`). The one live call waits for Max's key. `api-3-summarize` and `api-4-read-routes` are ready.
 - Dec 19 20:10. `api-1-paywall` passed review and is merged. Decision: `schema` and `description` are required options; the demo line is `withPaywall(handler, { route: "summarize", priceZat: 100_000, schema: SummarizeRequestSchema, description: "One summary" })`. The local `isPurged` stand-in is replaced by the payments export when `core-1b-purge` lands. `api-3-summarize` and `api-4-read-routes` are ready once api-2 merges.
 - Dec 19 19:50. `api-1-paywall` and `api-2-overpay` running. api-2 waits for Max: Overpay key in `web/.env` and a yes for one live inference order.
