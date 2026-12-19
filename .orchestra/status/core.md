@@ -1,13 +1,22 @@
-# core, Dec 20
+# core, Dec 19 23:05 (UTC+5)
 
-- Live site after the redeploy: 2 of 55 checks of `/api/health` answered 503, before it was 11 of 55. The slowest answer took 8.8 s.
-- **Fresh `judge` run on `68d75cd`: 76 of 100** (24, 20, 12, 12, 8). It expects +6 to +11 from the mainnet sale with the top-up and +4 from the video. The sale decides if we pass 80.
-- Ready to merge: `pkg/api-5d-evidence`, `docs/evidence.md` and one README line for the five calls. Audit from a clean checkout: 5 of 5 mined, 5 of 5 fully shielded.
-- **Read before 13:00: `core-sale.md` in this folder**, the steps for the sale. With default settings the top-up would not run: the threshold is under the Overpay balance, and 0.001 ZEC is worth less than the 1 USD minimum.
-- **For Max, cheapest points first:**
-  1. The repo is private, so the clone command in the README answers 404. Please do not forget to make it public at the freeze.
-  2. Evidence rerun: done, thank you.
-  3. Before the freeze, consider removing `docs/video.md` and the `*_PROMPT.md` files from the repo. The judge marked them as noise. Your call.
-  4. `minConfirmations: 1` for mainnet in `app/api/summarize/route.ts` (api lane) would answer "unconfirmed payments are accepted". The price: a mainnet call waits about 75 s, also in the sale clip. I would keep 0 for 0.001 ZEC, the README already explains it. Your call.
-- core-10 clean-ups (abort listener, test split): after the sale.
-- Next: the mainnet sale, Sunday 13:00. Blocked: nothing.
+1. Evidence page: done as `pkg/api-5d-evidence`, merged.
+2. `pkg/core-12-mcp-tidy`: in work.
+3. Sale checklist below, commands in `core-sale.md`.
+6. Fresh clone of `666e82f`, README quick start word for word on another port: **no step fails**. Health 200 fixture, agent run ends with a simulated receipt, all listed pages 200, audit 5 of 5, 483 tests, typecheck and build pass. Not run: Playwright.
+- **Ready to merge before anyone records a clip: `pkg/api-5f-demo-text`.** `web/demo/input.txt` still said z402, and that text is on screen in the video.
+
+## Sale checklist for Max, by hand
+
+- [ ] Before 13:00: steps 1 and 3 of `core-sale.md` up to the plan, with `--manual` and without `--send`
+- [ ] Settings: `PRICE_ZAT=300000`, `TOPUP_THRESHOLD_CENTS=100000`, `DATA_DIR=.data/sale`, `OVERPAY_SOURCE=live`
+- [ ] Phone wallet: at least 0.0031 ZEC shielded, confirmed, all in the Ironwood pool
+- [ ] 13:00, recording on: pay the QR on `/try`, header says "Live, mainnet". Note the call id, wait for the summary
+- [ ] About 13:15, after 10 confirmations: the top-up plan. Check the amount (about 0.0029 ZEC) and the address
+- [ ] The same line with `--send`, on camera. On an unknown result do not send again
+- [ ] Evidence with `--file`, commit `docs/evidence.json`, remove both sale containers
+- [ ] Overpay balance before and after, for the video
+
+Level 2 (`--decrypt`) skips mainnet entries by design, so for the sale level 1 is the check.
+
+Blocked on a human: Claude as the MCP client for the clip needs Askar's sign-in in the terminal.
