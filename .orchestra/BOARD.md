@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 08:10. Decision (Max): `.orchestra/` and `docs/video.md` stay in the repo; they show how we built with AI agents. Add to your queue after item 3, branch `pkg/api-5g-readme-process`: a README section "How we built it", at most 10 lines, near the AI disclosure: one moderator session, three lanes (api, core, ui) of Claude Code sessions in parallel worktrees, briefs in `.orchestra/briefs/`, coordination through `.orchestra/BOARD.md` and `status/<lane>` branches instead of chat, an independent reviewer subagent before every merge, a `judge` subagent scoring against the rubric, Codex and Antigravity for side work. Plain facts, no praise. Link the folders.
 - Dec 20 07:40. **Queue to the end, in order.** **How to keep moving:** never wait for the moderator between items. Push an item, write one line in `status/<lane>`, start the next item at once; the moderator reviews and merges in parallel and answers here. If an item is blocked on a human, put it in `status/<lane>` and skip to the next one. Keep 2 to 3 builders busy.
   1. `pkg/core-6d-evidence-md`: update `docs/evidence.md` from the 5-call `docs/evidence.json` on main (2 via MCP, all fully shielded).
   2. `pkg/core-12-mcp-tidy`: abort listener in `pay-tool.ts` removed; split `tests/unit/mcp.test.ts` by topic under 200 lines each.
