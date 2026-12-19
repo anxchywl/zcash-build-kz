@@ -23,7 +23,7 @@ export function Landing() {
             <span data-pay>
               <Button href="/try">Try a paid call</Button>
             </span>
-            <Button href="https://z402.anxchywl.dev/calls/a5tdeap75g2c" variant="text">See a paid receipt</Button>
+            <Button href="https://z402.anxchywl.dev/calls/fznxrgnvs5dh" variant="text">See a paid receipt</Button>
           </div>
           <Proof />
           <p className={styles.note}>Zatoll was called z402 while we built it, so the address and the repository keep that name.</p>
