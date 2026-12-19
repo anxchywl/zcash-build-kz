@@ -137,6 +137,13 @@
   gap: 8px;
 }
 
+.noCoins a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+
 @media (min-width: 768px) {
   .main {
     padding: 48px 24px 64px;

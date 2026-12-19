@@ -6,6 +6,7 @@ import type { PaymentRequirements } from "@/features/paywall";
 import { formatZec } from "@/lib/zcash/zatoshi";
 import { messageFor } from "./messages";
 import { Amount, Button, ErrorNote, Mono, PanelSkeleton } from "./parts";
+import { NoCoins } from "./no-coins";
 import { Qr } from "./qr";
 import { missingZat as missingFrom, type CallState, type PollFailure } from "./use-call";
 import parts from "./parts.module.css";
@@ -71,7 +72,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
         )}
         {payable && (
           <p>
-            Pay within 10 minutes, by <time dateTime={new Date(extra.expiresAt * 1000).toISOString()}>{clock.format(extra.expiresAt * 1000)}</time> your time.
+            Pay by <time dateTime={new Date(extra.expiresAt * 1000).toISOString()}>{clock.format(extra.expiresAt * 1000)}</time> your time.
           </p>
         )}
       </div>
@@ -103,6 +104,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
             Pay from a shielded balance. A payment straight from a transparent address works, but makes its sender and
             amount public.
           </p>
+          {network === "test" && extra.source !== "fixture" && <NoCoins />}
         </>
       )}
 

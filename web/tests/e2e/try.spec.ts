@@ -58,7 +58,7 @@ test("shows the QR and amount of a real 402, then the paid summary", async ({ pa
   await expect(page.getByText("testnet, no real value")).toBeVisible();
   await expect(page.getByText(/in shielded TAZ, testnet coins with no value/)).toBeVisible();
   const until = new Date(accepts[0].extra.expiresAt * 1000).toISOString();
-  await expect(page.getByText(/^Pay within 10 minutes, by \d\d:\d\d your time\.$/).locator("time")).toHaveAttribute("datetime", until);
+  await expect(page.getByText(/^Pay by \d\d:\d\d your time\.$/).locator("time")).toHaveAttribute("datetime", until);
   await expect(page.getByLabel("Call timeline").getByRole("listitem").first()).toHaveText(/^402 issued, waiting [1-9] s$/);
   await expect(page.getByRole("button", { name: "Check payment now" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveAttribute("href", accepts[0].extra.uri);
@@ -170,18 +170,38 @@ test("asks for the text when the link is opened in another tab", async ({ page, 
   const other = await context.newPage();
   await other.goto(`/try?call=${accepts[0].extra.callId}`);
   await expect(other.getByText("This tab does not have the text of this call.")).toBeVisible();
-  const text = await field(other).inputValue();
+  await expect(field(other)).toHaveValue("");
   await field(other).fill("A different text.");
-  await other.getByRole("button", { name: "Get the summary" }).click();
+  await other.getByRole("button", { name: /Continue this call|Get the summary/ }).click();
   await expect(other.getByText("This text differs from the one the call was issued for.")).toBeVisible();
-  await field(other).fill(text);
-  await other.getByRole("button", { name: "Get the summary" }).click();
+  await field(other).fill(await field(page).inputValue());
+  await other.getByRole("button", { name: /Continue this call|Get the summary/ }).click();
   await expect(receipt(other)).toBeVisible(PAID);
+});
+
+test("never mentions a payment in another tab while the call is unpaid", async ({ page }) => {
+  await stubRetry(page, 409, { error: "body changed" });
+  await page.goto(`/try?call=${REQUESTED_ID}`);
+  await expect(page.getByText("Paste the exact text it was issued for to see its payment code.")).toBeVisible();
+  await field(page).fill("A different text.");
+  await page.getByRole("button", { name: "Continue this call" }).click();
+  await expect(page.getByText("Send the exact original text to go on with this call.")).toBeVisible();
+  await expect(page.getByText("The payment is kept.")).toHaveCount(0);
+});
+
+test("live testnet offers the faucet and a paid receipt", async ({ page }) => {
+  await page.route("**/api/health", (route) =>
+    route.fulfill({ json: { ok: true, chain: { network: "test", source: "zecd", tipHeight: 1, ready: true } } }),
+  );
+  await page.goto("/try");
+  await expect(main(page).getByRole("link", { name: "faucet" })).toBeVisible();
+  await expect(main(page).getByRole("link", { name: "see a paid receipt" })).toHaveAttribute("href", /fznxrgnvs5dh$/);
 });
 
 test("says when there is no such call", async ({ page }) => {
   await page.goto("/try?call=aaaaaaaaaaaa");
   await expect(page.getByText("No call with this id.")).toBeVisible();
+  await expect(page.getByText("This tab does not have the text")).toHaveCount(0);
   await page.getByRole("button", { name: "Start a new call" }).click();
   await expect(getSummary(page)).toBeVisible();
 });

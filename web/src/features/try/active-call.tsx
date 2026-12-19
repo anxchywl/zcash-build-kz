@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Problem } from "./api";
-import { messageFor, PURGED } from "./messages";
+import { DIFFERS_PAID, messageFor, PURGED } from "./messages";
 import { Button, ErrorNote, PanelSkeleton } from "./parts";
 import { PaymentPanel } from "./payment-panel";
 import { ResultPanel } from "./result-panel";
-import { checkText } from "./text";
+import { checkText, EXAMPLE_TEXT } from "./text";
 import { TextStep } from "./text-step";
 import { useCall } from "./use-call";
 import parts from "./parts.module.css";
@@ -27,6 +27,13 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
   useEffect(() => {
     if (savedText !== undefined) onText(savedText);
   }, [savedText, onText]);
+  // the example on screen is not the text of a call that was opened from a link
+  const foreign = saved === null && call !== null;
+  useEffect(() => {
+    if (foreign && text === EXAMPLE_TEXT) onText("");
+    // only when the call appears: the payer may paste the example back
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foreign, onText]);
   const hasTerms = saved?.terms !== undefined;
   useEffect(() => {
     // on a phone the panel sits below the text, so the QR would start out of sight
@@ -40,6 +47,8 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
   const purged = problem?.status === 410 && call?.servedAt;
   const expired = !paid && !purged && (problem?.status === 410 || call?.payment.status === "expired");
   const shown = problem?.status === 410 ? null : problem;
+  const received = (call?.payment.paidZat ?? 0) > 0;
+  const unknown = shown?.status === 404 && !saved;
   const renew = () => {
     setRenewAsked(true);
     if (!checkText(text)) request.send(text);
@@ -59,11 +68,16 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
           locked={saved !== null || paid !== null}
           pending={claiming}
           showMissing={renewAsked}
-          submitLabel="Get the summary"
-          onSubmit={saved === null && !paid ? (t) => void claim(t) : undefined}
+          submitLabel={received ? "Get the summary" : "Continue this call"}
+          onSubmit={saved === null && !paid && !unknown ? (t) => void claim(t) : undefined}
         >
-          {saved === null && !paid && (
-            <p>This tab does not have the text of this call. Paste the exact text you paid for to get its summary.</p>
+          {saved === null && !paid && !unknown && (
+            <p>
+              This tab does not have the text of this call.{" "}
+              {received
+                ? "Paste the exact text you paid for to get its summary."
+                : "Paste the exact text it was issued for to see its payment code."}
+            </p>
           )}
         </TextStep>
         {claiming && !state.outdated && <PanelSkeleton label="Getting the summary" />}
@@ -82,7 +96,7 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
           </ErrorNote>
         )}
         {shown && (
-          <ErrorNote {...messageFor(shown)}>
+          <ErrorNote {...(shown.status === 409 && received ? DIFFERS_PAID : messageFor(shown))}>
             {saved && shown.status === 409 && <Button onClick={restore}>Restore the original text</Button>}
             {saved && shown.status !== 409 && shown.status !== 404 && (
               <Button onClick={() => void claim(saved.text)}>Try again</Button>

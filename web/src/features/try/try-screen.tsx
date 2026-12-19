@@ -5,6 +5,7 @@ import { Suspense, useCallback, useRef, useState } from "react";
 import { ActiveCall } from "./active-call";
 import { postSummarize, type Problem } from "./api";
 import { messageFor } from "./messages";
+import { NoCoins } from "./no-coins";
 import { ErrorNote, PanelSkeleton } from "./parts";
 import { SourceLine, useChainSource, type ChainSource } from "./source-line";
 import { markFresh, saveCall } from "./storage";
@@ -13,12 +14,13 @@ import { TextStep } from "./text-step";
 import styles from "./try.module.css";
 
 /** A call without its source label could pass fixture data off as a real payment, so it waits for one. */
-function Steps({ sourceKnown }: { sourceKnown: boolean }) {
+function Steps({ source }: { source: ChainSource }) {
   const callId = useSearchParams().get("call");
   const [text, setText] = useState(EXAMPLE_TEXT);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const busy = useRef(false);
+  const liveTestnet = source !== null && source !== "unavailable" && source.source === "zecd" && source.network === "test";
 
   const send = useCallback(async (value: string) => {
     if (busy.current) return;
@@ -44,7 +46,7 @@ function Steps({ sourceKnown }: { sourceKnown: boolean }) {
     window.history.pushState(null, "", "/try");
   }, []);
 
-  if (callId && !sourceKnown) return <PanelSkeleton label="Loading the call" />;
+  if (callId && source === null) return <PanelSkeleton label="Loading the call" />;
   if (callId) {
     return (
       <ActiveCall
@@ -69,11 +71,14 @@ function Steps({ sourceKnown }: { sourceKnown: boolean }) {
         {pending ? (
           <PanelSkeleton label="Getting a payment request" />
         ) : (
-          <ol className={styles.steps}>
-            <li>The server answers 402 with a price and a fresh shielded address.</li>
-            <li>You scan the QR code with a shielded wallet, for example Zingo.</li>
-            <li>The payment is seen on chain and the summary appears.</li>
-          </ol>
+          <>
+            <ol className={styles.steps}>
+              <li>The server answers 402 with a price and a fresh shielded address.</li>
+              <li>You scan the QR code with a shielded wallet, for example Zingo.</li>
+              <li>The payment is seen on chain and the summary appears.</li>
+            </ol>
+            {liveTestnet && <NoCoins />}
+          </>
         )}
       </section>
     </div>
@@ -96,7 +101,7 @@ export function TryScreen() {
         <p>Paste a text, pay for it {coinName(source)} from your phone, and read the summary here. No account, no card.</p>
       </header>
       <Suspense fallback={<PanelSkeleton label="Loading the page" />}>
-        <Steps sourceKnown={source !== null} />
+        <Steps source={source} />
       </Suspense>
     </main>
   );
