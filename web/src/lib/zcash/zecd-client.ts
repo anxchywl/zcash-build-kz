@@ -1,0 +1,107 @@
+import { z } from "zod";
+import type { ZecdConfig } from "../env";
+import type { ChainClient } from "./chain";
+import { ChainRpcError, ChainUnavailableError } from "./errors";
+import { memoFromHex } from "./memo";
+import type { IncomingTx, Network } from "./types";
+import { parseZec } from "./zatoshi";
+
+// zecd 0.11.0-rc1 over Bitcoin-style JSON-RPC at /wallet/<name>, plus its /readyz health JSON.
+// Shapes checked against a live testnet daemon on 19 Dec 2026 (spike 1 and the moderator's probe).
+const TIMEOUT_MS = 10_000;
+const LIST_COUNT = 1000;
+
+const ReadyzSchema = z.object({
+  ready: z.boolean(),
+  reason: z.string().optional(),
+  wallets: z.record(z.string(), z.object({ ready: z.boolean().optional(), chain_tip: z.number().int() })),
+});
+
+const RpcReplySchema = z.object({
+  result: z.unknown(),
+  error: z.object({ code: z.number(), message: z.string() }).nullable(),
+});
+
+// One entry per output; a payment to ourselves also produces a "send" entry, which we skip.
+const ListEntrySchema = z.object({
+  txid: z.string(),
+  category: z.string(),
+  address: z.string().optional(),
+  amount: z.number(),
+  confirmations: z.number().int(),
+  blockheight: z.number().int().optional(),
+  memo: z.string().optional(),
+  memoStr: z.string().optional(),
+  time: z.number().int(),
+  timereceived: z.number().int().optional(),
+});
+type ListEntry = z.infer<typeof ListEntrySchema>;
+
+export function toIncoming(entry: ListEntry): IncomingTx | null {
+  if (entry.category !== "receive" || !entry.address) return null;
+  const memo = entry.memoStr ?? (entry.memo ? memoFromHex(entry.memo) : null);
+  return {
+    txid: entry.txid,
+    address: entry.address,
+    // zecd prints amounts with 8 decimals (zero as 0E-8); go through a fixed string, never float math
+    amountZat: parseZec(Math.abs(entry.amount).toFixed(8)),
+    memo,
+    height: entry.confirmations > 0 && entry.blockheight ? entry.blockheight : null,
+    confirmations: Math.max(0, entry.confirmations),
+    seenAt: entry.timereceived ?? entry.time,
+  };
+}
+
+export function zecdClient(cfg: ZecdConfig, network: Network, fetchImpl: typeof fetch = fetch): ChainClient {
+  const auth = "Basic " + Buffer.from(`${cfg.user}:${cfg.password}`).toString("base64");
+
+  async function request(url: string, init?: RequestInit): Promise<Response> {
+    try {
+      return await fetchImpl(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+    } catch {
+      throw new ChainUnavailableError("zecd is not reachable");
+    }
+  }
+
+  async function rpc(method: string, params: unknown[] = []): Promise<unknown> {
+    const res = await request(`${cfg.rpcUrl}/wallet/${cfg.wallet}`, {
+      method: "POST",
+      headers: { "content-type": "text/plain", authorization: auth },
+      body: JSON.stringify({ jsonrpc: "1.0", id: method, method, params }),
+    });
+    if (res.status === 401 || res.status === 403) throw new ChainUnavailableError("zecd rejected the RPC credentials");
+    const reply = RpcReplySchema.safeParse(await res.json().catch(() => null));
+    if (!reply.success) throw new ChainUnavailableError(`zecd answered ${res.status} without JSON-RPC`);
+    if (reply.data.error) throw new ChainRpcError(reply.data.error.code, reply.data.error.message);
+    return reply.data.result;
+  }
+
+  async function listIncoming(opts: { address?: string; sinceHeight?: number } = {}): Promise<IncomingTx[]> {
+    const raw = z.array(ListEntrySchema).parse(await rpc("listtransactions", ["*", LIST_COUNT]));
+    return raw
+      .map(toIncoming)
+      .filter((tx): tx is IncomingTx => tx !== null)
+      .filter((tx) => opts.address === undefined || tx.address === opts.address)
+      .filter((tx) => opts.sinceHeight === undefined || tx.height === null || tx.height >= opts.sinceHeight);
+  }
+
+  return {
+    source: "zecd",
+    async status() {
+      // /readyz answers 503 with the same JSON while syncing, so read the body either way
+      const res = await request(`${cfg.healthUrl}/readyz`);
+      const health = ReadyzSchema.safeParse(await res.json().catch(() => null));
+      if (!health.success) throw new ChainUnavailableError(`zecd health answered ${res.status} without JSON`);
+      const wallet = health.data.wallets[cfg.wallet];
+      if (!wallet) throw new ChainUnavailableError(`zecd has no wallet named ${cfg.wallet}`);
+      return { network, source: "zecd", tipHeight: wallet.chain_tip, ready: health.data.ready && wallet.ready !== false };
+    },
+    async newAddress() {
+      return z.string().min(1).parse(await rpc("getnewaddress"));
+    },
+    listIncoming,
+    async getIncoming(txid) {
+      return (await listIncoming()).find((tx) => tx.txid === txid) ?? null;
+    },
+  };
+}

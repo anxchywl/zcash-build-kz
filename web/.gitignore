@@ -1,0 +1,23 @@
+# deps and builds
+/node_modules
+/.next/
+/out/
+/build
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# tests
+/test-results/
+/playwright-report/
+
+# secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+*.pem
+
+# misc
+.DS_Store
+npm-debug.log*
+.vercel

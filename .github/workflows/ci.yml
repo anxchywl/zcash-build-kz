@@ -9,7 +9,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # a newer push cancels an older run on package branches; on main every merge keeps its own result
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   apps:
@@ -55,10 +56,23 @@ jobs:
           npm run typecheck --if-present
           npm test --if-present
           npm run build --if-present
-      - name: e2e of the demo path, against fixtures
+      - name: playwright version
+        id: pw
         if: hashFiles(format('{0}/playwright.config.ts', matrix.app)) != ''
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: cache playwright browser
+        id: pw-cache
+        if: steps.pw.outputs.version != ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: e2e of the demo path, against fixtures
+        if: steps.pw.outputs.version != ''
         run: |
-          npx playwright install --with-deps chromium
+          # the runner image usually has chromium's system libraries already; apt only when the browser cannot start
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then npx playwright install chromium; fi
+          node -e "require('@playwright/test').chromium.launch().then((b) => b.close())" || npx playwright install-deps chromium
           npm run test:e2e
       - name: rust
         if: hashFiles(format('{0}/Cargo.toml', matrix.app)) != ''

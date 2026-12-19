@@ -8,3 +8,6 @@ One line per notable event: research waves, decisions, packages and who built th
 - Dec 19 06:10 S3 ZNS spike done by Codex GPT-6.2 Sol (sandbox blocked its commit; moderator committed). Resolve works on testnet, Zcash.me is mainnet only. Payment step left for Nurs.
 - Dec 19 06:50 moderator wrote the idea-neutral scaffold in web/: Next.js 15, ChainClient interface with a synthetic fixture client, ZIP-321, memo, address and zatoshi helpers; 11 Vitest and 4 Playwright tests pass locally.
 - Dec 19 07:10 S1 zecd spike by Askar reviewed and merged. Moderator probed RPC shapes on a throwaway unfunded testnet zecd (deleted after), then added the zecd ChainClient; 18 unit and 4 e2e tests pass.
+- Dec 19 07:30 Max squashed main into four commits and force-pushed (files identical to 8961d49; S1 authorship kept). From now on: small commits only, no history rewrites, delete each branch on GitHub and locally after merge.
+- Dec 19 07:35 watch.sh started under Monitor. Top 3 outlines (lanes, first briefs, 5-step demos) added to local OPTIONS.md. Opening-call questions in STATUS.md.
+- Dec 19 08:55 CI sped up: e2e reuses the build, Playwright browser cached, apt only when chromium cannot start, no auto-cancel on main. e2e step 32 s to 6 s, check job about 66 s (was about 80 s).

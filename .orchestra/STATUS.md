@@ -19,6 +19,17 @@
 | Checkpoint | Max | Askar | Nurs | Codex |
 |---|---|---|---|---|
 
+## Questions for the 11:00 opening call
+Ask in the Builders topic as well, so the answer is in writing; paste the message link next to each answer.
+1. Double entry: can one project win a category prize and a challenge prize? Guide section 16 says "each project may receive one prize in one entry option"; Telegram on Dec 18 said both. Answer:
+2. If yes: must the challenge entry be the same repo and commit, so a Zingo change lives inside our repo as a patch or subfolder rather than a separate fork? Answer:
+3. Testnet: does a testnet-only project score the same as mainnet on Functionality and Use of Zcash? Answer:
+4. Live link: do judges expect a deployed URL, or are a local run from the README and the video enough? Answer:
+5. Faucet: fauzec.com is paying on a stale chain (TAZ never arrives). Can organisers send TAZ to teams or fix it? Answer:
+6. Video: is 3:00 a hard cut, and is a Russian voice with English captions fine? Answer:
+7. Results date: the guide says payout Dec 28 but the countdown ends Dec 29. Which? Answer:
+8. Do challenge sponsors score with the same five-criterion rubric and thresholds (80, 70, 60)? Answer:
+
 ## Risks and open questions
 - S1: fauzec.com pays on a stale chain; TAZ only from faucet.testnet.valargroup.dev (0.125 per IP per day). Received funds spend only after 10 confirmations, about 4 minutes.
 - A watch-only wallet initialised without --birthday scans from block 1.8M (seen in the moderator's probe). Always pass the birthday.
