@@ -1,0 +1,88 @@
+"use client";
+
+import { AlertCircle, Check, Copy } from "lucide-react";
+import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { formatZec } from "@/lib/zcash/zatoshi";
+import type { Network } from "@/lib/zcash/types";
+import styles from "./parts.module.css";
+
+// Plain stand-ins with the names and props of @/components/ui (ui-1). Swap the imports once it is on main.
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "secondary" | "text";
+  pending?: boolean;
+};
+
+export function Button({ variant = "primary", pending = false, disabled, children, ...rest }: ButtonProps) {
+  return (
+    <button type="button" className={styles[variant]} disabled={disabled || pending} aria-busy={pending} {...rest}>
+      {children}
+    </button>
+  );
+}
+
+export function Amount({ zat, network }: { zat: number; network: Network }) {
+  return (
+    <span className={styles.amount}>
+      {formatZec(zat)} {network === "main" ? "ZEC" : "TAZ"}
+    </span>
+  );
+}
+
+export function Mono({ value, copyLabel }: { value: string; copyLabel: string }) {
+  const [result, setResult] = useState<"idle" | "copied" | "failed">("idle");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setResult("copied");
+    } catch {
+      // the clipboard is blocked on plain http, for example a phone on the local network
+      setResult("failed");
+    }
+  }
+  return (
+    <div className={styles.mono}>
+      <code>{value}</code>
+      <Button variant="secondary" onClick={copy}>
+        {result === "copied" ? <Check size={16} strokeWidth={1.5} aria-hidden /> : <Copy size={16} strokeWidth={1.5} aria-hidden />}
+        {copyLabel}
+      </Button>
+      <p role="status" className={styles.muted}>
+        {result === "copied" && "Copied."}
+        {result === "failed" && "Your browser blocked copying. Select the link above and copy it."}
+      </p>
+    </div>
+  );
+}
+
+export function ErrorNote({ title, help, children }: { title: string; help: string; children?: ReactNode }) {
+  return (
+    <div role="alert" className={styles.error}>
+      <AlertCircle size={20} strokeWidth={1.5} aria-hidden />
+      <div>
+        <p className={styles.errorTitle}>{title}</p>
+        <p>{help}</p>
+        {children && <div className={styles.actions}>{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function FixtureBanner() {
+  return <p className={styles.banner}>Fixture data, no payment was made</p>;
+}
+
+export function SourceLabel({ network }: { network: Network }) {
+  return <p className={styles.live}>{network === "main" ? "Live, mainnet" : "Live, testnet"}</p>;
+}
+
+export function PanelSkeleton({ label }: { label: string }) {
+  return (
+    <div className={styles.skeleton} role="status">
+      <p className={styles.muted}>{label}</p>
+      <div className={styles.bone} />
+      <div className={styles.bone} />
+      <div className={styles.boneBlock} />
+    </div>
+  );
+}

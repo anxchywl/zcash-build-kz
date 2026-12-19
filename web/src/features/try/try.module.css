@@ -1,0 +1,174 @@
+/* Fallbacks cover the tokens ui-1 adds to globals.css (surface, on-accent, ok). */
+.main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+  display: grid;
+  gap: 32px;
+  font-size: 15px;
+  --surface: var(--color-surface, var(--color-bg));
+  --on-accent: var(--color-on-accent, var(--color-bg));
+  --ok: var(--color-ok, var(--color-accent));
+}
+
+.main p,
+.main ol {
+  margin: 0;
+}
+
+.main h1 {
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.main h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.main h2:focus {
+  outline: none;
+}
+
+.header {
+  display: grid;
+  gap: 12px;
+  max-width: 68ch;
+}
+
+.grid,
+.column,
+.panel,
+.textStep,
+.result {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.grid {
+  gap: 32px;
+}
+
+.column {
+  gap: 24px;
+}
+
+.textStep {
+  gap: 8px;
+}
+
+.panel {
+  align-self: start;
+  background: var(--surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.textStep label {
+  font-weight: 600;
+}
+
+.textStep textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  font: inherit;
+  /* 16px keeps iOS from zooming into the field */
+  font-size: 16px;
+  color: var(--color-text);
+  background: var(--surface);
+  border: 1px solid var(--color-text-muted);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.textStep textarea:read-only {
+  background: var(--color-bg);
+  border-color: var(--color-border);
+}
+
+.textStep textarea[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.fieldFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+}
+
+.fieldError {
+  color: var(--color-danger);
+}
+
+.main :is(a, button, textarea):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.realMoney {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.qr {
+  width: 100%;
+  max-width: 320px;
+  justify-self: center;
+  border-radius: 6px;
+}
+
+.output {
+  max-width: 68ch;
+  font-size: 17px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+
+@media (min-width: 768px) {
+  .main {
+    padding: 48px 24px 64px;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .panel {
+    padding: 24px;
+  }
+
+  .qr {
+    max-width: 240px;
+  }
+}
+
+@media (min-width: 1120px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 48px;
+  }
+}
+
+.fieldError:empty {
+  display: none;
+}

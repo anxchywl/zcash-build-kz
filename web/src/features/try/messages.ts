@@ -1,0 +1,37 @@
+import type { Problem } from "./api";
+
+type Message = { title: string; help: string };
+
+const MESSAGES: Record<number, Message> = {
+  0: { title: "The server did not answer.", help: "Check your connection and try again. Your text is kept." },
+  404: { title: "No call with this id.", help: "Start a new one. Your text is kept." },
+  409: {
+    title: "This text differs from the one the call was issued for.",
+    help: "The payment is kept. Send the exact original text to get the summary.",
+  },
+  410: {
+    title: "This request expired.",
+    help: "Do not pay it. If you already did, keep this page open: a late payment still gets its summary.",
+  },
+  413: { title: "The text is too long.", help: "Shorten it to 8000 characters." },
+  429: { title: "Too many requests from your network.", help: "Wait a minute, then try again." },
+  502: {
+    title: "The model did not return a summary.",
+    help: "Your payment is kept and you will not pay again. Try once more.",
+  },
+  503: { title: "The Zcash node is unavailable.", help: "Payments cannot be checked right now. Try again in a minute." },
+};
+
+export function messageFor({ status, detail }: Problem): Message {
+  return (
+    MESSAGES[status] ?? {
+      title: detail ?? `The server answered with an error (${status}).`,
+      help: "Your text is kept. Try again.",
+    }
+  );
+}
+
+export const PURGED: Message = {
+  title: "This summary was deleted.",
+  help: "The server keeps a summary for 24 hours after serving it. The receipt is still there.",
+};
