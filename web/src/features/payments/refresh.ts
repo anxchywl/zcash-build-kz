@@ -45,7 +45,15 @@ async function refresh(id: string): Promise<Call | null> {
   // a testnet call in the store means nothing to the mainnet wallet, and the other way round
   if (call.network !== env().ZCASH_NETWORK) return call;
   const client = getChainClient();
-  const txs = await readIncoming(client, call.address);
+  let txs: IncomingTx[];
+  try {
+    txs = await readIncoming(client, call.address);
+  } catch (err) {
+    // nothing is decided by a served call, so its receipt shows the last known payment instead of an error
+    const stored = await getCall(id);
+    if (stored?.servedAt != null) return stored;
+    throw err;
+  }
   const at = now();
   const update = (current: Call) => {
     const payment = applyIncoming(current, txs, at);
@@ -64,8 +72,8 @@ async function refresh(id: string): Promise<Call | null> {
 }
 
 /**
- * Updates `payment` from the chain and returns the stored call. Throws ChainUnavailableError and
- * changes nothing when the chain cannot be read. Requests that overlap share one read, so an older
+ * Updates `payment` from the chain and returns the stored call. When the chain cannot be read it
+ * changes nothing: a served call comes back as stored, any other throws ChainUnavailableError. Requests that overlap share one read, so an older
  * answer never replaces a newer one.
  */
 export function refreshCall(id: string): Promise<Call | null> {

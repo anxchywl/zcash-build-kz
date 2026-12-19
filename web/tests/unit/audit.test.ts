@@ -475,9 +475,10 @@ describe("command line", () => {
   it("evidence stops and keeps the old file when the chain is unavailable", async () => {
     await save([call(), justServed("seenonly0001")]);
     await writeFile(evidenceFile(), "old evidence");
-    await expect((await liveCli("down"))(["--calls", `${ID},seenonly0001`], capture().io)).rejects.toThrow(
-      "could not refresh call seenonly0001 from the chain: zecd is not reachable; nothing was written",
-    );
+    const { io, text } = capture();
+    expect(await (await liveCli("down"))(["--calls", `${ID},seenonly0001`], io)).toBe(1);
+    expect(text()).toContain(`call ${ID}: the wallet cannot be read: zecd is not reachable`);
+    expect(text()).toContain("nothing was written: every call in --calls must be proven");
     expect(await readFile(evidenceFile(), "utf8")).toBe("old evidence");
   });
 
