@@ -57,6 +57,7 @@ function explorer(answers: Record<string, Answer>) {
 const notFound = { status: 404, body: { status: 404, detail: "Transaction not found" } };
 const shieldedParts = {
   inputCount: 0, outputCount: 0, orchardActions: 0, ironwoodActions: 2, saplingSpendCount: 0, saplingOutputCount: 0, hasSprout: false,
+  isCoinbase: false,
 };
 const mined = (data: object = {}, network = "testnet") => ({
   body: {
@@ -178,6 +179,9 @@ describe("checkMined", () => {
     ["a transparent input", { inputCount: 1 }, /NOT fully shielded: 1 transparent inputs, 0 transparent outputs/],
     ["a transparent output", { outputCount: 2 }, /NOT fully shielded: 0 transparent inputs, 2 transparent outputs/],
     ["no shielded action", { ironwoodActions: 0 }, /NOT fully shielded: .* 0 shielded actions/],
+    ["two shielded pools", { orchardActions: 2 }, /NOT fully shielded: .* 4 shielded actions, and it uses two shielded pools/],
+    ["newly mined coins", { isCoinbase: true }, /does not say whether it is shielded/],
+    ["no word on coinbase", { isCoinbase: null }, /does not say whether it is shielded/],
     ["a sprout part", { hasSprout: true }, /does not say whether it is shielded/],
     ["no counts from the explorer", { inputCount: undefined }, /does not say whether it is shielded/],
   ])("passes the height but never calls it shielded with %s", async (_, data, detail) => {
@@ -289,9 +293,9 @@ describe("runAudit", () => {
     const { io, text } = capture(explorer(allMined).fetchImpl);
     expect(await runAudit(both, null, io)).toBe(true);
     expect(text()).toContain("level 1: 2 of 2 entries are mined");
-    expect(text()).toContain("level 1: 2 of 2 are fully shielded, with no transparent input or output");
+    expect(text()).toContain("level 1: 2 of 2 are fully shielded, in one pool with no transparent input or output");
     expect(text()).toContain("level 1 does not show the amount or that a transaction belongs to Zatoll");
-    expect(text()).toContain("amounts, memos and recipients are shielded and were NOT checked");
+    expect(text()).toContain("amounts, memos and recipients were NOT checked");
     expect(text()).not.toContain(ADDRESS);
   });
 

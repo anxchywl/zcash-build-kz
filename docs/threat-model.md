@@ -111,7 +111,7 @@ It stays on the server. A thief could spend Overpay credits up to the limit set 
 
 ## What the evidence proves
 
-- **Level 1**, `npm run audit:payments`: a public explorer says each txid is mined at the stated height and whether it has any transparent input or output. It does not show the amount or that the transaction belongs to Zatoll.
+- **Level 1**, `npm run audit:payments`: a public explorer says each txid is mined at the stated height and whether it is fully shielded: one shielded pool, no transparent input or output. It does not show the amount or that the transaction belongs to Zatoll.
 - **Level 2**, with `--decrypt`: our viewing key finds the stated amount and memo in each testnet call. Only we can run it. It skips mainnet payments and top-ups.
 
 ## Not covered

@@ -10,7 +10,7 @@ From `web/`, with no key and no daemon:
 npm run audit:payments
 ```
 
-This is Level 1. It asks a public explorer, zecblock.com, about each txid. It shows that the txid is mined at the stated height, and how many transparent inputs and outputs and shielded actions the transaction has. Our three testnet payments have no transparent input or output, so they are fully shielded. It does not show the amount or that the transaction belongs to Zatoll. For a top-up, the stated height came from the same explorer, so Level 1 is not an independent check of it.
+This is Level 1. It asks a public explorer, zecblock.com, about each txid. It shows that the txid is mined at the stated height, and how many transparent inputs and outputs and shielded actions the transaction has. Our three testnet payments have no transparent input or output, and use one shielded pool, so they are fully shielded. It does not show the amount or that the transaction belongs to Zatoll. For a top-up, the stated height came from the same explorer, so Level 1 is not an independent check of it.
 
 Level 2 compares the amount and memo of each testnet call with what our viewing key decrypts. Only we can run it, because the key is never published. It skips mainnet payments and top-ups and says so.
 

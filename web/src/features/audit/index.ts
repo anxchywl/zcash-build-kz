@@ -55,7 +55,7 @@ export async function runAudit({ entries }: Evidence, chain: ChainClient | null,
   let passed = mined === entries.length;
   io.out(`level 1: ${mined} of ${entries.length} entries are mined at the stated height, as reported by ${hosts}`);
   const shielded = level1.filter((result) => result.shielded).length;
-  io.out(`level 1: ${shielded} of ${entries.length} are fully shielded, with no transparent input or output, as reported by the same explorer`);
+  io.out(`level 1: ${shielded} of ${entries.length} are fully shielded, in one pool with no transparent input or output, as reported by the same explorer`);
   io.out("level 1 does not show the amount or that a transaction belongs to Zatoll");
   if (chain) {
     const skipped = count(level2, "skipped");
@@ -69,7 +69,7 @@ export async function runAudit({ entries }: Evidence, chain: ChainClient | null,
     }
     if (skipped > 0) io.out(`level 2: ${skipped} not decrypted here, so their amounts and memos were NOT checked`);
   } else {
-    io.out("amounts, memos and recipients are shielded and were NOT checked; that needs our viewing key (--decrypt, operator only)");
+    io.out("amounts, memos and recipients were NOT checked; that needs our viewing key (--decrypt, operator only)");
   }
   io.out(passed ? "result: every check that ran passed" : "result: NOT passed");
   return passed;

@@ -54,7 +54,7 @@ There are two levels, and they prove different things:
 |---|---|---|
 | Who can run it | anyone, with no key and no daemon | only us, because it needs our viewing key |
 | What it asks | a public explorer, zecblock.com | our own watch-only wallet |
-| What it shows | the txid is mined at the stated height, and the transaction is fully shielded: no transparent input or output | the testnet payment has the stated amount and memo |
+| What it shows | the txid is mined at the stated height, and whether the transaction is fully shielded: one shielded pool, no transparent input or output | the testnet payment has the stated amount and memo |
 | What it does not show | the amount, or that the transaction belongs to Zatoll | anything about mainnet payments and top-ups, which it skips |
 
 We do not publish a viewing key, in this repository or outside it. It would reveal every payment to that wallet, not only the ones in the list.
@@ -146,7 +146,7 @@ All chain access goes through [zecd](https://github.com/zecrocks/zecd) 0.11.0-rc
 | The text you send | the API server, Overpay and the model provider | it is not end-to-end private. We store only its hash and delete the output 24 hours after serving |
 | The wallets' network traffic | the light server (`testnet.zec.rocks`) | it sees the daemon's IP address and when it syncs or sends |
 
-This holds when you pay from a shielded balance. A payment straight from a transparent address shows its sender and amount on chain, and the server cannot tell the difference.
+This holds when you pay from a shielded balance in the same pool. A payment straight from a transparent address shows its sender and amount on chain. One that moves coins between two shielded pools can show the amount. The server cannot tell the difference, but `npm run audit:payments` can.
 
 **0-conf trust.** By default a call is served when its payment is in the mempool, before any block. Such a payment could still be double spent or never be mined, and then the seller has worked for free. The payer takes no such risk. The code does not raise the number of confirmations with the price, so set `minConfirmations` on routes where one lost payment matters.
 

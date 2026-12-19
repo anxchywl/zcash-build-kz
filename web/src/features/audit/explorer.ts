@@ -12,7 +12,7 @@ const TIMEOUT_MS = 15_000;
 export const explorerHost = (network: Network): string => EXPLORERS[network].host;
 
 /** What is public about a transaction's inputs and outputs. */
-export type TxParts = { transparentInputs: number; transparentOutputs: number; shieldedActions: number };
+export type TxParts = { transparentInputs: number; transparentOutputs: number; shieldedActions: number; pools: number };
 
 export type TxLookup =
   | { state: "mined"; height: number; confirmations: number; parts: TxParts | null }
@@ -41,6 +41,8 @@ const PartsSchema = z.object({
     saplingSpendCount: Count,
     saplingOutputCount: Count,
     hasSprout: z.literal(false),
+    // newly mined coins come from no shielded payer
+    isCoinbase: z.literal(false),
   }),
 });
 const MempoolReplySchema = z.object({ data: z.object({ inMempool: z.literal(true) }), meta: MetaSchema });
@@ -79,18 +81,20 @@ function readParts(body: unknown): TxParts | null {
     transparentInputs: inputCount,
     transparentOutputs: outputCount,
     shieldedActions: orchardActions + ironwoodActions + saplingSpendCount + saplingOutputCount,
+    pools: [orchardActions, ironwoodActions, saplingSpendCount + saplingOutputCount].filter((n) => n > 0).length,
   };
 }
 
 export function describeParts(parts: TxParts | null): string {
   if (!parts) return "the explorer does not say whether it is shielded";
-  const { transparentInputs, transparentOutputs, shieldedActions } = parts;
+  const { transparentInputs, transparentOutputs, shieldedActions, pools } = parts;
   const counts = `${transparentInputs} transparent inputs, ${transparentOutputs} transparent outputs, ${shieldedActions} shielded actions`;
-  return `${isFullyShielded(parts) ? "fully shielded" : "NOT fully shielded"}: ${counts}`;
+  const crossing = pools > 1 ? ", and it uses two shielded pools, which can show an amount" : "";
+  return `${isFullyShielded(parts) ? "fully shielded" : "NOT fully shielded"}: ${counts}${crossing}`;
 }
 
 export const isFullyShielded = (parts: TxParts | null): boolean =>
-  parts !== null && parts.transparentInputs + parts.transparentOutputs === 0 && parts.shieldedActions > 0;
+  parts !== null && parts.transparentInputs + parts.transparentOutputs === 0 && parts.pools === 1;
 
 /** Where a transaction is now, according to the explorer. Anything unclear is "unknown". */
 export async function lookupTx(network: Network, txid: string, fetchImpl: typeof fetch = fetch): Promise<TxLookup> {
