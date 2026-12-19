@@ -1,6 +1,6 @@
 import { PAYMENT_HEADER, type PaymentRequirements } from "@/features/paywall";
-import { ChainRpcError, ChainUnavailableError, type Network } from "@/lib/zcash";
-import { explain, InputSchema, parsePaid, requestKey, RETRY_ADVICE, SIMULATED } from "./pay-schema";
+import type { Network } from "@/lib/zcash";
+import { explain, InputSchema, nothingSent, parsePaid, requestKey, RETRY_ADVICE, SIMULATED, unlessCancelled } from "./pay-schema";
 import { payingFetch, paymentHeader, readCapped } from "./paying-fetch";
 import { CALL_FEE_ZAT, NotSentError, type SpendClient, type ZecdWallet } from "./spend";
 
@@ -27,8 +27,6 @@ const NEVER_PAYS: SpendClient = { send: async () => Promise.reject(new NotSentEr
 
 type Paid = ReturnType<typeof parsePaid>;
 type Payment = { callId: string; txid: string | null; priceZat: number; feeZat: number };
-
-const nothingSent = (err: unknown) => err instanceof ChainRpcError || err instanceof ChainUnavailableError;
 
 /** The pay_and_fetch tool. One instance holds the budget and the open payments of one session. */
 export function createPayTool(opts: PayToolOptions) {
@@ -64,11 +62,7 @@ export function createPayTool(opts: PayToolOptions) {
         }
         spentZat += costZat;
         try {
-          const cancelled = new Promise<never>((_, reject) => {
-            signal.addEventListener("abort", () => reject(new NotSentError("the request was cancelled")));
-          });
-          await Promise.race([wallet?.waitForNotes(costZat), cancelled]);
-          if (signal.aborted) throw new NotSentError("the request was cancelled");
+          await unlessCancelled(wallet?.waitForNotes(costZat), signal);
           unanswered.set(key, payment);
           log(`paying call ${callId}: ${payment.priceZat} zat plus about ${payment.feeZat} zat fee`);
           tell(ctx, `paying ${payment.priceZat} zat for call ${callId}`);
