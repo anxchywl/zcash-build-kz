@@ -133,6 +133,25 @@ describe("applyIncoming over time", () => {
     expect(confirmed.payment).toMatchObject({ seenAt: T0 + 4, late: false, confirmedAt: T0 + 660 });
     expect(after(confirmed, [mined(9, { seenAt: T0 + 650 })], T0 + 900).payment).toEqual(confirmed.payment);
   });
+  it("confirmedAt is the block time, however late we look", () => {
+    const seen = after(base, [tx()], T0 + 5);
+    const late = after(seen, [mined(50, { minedAt: T0 + 80 })], T0 + 4000);
+    expect(late.payment.confirmedAt).toBe(T0 + 80);
+    const wrong = { ...late, payment: { ...late.payment, confirmedAt: T0 + 4000 } };
+    expect(after(wrong, [mined(60, { minedAt: T0 + 80 })], T0 + 5000).payment.confirmedAt).toBe(T0 + 80);
+  });
+  it("confirmedAt is the block in which the price was reached, and stays between seenAt and now", () => {
+    const first = mined(9, { amountZat: 60_000, minedAt: T0 + 40 });
+    const rest = mined(2, { txid: B, amountZat: 40_000, height: 507, seenAt: T0 + 400, minedAt: T0 + 500 });
+    expect(applyIncoming(base, [first, rest], T0 + 600)).toMatchObject({ height: 507, confirmedAt: T0 + 500 });
+    expect(applyIncoming(base, [mined(1, { minedAt: T0 - 30 })], T0 + 60).confirmedAt).toBe(T0 + 4);
+    expect(applyIncoming(base, [mined(1, { minedAt: T0 + 90 })], T0 + 60).confirmedAt).toBe(T0 + 60);
+  });
+  it("a call that needs more than one confirmation keeps the moment we noticed", () => {
+    const call = after(needs(3), [mined(3, { minedAt: T0 + 20 })], T0 + 300);
+    expect(call.payment.confirmedAt).toBe(T0 + 300);
+    expect(after(call, [mined(8, { minedAt: T0 + 20 })], T0 + 900).payment.confirmedAt).toBe(T0 + 300);
+  });
   it("keeps seenAt between the creation of the call and now", () => {
     expect(applyIncoming(base, [mined(1, { seenAt: T0 - 90 })], T0 + 60).seenAt).toBe(T0);
     expect(applyIncoming(base, [mined(1, { seenAt: T0 + 900 })], T0 + 60)).toMatchObject({ seenAt: T0 + 60, late: false });
@@ -211,6 +230,17 @@ describe("refreshCall", () => {
     expect((await refreshCall(old.id))?.id).toBe(old.id);
     expect((await refreshCall(main.id))?.id).toBe(main.id);
     expect(chain.status).not.toHaveBeenCalled();
+  });
+  it("corrects a confirmation time that was noticed over an hour after serving, then leaves the call alone", async () => {
+    const { id } = await create();
+    await markServed(id, result);
+    const servedAt = now() - 9000;
+    const payment = { ...base.payment, status: "confirmed" as const, paidZat: 100_000, txids: [A], seenAt: servedAt - 5, height: 500 };
+    await edit(id, { createdAt: servedAt - 10, expiresAt: servedAt + 590, servedAt, payment: { ...payment, confirmedAt: servedAt + 4000 } });
+    chain.listIncoming.mockResolvedValue([mined(90, { seenAt: servedAt - 5, minedAt: servedAt + 60 })]);
+    expect((await refreshCall(id))?.payment.confirmedAt).toBe(servedAt + 60);
+    await refreshCall(id);
+    expect(chain.listIncoming).toHaveBeenCalledTimes(1);
   });
   it("still confirms a payment that was only seen when the call was served hours ago", async () => {
     const { id } = await create();

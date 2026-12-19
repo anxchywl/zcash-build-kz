@@ -24,11 +24,12 @@ describe("toIncoming", () => {
       height: 4760561,
       confirmations: 13,
       seenAt: recorded.timereceived,
+      minedAt: recorded.blocktime,
     });
   });
   it("keeps mempool payments with a null height and skips send entries", () => {
     const mempool = { ...recorded, confirmations: 0, blockheight: undefined };
-    expect(toIncoming(mempool)?.height).toBeNull();
+    expect(toIncoming(mempool)).toMatchObject({ height: null, minedAt: null });
     expect(toIncoming({ ...recorded, category: "send", amount: -0.001 })).toBeNull();
   });
   it("drops a transaction that expired unmined, which zecd lists with -1 confirmations", () => {

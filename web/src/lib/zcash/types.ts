@@ -26,6 +26,8 @@ export const IncomingTxSchema = z.object({
   confirmations: z.number().int().nonnegative(),
   /** unix seconds when first seen, from the chain client */
   seenAt: z.number().int().positive(),
+  /** unix seconds of the block that holds it, when the chain client knows */
+  minedAt: z.number().int().positive().nullish(),
 });
 export type IncomingTx = z.infer<typeof IncomingTxSchema>;
 
