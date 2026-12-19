@@ -16,6 +16,7 @@ export type CliIo = { out: Print; err: Print; fetch: typeof fetch };
 
 const LABELS: Record<CheckResult["status"], string> = {
   pass: "pass",
+  partial: "amount only",
   fail: "FAIL",
   unchecked: "COULD NOT CHECK",
   skipped: "not decrypted here",
@@ -32,8 +33,8 @@ const count = (results: CheckResult[], status: CheckResult["status"]) =>
 
 /**
  * Checks every entry, one at a time to stay gentle on the explorer. True only when there is at
- * least one entry, all passed Level 1 and, with a chain, the wallet decrypted at least one and all
- * it can decrypt passed Level 2.
+ * least one entry, all passed Level 1 and, with a chain, at least one call matched by amount and memo
+ * and no call the wallet can decrypt failed.
  */
 export async function runAudit({ entries }: Evidence, chain: ChainClient | null, io: CliIo): Promise<boolean> {
   if (entries.length === 0) throw new Error("the evidence has no entries; nothing was checked");
@@ -56,8 +57,12 @@ export async function runAudit({ entries }: Evidence, chain: ChainClient | null,
     const skipped = count(level2, "skipped");
     const due = entries.length - skipped;
     const matched = count(level2, "pass");
-    passed &&= due > 0 && matched === due;
+    const amountOnly = count(level2, "partial");
+    passed &&= matched > 0 && matched + amountOnly === due;
     io.out(`level 2: ${matched} of ${due} testnet calls have the stated amount and memo, read with our viewing key`);
+    if (amountOnly > 0) {
+      io.out(`level 2: ${amountOnly} matched by amount only, with no memo on chain, so the link to the callId was NOT checked`);
+    }
     if (skipped > 0) io.out(`level 2: ${skipped} not decrypted here, so their amounts and memos were NOT checked`);
   } else {
     io.out("amounts, memos and recipients are shielded and were NOT checked; that needs our viewing key (--decrypt, operator only)");

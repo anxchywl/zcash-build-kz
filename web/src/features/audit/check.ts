@@ -12,9 +12,9 @@ const TIMEOUT_MS = 15_000;
 
 export const explorerHost = (network: Network): string => EXPLORERS[network].host;
 
-/** "unchecked" means the answer is unknown and counts as a failure; "skipped" means this check
- *  does not apply here, and the detail says what was left unchecked. */
-export type CheckResult = { status: "pass" | "fail" | "unchecked" | "skipped"; detail: string };
+/** "unchecked" means the answer is unknown and counts as a failure. "skipped" means this check does
+ *  not apply here, "partial" that only part of it could be done; the detail says what was left out. */
+export type CheckResult = { status: "pass" | "partial" | "fail" | "unchecked" | "skipped"; detail: string };
 
 export type TxLookup =
   | { state: "mined"; height: number; confirmations: number }
@@ -102,8 +102,8 @@ export async function checkMined(entry: EvidenceEntry, fetchImpl: typeof fetch =
   return { status: "pass", detail: `mined at this height, confirmations ${tx.confirmations}` };
 }
 
-/** What one transaction paid to one address. `memo` is ours when any output carries it, else null
- *  when no output has a memo at all, else "other". */
+/** What one transaction paid to one address. `memo` is ours when an output carries it and none names
+ *  another call, null when no output has a memo at all, else "other". */
 type Paid = { amountZat: number; height: number | null; memo: string | null };
 const OTHER_MEMO = "other";
 
@@ -129,10 +129,12 @@ async function readPaid(entry: EvidenceEntry, chain: ChainClient, address?: stri
     const own = outputs.filter((tx) => tx.address === to);
     const memos = own.flatMap((tx) => tx.memo || []);
     const ours = callMemo(entry.callId);
+    // otherwise two calls could both claim the sum paid to this address
+    const namesAnother = memos.some((memo) => memo !== ours && memo.startsWith(callMemo("")));
     return {
       amountZat: own.reduce((sum, tx) => sum + tx.amountZat, 0),
       height: own[0].height,
-      memo: memos.includes(ours) ? ours : memos.length > 0 ? OTHER_MEMO : null,
+      memo: memos.length === 0 ? null : memos.includes(ours) && !namesAnother ? ours : OTHER_MEMO,
     };
   });
 }
@@ -167,12 +169,16 @@ export async function provePaid(
   return { entry: proven, result: comparePaid(proven, paid) };
 }
 
-/** Level 2: our own testnet viewing key sees this amount and memo in the transaction. */
+/** Level 2: our own testnet viewing key sees this amount and memo in the transaction. Without a memo
+ *  nothing on chain names the call, so a matching amount is only a partial result. */
 export async function checkDecrypted(entry: EvidenceEntry, chain: ChainClient): Promise<CheckResult> {
   if (entry.network !== "test") return { status: "skipped", detail: "the audit wallet is testnet only" };
   if (entry.kind !== "call") {
     return { status: "skipped", detail: "a top-up leaves our wallet, the audit reads incoming payments" };
   }
   const paid = await readPaid(entry, chain);
-  return Array.isArray(paid) ? comparePaid(entry, paid) : paid;
+  if (!Array.isArray(paid)) return paid;
+  const result = comparePaid(entry, paid);
+  if (result.status !== "pass" || entry.memo !== null) return result;
+  return { status: "partial", detail: `${result.detail}, its link to call ${entry.callId} was NOT checked` };
 }

@@ -8,7 +8,7 @@ import { env } from "@/lib/env";
 import { getChainClient, type ChainClient, type Network } from "@/lib/zcash";
 import { checkMined, lookupTx, provePaid } from "./check";
 import type { CliIo } from "./index";
-import { EvidenceSchema, readEvidence, type Evidence, type EvidenceEntry } from "./schema";
+import { EvidenceSchema, parseEvidence, readEvidence, type Evidence, type EvidenceEntry } from "./schema";
 
 /** The store does not keep a top-up's height, so the caller looks it up; null while not mined. */
 export type TopupWithHeight = Topup & { height: number | null };
@@ -179,8 +179,9 @@ export async function evidenceCli(args: string[], io: CliIo): Promise<number> {
   const file = path.resolve(process.cwd(), "../docs/evidence.json");
   const kept = await keepOtherNetwork(file, network, io.fetch);
   const entries = network === "test" ? [...proven, ...kept] : [...kept, ...proven];
+  const checked = parseEvidence({ generatedAt: now, entries }, "the export", NOTHING_WRITTEN);
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, `${JSON.stringify(EvidenceSchema.parse({ generatedAt: now, entries }), null, 2)}\n`);
+  await writeFile(file, `${JSON.stringify(checked, null, 2)}\n`);
   io.out(`wrote ${entries.length} entries to ${file}`);
   for (const { kind, callId, memo } of proven) {
     if (kind === "call" && memo === null) io.out(`note: call ${callId} was paid with no memo on chain, its entry says memo null`);

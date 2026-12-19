@@ -47,13 +47,21 @@ export const EvidenceSchema = z
   .strictObject({ generatedAt: UnixSeconds, entries: z.array(EvidenceEntrySchema) })
   .superRefine(({ entries }, ctx) => {
     const seen = new Set<string>();
-    entries.forEach(({ network, txid, callId }, i) => {
+    const memos = new Map<string, (string | null)[]>();
+    entries.forEach(({ kind, network, txid, callId, memo }, i) => {
       // one transaction may pay two calls, but the same payment must not count twice
       const key = `${network} ${txid} ${callId}`;
       if (seen.has(key)) {
         ctx.addIssue({ code: "custom", path: ["entries", i], message: "the same payment is listed twice" });
       }
       seen.add(key);
+      if (kind !== "call") return;
+      const earlier = memos.get(`${network} ${txid}`) ?? [];
+      if (earlier.length > 0 && [...earlier, memo].includes(null)) {
+        const message = "two calls share a transaction and one has no memo, so one payment could count twice";
+        ctx.addIssue({ code: "custom", path: ["entries", i], message });
+      }
+      memos.set(`${network} ${txid}`, [...earlier, memo]);
     });
   });
 export type Evidence = z.infer<typeof EvidenceSchema>;
@@ -72,10 +80,12 @@ export async function readEvidence(file: string, consequence: string): Promise<E
   } catch {
     throw new Error(`${file} is empty or not valid JSON; ${consequence}`);
   }
-  const parsed = EvidenceSchema.safeParse(json);
-  if (!parsed.success) {
-    const { path: at, message } = parsed.error.issues[0];
-    throw new Error(`${file} is not valid evidence at ${at.join(".") || "the top level"}: ${message}; ${consequence}`);
-  }
-  return parsed.data;
+  return parseEvidence(json, file, consequence);
+}
+
+export function parseEvidence(value: unknown, name: string, consequence: string): Evidence {
+  const parsed = EvidenceSchema.safeParse(value);
+  if (parsed.success) return parsed.data;
+  const { path: at, message } = parsed.error.issues[0];
+  throw new Error(`${name} is not valid evidence at ${at.join(".") || "the top level"}: ${message}; ${consequence}`);
 }

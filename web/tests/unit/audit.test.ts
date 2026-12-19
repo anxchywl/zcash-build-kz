@@ -138,8 +138,16 @@ describe("EvidenceSchema", () => {
     ["a call without an Overpay order", [entry({ overpayOrderId: null })]],
     ["a height of -1", [entry({ height: -1 })]],
     ["the same payment twice", [entry(), entry()]],
+    ["two calls without a memo in one transaction", [entry({ memo: null }), entry({ callId: "invented0001", memo: null })]],
+    ["a call without a memo next to one with it", [entry(), entry({ callId: "invented0001", memo: null })]],
+    ["the same in the other order", [entry({ callId: "invented0001", memo: null }), entry()]],
   ])("refuses %s", (_, entries) => {
     expect(EvidenceSchema.safeParse({ generatedAt: 1, entries }).success).toBe(false);
+  });
+
+  it("accepts one transaction that pays two calls, each with its own memo", () => {
+    const entries = [entry(), entry({ callId: "testcall0002", memo: "z402:testcall0002" })];
+    expect(EvidenceSchema.safeParse({ generatedAt: 1, entries }).success).toBe(true);
   });
 });
 
@@ -199,16 +207,24 @@ describe("checkDecrypted", () => {
     expect((await checkDecrypted(entry(), wallet(outputs))).status).toBe("pass");
   });
 
+  it("gives neither call the sum when one address got the memos of two", async () => {
+    const outputs = [output({ amountZat: 60_000 }), output({ amountZat: 60_000, memo: "z402:testcall0002" })];
+    expect((await checkDecrypted(entry(), wallet(outputs))).status).toBe("fail");
+  });
+
   describe("when the evidence says no memo", () => {
     const check = (...outputs: IncomingTx[]) => checkDecrypted(entry({ memo: null }), wallet(outputs));
 
-    it.each([[null], [""]])("passes a payment with memo %j and says so", async (memo) => {
-      expect(await check(output({ memo }))).toEqual({ status: "pass", detail: "amount 120000 zat matches, no memo on chain" });
+    it.each([[null], [""]])("matches a payment with memo %j by amount only and says so", async (memo) => {
+      expect(await check(output({ memo }))).toEqual({
+        status: "partial",
+        detail: `amount 120000 zat matches, no memo on chain, its link to call ${ID} was NOT checked`,
+      });
     });
 
     it("finds the payment by its amount when the transaction pays two addresses", async () => {
       const other = output({ address: "utest1other", amountZat: 7, memo: null });
-      expect((await check(other, output({ memo: null }))).status).toBe("pass");
+      expect((await check(other, output({ memo: null }))).status).toBe("partial");
       expect((await check(other)).detail).toMatch(/paid 7 zat/);
     });
 
@@ -265,6 +281,29 @@ describe("runAudit", () => {
     expect(text()).toContain("1 not decrypted here, so their amounts and memos were NOT checked");
   });
 
+  const noMemo = entry({ txid: OTHER, callId: "testcall0002", memo: null });
+  const twoMined = { [TXID]: mined(), [OTHER]: mined({ txid: OTHER }) };
+  const otherOutput = (over: Partial<IncomingTx> = {}) => output({ txid: OTHER, address: "utest1other", memo: null, ...over });
+
+  it("counts a call without a memo apart from the full matches", async () => {
+    const { io, text } = capture(explorer(twoMined).fetchImpl);
+    expect(await runAudit({ generatedAt: 1, entries: [entry(), noMemo] }, wallet([output(), otherOutput()]), io)).toBe(true);
+    expect(text()).toContain("level 2: 1 of 2 testnet calls have the stated amount and memo");
+    expect(text()).toContain("level 2: amount only, amount 120000 zat matches");
+    expect(text()).toContain("level 2: 1 matched by amount only, with no memo on chain, so the link to the callId was NOT checked");
+  });
+
+  it.each([["amount", { amountZat: 5 }], ["memo", { memo: "hello" }]])("fails a call without a memo on a wrong %s", async (_, over) => {
+    const { io } = capture(explorer(twoMined).fetchImpl);
+    expect(await runAudit({ generatedAt: 1, entries: [entry(), noMemo] }, wallet([output(), otherOutput(over)]), io)).toBe(false);
+  });
+
+  it("does not pass --decrypt when every call matched by amount only", async () => {
+    const { io, text } = capture(explorer(twoMined).fetchImpl);
+    expect(await runAudit({ generatedAt: 1, entries: [noMemo] }, wallet([otherOutput()]), io)).toBe(false);
+    expect(text()).toContain("level 2: 0 of 1 testnet calls");
+  });
+
   it("does not pass --decrypt when nothing was decrypted", async () => {
     const { io } = capture(explorer(allMined).fetchImpl);
     expect(await runAudit({ generatedAt: 1, entries: [mainEntry] }, wallet([output()]), io)).toBe(false);
@@ -313,6 +352,14 @@ describe("command line", () => {
   ])("audit stops on a %s file", async (_, content, message) => {
     if (content !== null) await writeFile(path.join(root, "e.json"), content);
     await expect(auditCli(["--file", "../e.json"], capture().io)).rejects.toThrow(message);
+  });
+
+  it("audit rejects an invented call that shares an output with a real one", async () => {
+    const entries = [entry({ memo: null }), entry({ callId: "invented0001", memo: null })];
+    await writeFile(path.join(root, "e.json"), JSON.stringify({ generatedAt: 1, entries }));
+    await expect(auditCli(["--decrypt", "--file", "../e.json"], capture().io)).rejects.toThrow(
+      /two calls share a transaction and one has no memo, so one payment could count twice; nothing was checked/,
+    );
   });
 
   it("evidence refuses fixture mode, a missing list and a bad id", async () => {
@@ -368,6 +415,15 @@ describe("command line", () => {
     expect(await (await liveCli([{ ...paid, memoStr: "" }]))(["--calls", ID], io)).toBe(0);
     expect(await written()).toEqual([entry({ memo: null })]);
     expect(text()).toContain(`note: call ${ID} was paid with no memo on chain, its entry says memo null`);
+  });
+
+  it("evidence refuses two calls paid without a memo by one transaction, with a plain reason", async () => {
+    await save([call(), call("testcall0002", { address: "utest1other" })]);
+    const noMemos = [{ ...paid, memoStr: "" }, { ...paid, memoStr: "", address: "utest1other" }];
+    await expect((await liveCli(noMemos))(["--calls", `${ID},testcall0002`], capture().io)).rejects.toThrow(
+      /^the export is not valid evidence at entries.1: two calls share a transaction.*; nothing was written$/,
+    );
+    await expect(readFile(evidenceFile())).rejects.toThrow();
   });
 
   it("evidence states our memo when one of two outputs to the address carries it", async () => {
