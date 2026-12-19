@@ -31,7 +31,7 @@ export class OverpayTimeoutError extends OverpayError {}
 export class OverpayOutputError extends OverpayError {}
 
 /** Error messages reach the server log. Overpay and its sellers may send any text, so only short codes and ids pass. */
-const safe = (text: string | null | undefined) => (text && /^[\w-]{1,64}$/.test(text) ? text : "no readable code");
+const safe = (text: string | null | undefined) => (text && /^[a-z0-9_-]{1,64}$/.test(text) ? text : "no readable code");
 
 const DONE_WITHOUT_OUTPUT = new Set(["failed", "cancelled", "rejected"]);
 
@@ -46,7 +46,8 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
   /** Every request, body included, is aborted at the deadline, so a hung connection still ends in a timeout. */
   async function call<S extends z.ZodType>(path: string, schema: S, deadline: number, init?: RequestInit): Promise<z.infer<S>> {
     const signal = AbortSignal.timeout(Math.max(0, deadline - Date.now()));
-    const timedOut = () => new OverpayTimeoutError(`Overpay did not answer ${path} in ${timeoutMs / 1000} s`);
+    const label = path.replace(/^\/orders\/.+/, "/orders/{id}");
+    const timedOut = () => new OverpayTimeoutError(`Overpay did not answer ${label} in ${timeoutMs / 1000} s`);
     let res: Response;
     try {
       res = await f(`${config.apiUrl}${path}`, {
@@ -56,7 +57,7 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
         signal,
       });
     } catch {
-      throw signal.aborted ? timedOut() : new OverpayError(`Overpay could not be reached for ${path}`);
+      throw signal.aborted ? timedOut() : new OverpayError(`Overpay could not be reached for ${label}`);
     }
     const body: unknown = await res.json().catch(() => undefined);
     if (signal.aborted) throw timedOut();
@@ -64,10 +65,10 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
     if (res.status === 402) throw creditsError(ErrorBodySchema.safeParse(body).data?.code);
     if (!res.ok) {
       const code = safe(ErrorBodySchema.safeParse(body).data?.code);
-      throw new OverpayError(`Overpay answered ${res.status} (${code}) for ${path}`);
+      throw new OverpayError(`Overpay answered ${res.status} (${code}) for ${label}`);
     }
     const parsed = schema.safeParse(body);
-    if (!parsed.success) throw new OverpayError(`Overpay sent an unexpected response for ${path}`);
+    if (!parsed.success) throw new OverpayError(`Overpay sent an unexpected response for ${label}`);
     return parsed.data;
   }
 
