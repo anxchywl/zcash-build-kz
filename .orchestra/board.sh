@@ -37,9 +37,19 @@ board() {
     echo "| $title | ${exec:-?} | \`${br:-?}\` | $state | $last |"
   done
   echo
+  echo "### Lane status (branches status/<lane>, file .orchestra/status/<lane>.md)"
+  st=0
+  for ref in $(git for-each-ref --format='%(refname:short)' 'refs/remotes/origin/status/*'); do
+    lane=${ref#origin/status/}
+    echo "#### $lane, updated $(ago "$ref")"
+    git show "$ref:.orchestra/status/$lane.md" 2>/dev/null | head -20 || echo "- no status file"
+    st=1
+  done
+  [ $st -eq 0 ] && echo "- no lane has posted a status yet"
+  echo
   echo "### Branches without a brief"
   others=0
-  for ref in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin | grep -v -e '^origin/HEAD$' -e '^origin/main$' -e '^origin/board$' -e '^origin$'); do
+  for ref in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin | grep -v -e '^origin/HEAD$' -e '^origin/main$' -e '^origin/board$' -e '^origin$' -e '^origin/status/'); do
     b=${ref#origin/}
     case " $known " in *" $b "*) continue ;; esac
     echo "- \`$b\`: $(git rev-list --count "$main..$ref") ahead of main, $(ago "$ref")"

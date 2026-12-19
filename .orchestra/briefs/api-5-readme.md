@@ -1,7 +1,7 @@
 # Brief api-5-readme: README and threat model
 
-**Lane:** api
-**Executor:** Max
+**Lane:** core
+**Executor:** Askar (moved from api on Dec 20)
 **Branch:** `pkg/api-5-readme`, in its own worktree, cut from `main` after `docs: audit, pre-mortem and consistency pass`
 **Depends on:** core-6 (`docs/evidence.json`) and all packages for final numbers; start the skeleton now
 

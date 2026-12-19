@@ -108,9 +108,15 @@ export async function listCalls({ limit = DEFAULT_LIMIT }: { limit?: number } = 
   return calls.reverse().slice(0, Math.min(limit, MAX_LIMIT));
 }
 
+/** Refuses the txid of any stored call: that money came in, so it cannot be the top-up. */
 export async function recordTopup(topup: Topup): Promise<void> {
   const parsed = TopupSchema.parse(topup);
-  await writeStore((store) => void store.topups.push(parsed));
+  await writeStore(({ calls, topups }) => {
+    if (calls.some(({ payment }) => payment.txids.includes(parsed.txid))) {
+      throw new Error(`txid ${parsed.txid} paid a call, it is not a top-up`);
+    }
+    topups.push(parsed);
+  });
 }
 
 /** Newest first. */

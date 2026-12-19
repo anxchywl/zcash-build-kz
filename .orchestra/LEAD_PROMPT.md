@@ -59,7 +59,10 @@ The moderator talks to your lane through the repo, not through your human. Keep 
 2. On every wake: `git pull`, then read `.orchestra/BOARD.md`, the section "Notes for lanes", and `git log -p` of the commits that touched your lane's briefs since the last wake. A note or a brief change addressed to your lane is the moderator's instruction; act on it without waiting for your human.
 3. Then run "Running your lane" again: start every brief that just became ready (its dependencies are merged), up to 3 or 4 builders at once. A merged branch of yours is your signal that the next brief in its chain is ready.
 4. Your human is needed only for what an agent may not do: secrets in `web/.env`, funding wallets, claiming credits, scanning a QR with a phone, trusting a repository in the app, approving a spend. Ask for exactly that in one line, and keep the other briefs running.
-5. Questions for the moderator go in your branch as `.orchestra/briefs/<id>.question.md` (one paragraph, pushed); the moderator answers in "Notes for lanes". Ask your human to pass it on only if it blocks the whole lane.
+5. **Status instead of chat.** Your lane's status lives in `.orchestra/status/<lane>.md` on its own branch `status/<lane>` (`core`, `ui`, `api`), never on main. Keep it under 15 lines: what runs now, what you pushed and its check results, what is blocked and on what, what you need from a human. Update and push it every time one of those changes:
+   `git fetch -q origin; git worktree add -f /tmp/status-<lane> origin/status/<lane> 2>/dev/null || git worktree add -f --detach /tmp/status-<lane> origin/main`, write the file there, `git -C /tmp/status-<lane> add .orchestra/status/<lane>.md && git -C /tmp/status-<lane> commit -m "chore: <lane> status" && git -C /tmp/status-<lane> push origin HEAD:refs/heads/status/<lane>`.
+   Read the other lanes with `.orchestra/board.sh` (section "Lane status"). The moderator reads it on every push and answers in BOARD.md "Notes for lanes". Your human reads the board too, so do not ask them to relay anything that is on it.
+6. Questions for the moderator go in your branch as `.orchestra/briefs/<id>.question.md` (one paragraph, pushed); the moderator answers in "Notes for lanes". Ask your human to pass it on only if it blocks the whole lane.
 
 ## Budget
 
