@@ -38,8 +38,10 @@ Real ZEC, in tiny amounts.
 
 | Kind | Txid and explorer link | Height | Amount | Call id | Overpay order | Date |
 |---|---|---|---|---|---|---|
+| Paid call | [`[sale txid]`](https://api.zecblock.com/v1/transactions/[sale txid]) | [sale height] | 300000 zat (0.003 ZEC) | `[sale call id]` | `[sale order id]` | [sale date] |
+| Top-up | [`[top-up txid]`](https://api.zecblock.com/v1/transactions/[top-up txid]) | [top-up height] | [top-up zat] zat | funded by `[sale call id]` | none | [top-up date] |
 
-**TODO(sale):** one row for the paid call and one for the top-up it funded. Neither has happened yet.
+The payer of the call is on our team. The amounts are our own statement: Level 1 cannot show them, and Level 2 skips mainnet.
 
 ## Decrypted with our own viewing key
 
