@@ -107,6 +107,7 @@ describe("live Overpay client", () => {
   it.each([
     ["model error", order("delivered", delivery({ error: true, reason_code: "upstream_error" }))],
     ["empty output", order("delivered", delivery({ description: "  " }))],
+    ["refusal with zero tokens", order("delivered", delivery({ description: "I'm sorry, but I cannot assist with that request.", usage: { completion_tokens: 0 }, charged_cents: 0 }))],
     ["unreadable content", order("delivered", { delivered_content: "not json" })],
     ["failed order", order("failed", { fulfillment_error: "seller down" })],
   ])("%s is an output error", async (_, o) => {
