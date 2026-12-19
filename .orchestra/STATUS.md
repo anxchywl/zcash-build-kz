@@ -19,16 +19,16 @@
 | Checkpoint | Max | Askar | Nurs | Codex |
 |---|---|---|---|---|
 
-## Questions for the 11:00 opening call
+## Questions for the 11:00 opening call (answers from the opening slides, buildz.cash FAQ and hackmd guide, 13:20)
 Ask in the Builders topic as well, so the answer is in writing; paste the message link next to each answer.
-1. Double entry: can one project win a category prize and a challenge prize? Guide section 16 says "each project may receive one prize in one entry option"; Telegram on Dec 18 said both. Answer:
+1. Double entry: can one project win a category prize and a challenge prize? Guide section 16 says "each project may receive one prize in one entry option"; Telegram on Dec 18 said both. Answer: Opening slides: one category plus one challenge ("You can also enter one challenge", second form entry). buildz.cash FAQ says a project "can win prizes in both"; hackmd guide still says one prize, and says official rules take precedence. Treat as allowed; confirm in Builders topic.
 2. If yes: must the challenge entry be the same repo and commit, so a Zingo change lives inside our repo as a patch or subfolder rather than a separate fork? Answer:
-3. Testnet: does a testnet-only project score the same as mainnet on Functionality and Use of Zcash? Answer:
-4. Live link: do judges expect a deployed URL, or are a local run from the README and the video enough? Answer:
-5. Faucet: fauzec.com is paying on a stale chain (TAZ never arrives). Can organisers send TAZ to teams or fix it? Answer:
-6. Video: is 3:00 a hard cut, and is a Russian voice with English captions fine? Answer:
-7. Results date: the guide says payout Dec 28 but the countdown ends Dec 29. Which? Answer:
-8. Do challenge sponsors score with the same five-criterion rubric and thresholds (80, 70, 60)? Answer:
+3. Testnet: does a testnet-only project score the same as mainnet on Functionality and Use of Zcash? Answer: Both mainnet and testnet are accepted (hackmd guide and FAQ). Scoring parity not stated.
+4. Live link: do judges expect a deployed URL, or are a local run from the README and the video enough? Answer: Not required. README checklist: "Application URL, if available".
+5. Faucet: fauzec.com is paying on a stale chain (TAZ never arrives). Can organisers send TAZ to teams or fix it? Answer: Not answered. Toolkit still lists fauzec and valargroup; use valargroup.
+6. Video: is 3:00 a hard cut, and is a Russian voice with English captions fine? Answer: Max 3 minutes, posted at t.me/zcashkz/595. Event language English; projects in any language. No rule on voice.
+7. Results date: the guide says payout Dec 28 but the countdown ends Dec 29. Which? Answer: About one week after; payout target Dec 28 subject to confirmation. Still open.
+8. Do challenge sponsors score with the same five-criterion rubric and thresholds (80, 70, 60)? Answer: hackmd: challenges follow the same judging, payout and redistribution rules.
 
 ## Risks and open questions
 - S1: fauzec.com pays on a stale chain; TAZ only from faucet.testnet.valargroup.dev (0.125 per IP per day). Received funds spend only after 10 confirmations, about 4 minutes.
