@@ -148,7 +148,7 @@ Other projects also charge for HTTP calls in shielded ZEC. What differs here is 
 | Payment request | a ZIP-321 link with address, amount and memo, in the 402 body and as a QR | [zip321.ts](web/src/lib/zcash/zip321.ts), [challenge.ts](web/src/features/paywall/challenge.ts) |
 | One address per call | a new diversified unified address with an Orchard receiver only. It has no transparent receiver, so a payment to it always arrives shielded | [zecd-client.ts](web/src/lib/zcash/zecd-client.ts) |
 | Detection | a watch-only wallet imported from a viewing key (UFVK). Payments are matched by address, so an edited memo does not lose one | [match.ts](web/src/features/payments/match.ts), [refresh.ts](web/src/features/payments/refresh.ts) |
-| Memo | `z402:<callId>`, encrypted to the receiver. The server does not need it to match a payment: it tells the payer in their own wallet what they paid for, and `npm run audit:payments -- --decrypt` checks it against the call | [memo.ts](web/src/lib/zcash/memo.ts) |
+| Memo | `z402:<callId>`, encrypted to the receiver. The server does not need it to match a payment: it lets the payer find the call in their own wallet history, and `npm run audit:payments -- --decrypt` checks it against the call | [memo.ts](web/src/lib/zcash/memo.ts) |
 | Agent payment | `z_sendmany` with the `FullPrivacy` policy, from shielded notes only | [spend.ts](web/src/features/agent/spend.ts) |
 | Overpay top-up | a shielded mainnet payment of what named calls earned | [topup/](web/src/features/topup/) |
 
@@ -213,7 +213,7 @@ npm run dev
 
 ### Pay the live site from your own wallet
 
-This needs no server of your own, only a testnet wallet with shielded coins. Get some from the [testnet faucet](https://faucet.testnet.valargroup.dev); a call costs 0.001 TAZ plus the network fee. Open [z402.anxchywl.dev/try](https://z402.anxchywl.dev/try), press "Get a summary", then scan the QR code or paste the payment link into the wallet. The page shows the payment when the server sees it, returns the summary and links to the receipt. So far we have paid only from our own agent's wallet, so we cannot say which phone wallets read the link.
+This needs no server of your own, only a testnet wallet with shielded coins. Get some from the [testnet faucet](https://faucet.testnet.valargroup.dev); a call costs 0.001 TAZ plus the network fee. Open [z402.anxchywl.dev/try](https://z402.anxchywl.dev/try), press "Get a summary", then scan the QR code or paste the payment link into the wallet. The page shows the payment when the server sees it, returns the summary and links to the receipt. On testnet we have paid only from our own agent's wallet. On mainnet a teammate paid the same page from the Zillions web wallet, see [The real sale](#the-real-sale). We have not tried other wallets.
 
 ### Testnet setup
 
