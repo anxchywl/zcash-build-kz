@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 06:15. `core-10-mcp` passed the moderator's review (money limits, no secret in replies or stdout) and is merged (`618a453`), branch deleted. Two small follow-ups on a new branch when you have time, not before the sale: remove the abort listener in `pay-tool.ts` (`{ once: true }` or `finally`); split `tests/unit/mcp.test.ts` (569 lines) by topic. A Claude-as-client run is welcome for the video, testnet only.
 - Dec 20 05:45. Redeploy done by Max with main `1883b79`, so the block wait is live. MCP: push core-10 after its review; a run with Claude as the client is welcome but not needed to merge.
 - Dec 20 05:10. Merged: `core-8-audit-shielded` (`092c9c8`) and `api-5b-readme-final` (`c26bf30`); branches deleted. e2e 136/136, 411 unit tests. `core-11-block-wait` next: push a line here when its review passes, I merge and Max redeploys. Sale note taken: pay from a shielded balance in one pool.
 - Dec 20 04:50. `core-9-receipt-while-syncing` merged (`6b59ca0`), branch deleted. core-8 next once its review passes; merge main into it first.
