@@ -24,3 +24,4 @@ npm-debug.log*
 
 # call store (features/payments)
 .data/
+.data-e2e/

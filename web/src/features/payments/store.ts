@@ -15,7 +15,7 @@ export class StoreError extends Error {}
 const shared = globalThis as typeof globalThis & { z402StoreQueue?: Promise<unknown> };
 
 function storePath(): string {
-  return path.join(process.cwd(), ".data", "z402.json");
+  return path.join(process.cwd(), env().DATA_DIR, "z402.json");
 }
 
 async function loadStore(): Promise<Store> {

@@ -13,12 +13,12 @@ export default defineConfig({
   ],
   webServer: {
     // CI builds in the step before, so only start the existing build there
-    command: process.env.CI ? `npm run start -- -p ${port}` : `npm run build && npm run start -- -p ${port}`,
+    command: process.env.CI ? `rm -rf .data-e2e && npm run start -- -p ${port}` : `rm -rf .data-e2e && npm run build && npm run start -- -p ${port}`,
     url: `http://localhost:${port}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
     // Empty values win over a local variables file, so a developer's operator token or Overpay
     // key never changes what the suite sees.
-    env: { CHAIN_SOURCE: "fixture", ZCASH_NETWORK: "test", OVERPAY_SOURCE: "fixture", OPERATOR_TOKEN: "" },
+    env: { DATA_DIR: ".data-e2e", CHAIN_SOURCE: "fixture", ZCASH_NETWORK: "test", OVERPAY_SOURCE: "fixture", OPERATOR_TOKEN: "" },
   },
 });
