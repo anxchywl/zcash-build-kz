@@ -282,9 +282,18 @@ npm run test:e2e
 
 **Before the build window.** The build window opened on December 19, 2026 at 11:00 (UTC+5). Earlier that day the repository already held a team workflow kit (rules, checks, CI, secret scan), research on zecd and Zcash names, and an app scaffold with the chain client, ZIP-321 and memo helpers, fixtures and tests. The paywall, agent, dashboard, receipts, top-up and audit were built after that.
 
-**AI assistance.** This project was built with AI coding agents, and they wrote most of the code and documents, this README included. All three of us used Claude Code, OpenAI Codex and Antigravity. The main one was Claude Code with Claude Opus 5.5. Claude subagents also did research, code review and scoring of the plan. People chose the idea and the scope, and they handle the wallets and real payments. Changes were checked with type checks, unit and browser tests, a secret scan and a review before merging. The briefs and the build log are in [.orchestra/](.orchestra/).
+**AI assistance.** This project was built with AI coding agents, and they wrote most of the code and documents, this README included. All three of us used Claude Code, OpenAI Codex and Antigravity. The main one was Claude Code with Claude Opus 5.5. Claude subagents also did research, code review and scoring of the plan. People chose the idea and the scope, and they handle the wallets and real payments. Changes were checked with type checks, unit and browser tests, a secret scan and a review before merging.
 
-**Libraries and tools.**
+### How we built it
+
+- **One moderator, three lanes.** Claude Code sessions worked in parallel git worktrees, in an API, a Zcash and an interface lane. The moderator session planned the work and was the only one that merged.
+- **Briefs.** Most packages started from a written brief in [.orchestra/briefs/](.orchestra/briefs/) and had their own branches.
+- **A board instead of chat.** Tasks and decisions are in [.orchestra/BOARD.md](.orchestra/BOARD.md). Lanes reported on `status/<lane>` branches.
+- **Review.** A reviewer subagent that had not written the code checked packages. Two early packages were merged before that review ended, and the fixes followed. After that the review came before the push.
+- **Scoring.** A `judge` subagent scored the plan and the repository against the rubric, and we worked on its list. Both are in [.claude/agents/](.claude/agents/).
+- **Side work.** Codex and Antigravity did smaller tasks.
+
+### Libraries and tools
 
 | Used for | What | License |
 |---|---|---|
