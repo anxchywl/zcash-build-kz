@@ -192,4 +192,13 @@ describe("withPaywall", () => {
     expect((await POST(request({ text: "hello" }, { payment: header(id) }))).status).toBe(503);
     expect(handler).not.toHaveBeenCalled();
   });
+
+  it("200: a served call answers from the store while the chain is down", async () => {
+    const id = await issue();
+    pay(id, seen);
+    expect((await POST(request({ text: "hello" }, { payment: header(id) }))).status).toBe(200);
+    store.chainDown = true;
+    expect((await POST(request({ text: "hello" }, { payment: header(id) }))).status).toBe(200);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
 });
