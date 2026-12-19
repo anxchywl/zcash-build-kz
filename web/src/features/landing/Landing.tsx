@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { Button, Mono } from "@/components/ui";
 import { Comparison } from "./Comparison";
 import { COMPARISON_SOURCE, COST, HERO_CODE, ROUTE_CODE, STEPS } from "./content";
+import { Proof } from "./Proof";
 import styles from "./Landing.module.css";
 
 export function Landing() {
@@ -17,6 +19,7 @@ export function Landing() {
             <Button href="/try">Try a paid call</Button>
             <Button href="https://z402.anxchywl.dev/calls/a5tdeap75g2c" variant="text">See a paid receipt</Button>
           </div>
+          <Proof />
           <p className={styles.note}>Zatoll was called z402 while we built it, so the address and the repository keep that name.</p>
         </div>
         <figure className={styles.code}>
@@ -27,11 +30,16 @@ export function Landing() {
 
       <section className={styles.section} aria-labelledby="how">
         <h2 id="how">How it works</h2>
-        <ol className={styles.steps}>
-          {STEPS.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+        <div>
+          <ol className={styles.steps}>
+            {STEPS.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <p className={styles.next}>
+            To connect your own agent, with prices and limits, read <Link href="/agents">For agents</Link>.
+          </p>
+        </div>
       </section>
 
       <section className={styles.section} aria-labelledby="route">

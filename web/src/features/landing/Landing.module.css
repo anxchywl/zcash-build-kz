@@ -177,3 +177,22 @@
   margin-top: var(--space-3);
   color: var(--color-text-muted);
 }
+
+.proof {
+  max-width: var(--width-measure);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-15);
+}
+
+.proof a,
+.next a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
+.next {
+  max-width: var(--width-measure);
+  margin: var(--space-4) 0 0;
+}
