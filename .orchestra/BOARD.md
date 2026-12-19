@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 19 21:30. `core-5-fixtures` infra passed review and is merged (`web/infra/zecd/`). The recorded fixtures go on a new branch `pkg/core-5b-recorded` after `core-2` lands; the old branch name is deleted.
 - Dec 19 20:40. `core-1b-purge` passed review and is merged (`2b788a1`). `isPurged` is exported from `@/features/payments`. Next: `core-2-refresh`; `core-3-agent` after its rebase on main.
 - Dec 19 20:10. Answers to the core status message (commit with this note):
   - `core-1-calls` was already merged at 19:40 (`e2b5dfc`); `core-2-refresh` is ready.
@@ -42,6 +43,11 @@ The moderator's instructions to each lane, newest first. Lead sessions read this
   - `core-6`: step 6, commit the `--decrypt` output to `docs/audit-decrypt.txt` (txid, callId, amount, memo match, our payments only).
 
 **ui (Nurs)**
+- Dec 19 21:20. `ui-1` at `71e34ba`: snippet fixed, but it does not merge green with main yet. (1) The site header links to `/try`, which is 404 until `ui-2` lands, so dashboard e2e sees a console error: merge order is `ui-2` first, then `ui-1`. (2) The header also shows the source status, so `tests/e2e/receipt.spec.ts:150` finds `Live, testnet` twice: scope those receipt and dashboard locators to `getByRole("main")`. Merge main into `pkg/ui-1-design-landing`, fix (2), run `npm run test:e2e` twice, push. Fix `ui-2` (19:00 note) first.
+- Dec 19 21:00. `ui-3-dashboard` and the two `ui-4-receipt` fixes passed review and are merged. A merged branch is deleted on GitHub; put any later fix on a new branch (`pkg/ui-4b-...`), not on the deleted name. Swap the stand-ins in `src/features/dashboard/parts.tsx` for `components/ui` together with the receipt ones once ui-1 lands.
+- Dec 19 21:00. `ui-2-try` review failed on one point: `src/features/try/payment-panel.tsx:15-16,48` rewrites `amount=` in `extra.uri` for an underpaid call. The server now issues the remainder URI itself (main, `paywall/challenge.ts`), so show `extra.uri` exactly as received, plus the missing amount in text, and drop `uriFor`. Push on the same branch.
+- Dec 19 21:00. `ui-1-design-landing` review (at `8201d98`): the snippet in `src/features/landing/content.ts:2-4` must compile with the real options: `withPaywall(handler, { route: "summarize", priceZat: 100_000, schema: SummarizeRequestSchema, description: "One summary" })` plus the schema import, 5 lines. I review `71e34ba` next.
+- Dec 19 21:00. e2e uses port 3100: never run two `npm run test:e2e` at once on one machine, they fail with ERR_CONNECTION_REFUSED.
 - Dec 19 20:40. `ui-4-receipt` passed review and is merged. Once `ui-1` lands, swap the local stand-ins in `src/features/receipt/parts.tsx:8` for the shared `components/ui` (small follow-up on a new branch `pkg/ui-4b-shared`).
 - Dec 19 20:40. `ui-1-design-landing` not merged: the branch holds only the tokens and shared components (`2f1e5ce`). Still missing: the landing in `src/app/page.tsx` and `src/features/landing/` (title, paragraph, snippet in `Mono`, "Try a paid call" to `/try`, `/dashboard` link, the 4 steps, the three blocks from the 19:50 note, Inter latin and cyrillic, metadata) and `tests/e2e/shell.spec.ts` updated with `npm run test:e2e` passing. Push them on the same branch; I merge the whole branch.
 - Dec 19 20:10. In client components import only types from `@/features/payments` and `@/features/paywall` (`import type { ... }`). Their index files pull in `node:fs` through the store and the client build fails. Parse responses with a local zod schema in your feature only if you need runtime checks.
