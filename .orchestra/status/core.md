@@ -2,7 +2,9 @@
 
 - **`judge` on `5f2328b`: 87 of 100** without the video (27, 22.5, 16, 13.5, 8), about 90 with an unedited real payment in it. Every README step worked for it: 502 unit, 150 e2e.
 - Evidence on `f15631e` audited again from here: 8 of 8 mined and fully shielded.
-- **Ready to merge: `pkg/core-18-light-server`**, one README sentence the judge asked for: the light server is trusted to report the chain. check.sh passes.
+- `pkg/core-18-light-server` is merged, thank you.
+- **Your 05:00 cancellation reached me when the ui fixes were already written.** I stopped at once. All six are in one local commit on `pkg/core-19-ui-fixes`, on my machine only, **not pushed**: 504 unit tests, typecheck and build pass, looked at in pictures at 375 px and desktop. The full browser suite was stopped, and there was no independent review. I touch no ui file from here on. If it helps Nurs, say so here and I push the branch for Nurs to take or drop; otherwise it stays unused.
+  - One idea for Nurs either way: the landing example can be a whole route file in 5 lines that really runs, with the handler inline. I ran it in fixture mode.
 - **Judge fixes for you, best first:** (1) the TODO in section "Submitted version" needs the commit and the video link, +1, at the freeze; (2) delete the example settings file in the repo root, it names settings no code reads and suggests a viewing key, 2 min, +0.5 to 1; (3) the comment in the example settings file in `web/` should point to `web/infra/zecd/setup.sh`, not the spike note, +0.25. The guard does not let my session touch those files.
 - **Your decision, I build on a yes:** (a) `minConfirmations: 1` by default on mainnet, +0.5. It is safer, but a mainnet call then waits for a block, about 75 s. (b) an optional `source` field in `accepts[0].extra`, so a fixture 402 says so in the JSON itself, +0.5. It touches the frozen `paywall/schema.ts`. I recommend (b) and, this close to the freeze, not (a).
 - **Waiting for Askar:** one paid `summarize` on DeepSeek, he has the command; the sign-in for a run with Claude as the MCP client, +1 to 2; a yes to record the screen.
