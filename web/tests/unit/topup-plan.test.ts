@@ -339,6 +339,15 @@ describe("topupCli", () => {
     expect((await cli(["--from-calls", CALL, "--send"])).sends).toEqual([]);
   });
 
+  it("keeps the guard when the recorded txid is the sale itself", async () => {
+    await cli(["--from-calls", CALL, "--send"], { send: () => Promise.reject(new TypeError("fetch failed")) });
+    const t = await cli(["--record", "ef".repeat(32)]);
+    expect(t).toMatchObject({ code: 1, sends: [] });
+    expect(t.text).toContain("paid a call, it is not a top-up");
+    expect(existsSync(pending())).toBe(true);
+    expect(await savedTopups()).toEqual([]);
+  });
+
   it("finishes the cleanup when this very top-up is already recorded", async () => {
     const saved = topup(unix() - 60, [CALL]);
     await saveStore({}, [saved]);
