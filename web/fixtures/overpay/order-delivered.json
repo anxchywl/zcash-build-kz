@@ -3,7 +3,7 @@
     "id": "fixture-order-0001",
     "fulfillment_status": "delivered",
     "fulfillment_error": null,
-    "settled_amount_cents": 0.42,
-    "delivered_content": "{\"model\":\"openai/gpt-5-mini\",\"description\":\"Fixture summary. This text was not sent to a model and no credits were spent. Switch OVERPAY_SOURCE to live for a real summary.\",\"charged_cents\":0.42,\"usage\":{\"completion_tokens\":31},\"credits_refunded\":true}"
+    "settled_amount_cents": 0,
+    "delivered_content": "{\"model\":\"fixture, no model ran\",\"description\":\"Fixture summary. This text was not sent to a model and no credits were spent. Switch OVERPAY_SOURCE to live for a real summary.\",\"charged_cents\":0,\"usage\":{\"completion_tokens\":31},\"credits_refunded\":true}"
   }
 }
