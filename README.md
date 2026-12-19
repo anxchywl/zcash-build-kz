@@ -2,9 +2,9 @@
 
 Zatoll is an HTTP 402 paywall for APIs. An AI agent pays for each call in shielded ZEC, with no account, API key or card. When the agent pays from a shielded balance, the chain does not show who paid, whom or how much.
 
-**No third party checks the payment.** There is no facilitator and no payment company. The seller runs one app and one watch-only wallet, and the viewing key never leaves the seller's server. The agent can pay from any shielded balance.
+**No third party checks the payment.** There is no facilitator and no payment company. The seller runs one app and one watch-only wallet, and the viewing key never leaves the seller's server. In our testnet runs the server saw the payment 2 to 20 seconds after it sent the 402, and it serves the call without waiting for a block.
 
-**An AI agent can use it today.** Zatoll has an [MCP server](#use-it-from-an-ai-agent-mcp) with one tool. An agent that speaks MCP, such as Claude Code, can call a paid API and pay for it, within spending limits that a person sets.
+**Made for AI agents.** Zatoll has an [MCP server](#use-it-from-an-ai-agent-mcp) with one tool. It lets an agent that speaks MCP, such as Claude Code, call a paid API and pay for it, within spending limits that a person sets. So far only our own test client has paid through it, not a language model.
 
 Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z402](https://github.com/oynozan/z402).
 

@@ -40,6 +40,7 @@ const ListEntrySchema = z.object({
   amount: z.number(),
   confirmations: z.number().int(),
   blockheight: z.number().int().optional(),
+  blocktime: z.number().int().optional(),
   memo: z.string().optional(),
   memoStr: z.string().optional(),
   time: z.number().int(),
@@ -65,6 +66,7 @@ export function toIncoming(entry: ListEntry): IncomingTx | null {
     confirmations: entry.confirmations,
     // after a restart zecd no longer knows when it saw a mempool payment and reports 0
     seenAt: entry.timereceived || entry.time || Math.floor(Date.now() / 1000),
+    minedAt: (entry.confirmations > 0 && entry.blocktime) || null,
   };
 }
 
