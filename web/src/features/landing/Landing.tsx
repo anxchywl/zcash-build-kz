@@ -15,8 +15,9 @@ export function Landing() {
           </p>
           <div className={styles.actions}>
             <Button href="/try">Try a paid call</Button>
-            <Button href="/dashboard" variant="text">Open the dashboard</Button>
+            <Button href="https://z402.anxchywl.dev/calls/a5tdeap75g2c" variant="text">See a paid receipt</Button>
           </div>
+          <p className={styles.note}>Zatoll was called z402 while we built it, so the address and the repository keep that name.</p>
         </div>
         <figure className={styles.code}>
           <Mono value={HERO_CODE} block />
