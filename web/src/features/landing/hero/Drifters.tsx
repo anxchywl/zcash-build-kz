@@ -31,7 +31,7 @@ const SHAPES: { art: ReactNode; size: number; x: number; y: number; turn: number
   { art: SHIELD, size: 52, x: 90, y: 8, turn: 12, tone: styles.primary },
   { art: QR, size: 48, x: 12, y: 107, turn: -14, tone: styles.ink, wide: true },
   { art: COIN, size: 32, x: 51, y: 52, turn: 16, tone: styles.accent, wide: true },
-  { art: COIN, size: 40, x: 95, y: 58, turn: 8, tone: styles.accent },
+  { art: COIN, size: 40, x: 97, y: 30, turn: 8, tone: styles.accent },
   { art: TILE, size: 56, x: 30, y: 106, turn: -8, tone: styles.accent, wide: true },
   { art: SHIELD, size: 36, x: 48, y: 105, turn: -10, tone: styles.primary, wide: true },
   { art: QR, size: 40, x: 62, y: -2, turn: 14, tone: styles.ink, wide: true },
