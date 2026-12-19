@@ -4,6 +4,7 @@ import { listCalls, listTopups } from "@/features/payments";
 import { ApiErrorSchema, StatsSchema } from "@/features/paywall";
 import { computeStats } from "@/features/stats";
 import { env } from "@/lib/env";
+import { withSeed, withSeedTopups } from "@/lib/fixture-seed";
 import { operatorAccess } from "@/lib/operator";
 import { ChainUnavailableError } from "@/lib/zcash";
 
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
   const e = env();
   try {
     const [calls, topups, balance] = await Promise.all([listCalls({ limit: STATS_CALLS }), listTopups(), overpayBalance()]);
-    const stats = computeStats(calls, topups, balance, {
+    const stats = computeStats(withSeed(calls), withSeedTopups(topups), balance, {
       network: e.ZCASH_NETWORK,
       source: e.CHAIN_SOURCE,
       overpaySource: e.OVERPAY_SOURCE,
