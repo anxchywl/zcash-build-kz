@@ -1,14 +1,10 @@
-/* Fallbacks cover the tokens ui-1 adds to globals.css (surface, on-accent, ok). */
 .main {
   max-width: var(--width-content);
   margin: 0 auto;
   padding: var(--space-5) var(--space-4) var(--space-8);
   display: grid;
   gap: var(--space-6);
-  font-size: var(--text-15);
-  --surface: var(--color-surface, var(--color-bg));
-  --on-accent: var(--color-on-accent, var(--color-bg));
-  --ok: var(--color-ok, var(--color-accent));
+  font-size: var(--text-body);
 }
 
 .main p,
@@ -17,12 +13,12 @@
 }
 
 .main h1 {
-  font-size: var(--text-32);
+  font-size: var(--text-display);
   font-weight: 600;
 }
 
 .main h2 {
-  font-size: var(--text-22);
+  font-size: var(--text-h2);
   font-weight: 600;
   margin: 0;
 }
@@ -72,7 +68,7 @@
 
 .panel {
   align-self: start;
-  background: var(--surface);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   padding: var(--space-4);
@@ -91,7 +87,7 @@
   /* 16px keeps iOS from zooming into the field */
   font-size: 16px;
   color: var(--color-text);
-  background: var(--surface);
+  background: var(--color-surface);
   border: 1px solid var(--color-text-muted);
   border-radius: var(--radius-control);
   overflow-wrap: anywhere;
@@ -118,7 +114,7 @@
 }
 
 .main :is(a, button, textarea):focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -136,7 +132,7 @@
 
 .output {
   max-width: var(--width-measure);
-  font-size: var(--text-17);
+  font-size: var(--text-lead);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

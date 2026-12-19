@@ -1,7 +1,8 @@
 /* The tile stays light in the dark theme, so these colors are the light values of the tokens. */
 .frame {
-  --ink: #1c1b19;
+  --ink: #0e1726;
   --tile: #ffffff;
+  --gold: #f4b728;
   display: grid;
   justify-self: center;
   width: 100%;
@@ -42,25 +43,25 @@
 }
 
 .shield {
-  fill: #8f5200;
+  fill: #1e3a5f;
   stroke: var(--ink);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
 
 .keyhole {
-  fill: var(--tile);
+  fill: var(--gold);
 }
 
 .slot {
   fill: none;
-  stroke: var(--tile);
+  stroke: var(--gold);
   stroke-width: 2.5;
   stroke-linecap: round;
 }
 
 .caption {
   padding: 0 var(--space-3) var(--space-3);
-  font-size: var(--text-13);
+  font-size: var(--text-mono);
   text-align: center;
 }

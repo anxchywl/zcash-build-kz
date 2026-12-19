@@ -129,7 +129,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
         {((payable && !outdated) || arrived) && (
           <div className={styles.pay}>
             {payable && (
-              <a className={parts.primary} href={extra.uri}>
+              <a className={parts.pay} href={extra.uri}>
                 Open in wallet
                 <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
               </a>
