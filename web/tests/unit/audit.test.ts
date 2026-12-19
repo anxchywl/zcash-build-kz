@@ -180,10 +180,10 @@ describe("checkMined", () => {
     ["a transparent output", { outputCount: 2 }, /NOT fully shielded: 0 transparent inputs, 2 transparent outputs/],
     ["no shielded action", { ironwoodActions: 0 }, /NOT fully shielded: .* 0 shielded actions/],
     ["two shielded pools", { orchardActions: 2 }, /NOT fully shielded: .* 4 shielded actions, and it uses two shielded pools/],
-    ["newly mined coins", { isCoinbase: true }, /does not say whether it is shielded/],
-    ["no word on coinbase", { isCoinbase: null }, /does not say whether it is shielded/],
-    ["a sprout part", { hasSprout: true }, /does not say whether it is shielded/],
-    ["no counts from the explorer", { inputCount: undefined }, /does not say whether it is shielded/],
+    ["newly mined coins", { isCoinbase: true }, /not shown to be fully shielded/],
+    ["no word on coinbase", { isCoinbase: null }, /not shown to be fully shielded/],
+    ["a sprout part", { hasSprout: true }, /not shown to be fully shielded/],
+    ["no counts from the explorer", { inputCount: undefined }, /not shown to be fully shielded/],
   ])("passes the height but never calls it shielded with %s", async (_, data, detail) => {
     const result = await check({ [TXID]: mined(data) });
     expect(result).toMatchObject({ status: "pass", shielded: false });

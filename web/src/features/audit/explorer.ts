@@ -86,7 +86,7 @@ function readParts(body: unknown): TxParts | null {
 }
 
 export function describeParts(parts: TxParts | null): string {
-  if (!parts) return "the explorer does not say whether it is shielded";
+  if (!parts) return "not shown to be fully shielded";
   const { transparentInputs, transparentOutputs, shieldedActions, pools } = parts;
   const counts = `${transparentInputs} transparent inputs, ${transparentOutputs} transparent outputs, ${shieldedActions} shielded actions`;
   const crossing = pools > 1 ? ", and it uses two shielded pools, which can show an amount" : "";

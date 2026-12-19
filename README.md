@@ -146,7 +146,7 @@ All chain access goes through [zecd](https://github.com/zecrocks/zecd) 0.11.0-rc
 | The text you send | the API server, Overpay and the model provider | it is not end-to-end private. We store only its hash and delete the output 24 hours after serving |
 | The wallets' network traffic | the light server (`testnet.zec.rocks`) | it sees the daemon's IP address and when it syncs or sends |
 
-This holds when you pay from a shielded balance in the same pool. A payment straight from a transparent address shows its sender and amount on chain. One that moves coins between two shielded pools can show the amount. The server cannot tell the difference, but `npm run audit:payments` can.
+This holds when you pay from a shielded balance in the same pool. A payment straight from a transparent address shows its sender and amount on chain. One that moves coins between two shielded pools can show the amount. The server cannot tell the difference, but `npm run audit:payments` can, for the payments in `docs/evidence.json`.
 
 **0-conf trust.** By default a call is served when its payment is in the mempool, before any block. Such a payment could still be double spent or never be mined, and then the seller has worked for free. The payer takes no such risk. The code does not raise the number of confirmations with the price, so set `minConfirmations` on routes where one lost payment matters.
 
