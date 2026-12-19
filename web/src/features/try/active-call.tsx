@@ -27,6 +27,13 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
   useEffect(() => {
     if (savedText !== undefined) onText(savedText);
   }, [savedText, onText]);
+  const hasTerms = saved?.terms !== undefined;
+  useEffect(() => {
+    // on a phone the panel sits below the text, so the QR would start out of sight
+    if (!hasTerms || window.matchMedia("(min-width: 1120px)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("payment-heading")?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  }, [hasTerms, callId]);
 
   if (saved === undefined) return <PanelSkeleton label="Loading the call" />;
 

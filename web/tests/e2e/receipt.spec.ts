@@ -95,11 +95,11 @@ test("a served call whose payment left the chain says so", async ({ page }) => {
   await expect(page.getByText("Served, payment no longer on chain")).toBeVisible();
 });
 
-test("unknown and malformed ids link to the dashboard", async ({ page }) => {
+test("unknown and malformed ids link to a paid call", async ({ page }) => {
   for (const id of ["zz0000000000", "not-an-id"]) {
     await page.goto(`/calls/${id}`);
     await expect(page.getByRole("heading", { name: "No call with this id" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open the dashboard" })).toHaveAttribute("href", "/dashboard");
+    await expect(page.getByRole("main").getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
   }
 });
 
