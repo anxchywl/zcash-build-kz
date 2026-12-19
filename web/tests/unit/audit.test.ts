@@ -324,6 +324,7 @@ describe("command line", () => {
   beforeEach(async () => {
     root = await mkdtemp(path.join(tmpdir(), "z402-audit-"));
     await mkdir(path.join(root, "web/.data"), { recursive: true });
+    await mkdir(path.join(root, "docs"));
     vi.spyOn(process, "cwd").mockReturnValue(path.join(root, "web"));
   });
   afterEach(async () => {
@@ -473,7 +474,6 @@ describe("command line", () => {
 
   it("evidence stops and keeps the old file when the chain is unavailable", async () => {
     await save([call(), justServed("seenonly0001")]);
-    await mkdir(path.dirname(evidenceFile()));
     await writeFile(evidenceFile(), "old evidence");
     await expect((await liveCli("down"))(["--calls", `${ID},seenonly0001`], capture().io)).rejects.toThrow(
       "could not refresh call seenonly0001 from the chain: zecd is not reachable; nothing was written",
@@ -489,6 +489,19 @@ describe("command line", () => {
     expect(text()).toMatch(/unknown00001: not in the call store/);
     expect(text()).toMatch(/seenonly0001: payment is "seen"/);
     expect(text()).toMatch(/maincall0001: on the other network, export it in its own run with ZCASH_NETWORK=main/);
+    await expect(readFile(evidenceFile())).rejects.toThrow();
+  });
+
+  it("evidence stops before reading anything when there is no docs folder, and --file works there", async () => {
+    await save([call()]);
+    await rm(path.join(root, "docs"), { recursive: true });
+    const { io, text } = capture();
+    await expect((await liveCli("down"))(["--calls", ID], io)).rejects.toThrow(/there is no folder .*docs.*--file evidence.json; nothing was written/);
+    expect(await (await liveCli([paid]))(["--calls", ID, "--file", "evidence.json"], io)).toBe(0);
+    const saved = JSON.parse(await readFile(path.join(root, "web/evidence.json"), "utf8"));
+    expect(saved.entries).toEqual([entry()]);
+    expect(text()).toContain("no entries found in the old file, so this file holds one network only");
+    expect(text()).toMatch(/next: npm run audit:payments -- --file .*web\/evidence.json/);
     await expect(readFile(evidenceFile())).rejects.toThrow();
   });
 
