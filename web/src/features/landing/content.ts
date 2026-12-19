@@ -7,7 +7,7 @@ export const HERO_CODE = `export const POST = withPaywall(handler, {
 
 /**
  * A real 402 from the live site, December 19, 2026 (UTC), with the long fields left out. Nobody paid this call.
- * The retry is what `features/agent` sends: X-PAYMENT is this JSON in base64url.
+ * The retry is what `features/agent` sends.
  */
 export const EXCHANGE_CODE = `POST /api/summarize
 {"text":"Zcash shields the sender, the recipient and the amount of a payment."}
@@ -21,14 +21,21 @@ HTTP/2 402
     "network": "zcash-testnet",
     "maxAmountRequired": "100000",
     "payTo": "utest1ch2w...wgze47ge",
-    "extra": { "callId": "s8ef25oepg2v", "memo": "z402:s8ef25oepg2v", "minConfirmations": 0 }
+    "extra": {
+      "callId": "s8ef25oepg2v",
+      "memo": "z402:s8ef25oepg2v",
+      "minConfirmations": 0
+    }
   }]
 }
 
 # the agent pays 100000 zat to payTo from its own wallet, then asks again
 
 POST /api/summarize
-X-PAYMENT: base64url({"x402Version":1,"scheme":"zcash-shielded","network":"zcash-testnet","payload":{"callId":"s8ef25oepg2v"}})
+X-PAYMENT: this JSON in base64url
+{"x402Version":1,"scheme":"zcash-shielded","network":"zcash-testnet",
+ "payload":{"callId":"s8ef25oepg2v"}}
+
 {"text":"Zcash shields the sender, the recipient and the amount of a payment."}`;
 
 export const STEPS = [
