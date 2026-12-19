@@ -10,7 +10,7 @@ export function Landing() {
         <div className={styles.intro}>
           <h1>Let AI agents pay for your API, one call at a time</h1>
           <p className={styles.lead}>
-            z402 is an HTTP 402 paywall. An agent calls your route, gets a price and pays in shielded ZEC. It needs no
+            Zatoll is an HTTP 402 paywall. An agent calls your route, gets a price and pays in shielded ZEC. It needs no
             account, API key or card, and nobody watching the chain learns who paid, whom or how much.
           </p>
           <div className={styles.actions}>

@@ -19,7 +19,7 @@ export const STEPS = [
 ];
 
 export const COMPARISON = {
-  columns: ["z402", "x402 on public chains", "CipherPay x402 on Zcash"],
+  columns: ["Zatoll", "x402 on public chains", "CipherPay x402 on Zcash"],
   rows: [
     { label: "Payer visible on chain", cells: ["No", "Yes", "No"] },
     { label: "Amount visible on chain", cells: ["No", "Yes", "No"] },

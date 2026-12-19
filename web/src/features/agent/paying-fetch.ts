@@ -76,7 +76,7 @@ const attempted = new Set<string>();
 /** Reads a 402 answer and applies every rule that must hold before we pay it. */
 export async function readChallenge(res: Response, maxZat: number, network: Network): Promise<PaymentRequirements> {
   const parsed = PaymentChallengeSchema.safeParse(await res.json().catch(() => null));
-  if (!parsed.success) throw new PaymentRefusedError("the 402 answer is not a z402 payment challenge");
+  if (!parsed.success) throw new PaymentRefusedError("the 402 answer is not a Zatoll payment challenge");
   const challenge = parsed.data.accepts[0];
   const { extra } = challenge;
   if (challenge.network !== ZCASH_NETWORKS[network] || extra.network !== network) {

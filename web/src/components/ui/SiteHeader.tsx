@@ -15,7 +15,7 @@ export function SiteHeader() {
   const current = (href: string) => (pathname === href ? "page" : undefined);
   return (
     <header className={styles.header}>
-      <Link href="/" className={styles.name} aria-current={current("/")}>z402</Link>
+      <Link href="/" className={styles.name} aria-current={current("/")}>Zatoll</Link>
       <nav className={styles.nav} aria-label="Main">
         {LINKS.map(({ href, label }) => (
           <Link key={href} href={href} className={styles.link} aria-current={current(href)}>{label}</Link>

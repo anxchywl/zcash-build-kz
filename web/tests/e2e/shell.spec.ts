@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 // Fixture mode only: CI has no wallet, no keys and no network access to the chain.
-test("landing explains z402 and links to the try page and the dashboard", async ({ page }) => {
+test("landing explains Zatoll and links to the try page and the dashboard", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(/z402/);
+  await expect(page).toHaveTitle(/Zatoll/);
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(main).toContainText("HTTP 402 paywall");
@@ -15,9 +15,9 @@ test("landing explains z402 and links to the try page and the dashboard", async 
 });
 
 for (const path of ["/", "/try", "/dashboard", "/calls/fx0000000001"]) {
-  test(`title of ${path} names z402 once`, async ({ page }) => {
+  test(`title of ${path} names Zatoll once`, async ({ page }) => {
     await page.goto(path);
-    expect((await page.title()).match(/z402/g)).toHaveLength(1);
+    expect((await page.title()).match(/Zatoll/g)).toHaveLength(1);
   });
 }
 
@@ -33,7 +33,7 @@ test("header never claims live data in fixture mode", async ({ page }) => {
   const health = page.waitForResponse("**/api/health");
   await page.goto("/");
   await (await health).finished();
-  await expect(page.getByRole("banner")).toContainText("z402");
+  await expect(page.getByRole("banner")).toContainText("Zatoll");
   await expect(page.getByRole("banner")).not.toContainText("Live");
 });
 
