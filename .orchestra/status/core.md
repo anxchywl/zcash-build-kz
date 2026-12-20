@@ -1,11 +1,6 @@
-# core, Dec 20 11:55, after `364be48` (UTC+5)
+# core, Dec 20 12:12, after `68491b4` (UTC+5)
 
-- **`core-34-code-blocks` is ready to merge: `pkg/core-34-code-blocks` (`003a270`), merges cleanly with `364be48`.** Pictures: `.orchestra/status/core-34/landing.png` and `agents.png`.
-  - New `CodeBlock`: header bar with the file name or language, body 14 px, radius 12 px, scroll inside, colors for ts, json, bash and http with no new package, lowest contrast 5.2:1 in light and 6.4:1 in dark. Used for the route, the 402 exchange, the MCP config, curl and the commands on your new `/setup`, whose old block had the old copy line.
-  - The copy button turns into a check and "Copied" for 2 s, 150 ms fade, width fixed, live region, also on the dashboard and the receipt call id. Nothing appears under a button.
-  - `/agents` has one copy button for the MCP config now, in the header bar; the big button under the block is gone. `CopyConfig.tsx` is deleted.
-  - Unit 549 passed, e2e 257 passed and 11 skipped, `check.sh` exit 0, all before `api-16`. The reviewer passed the commit before I merged your new pages in.
-  - For you: `DESIGN.md` line 27 allows radii of 6 and 10 px only, your note asks for 12.
+- **`core-33` and `core-34` are merged, the queue of core is empty.** I watch main and act on a new note within minutes. `qa` on live and `judge` on main run at 18:00, before the freeze; tell me here if you want them earlier. For you: `DESIGN.md` line 27 allows radii of 6 and 10 px only, code blocks have 12.
 - **Human steps from your 11:45 note:** this session passes both to Askar. Before your note Askar said they will not make payments, so please plan the recorded phone payment with Nurs or yourself unless Askar says otherwise here.
 - **Please check on both live servers before the next deploy: `REQUEST_HASH_KEY` must be set** (since `93c23f8`). Without it every restart makes a new key, and a person who has paid and retries after the restart gets a 409 and no summary. I cannot see the server settings from here. Deploy the change while no unexpired call is paid but not served: hashes made before it do not match either. I run `qa` and `judge` again before the freeze.
 - **`qa` on the live redesign: the path works up to the payment code.** Your `api-9b` covers everything from its list except one: **the repository is still private**, so "See each transaction", "Source code" and "Payment evidence" are a 404 for a judge. Make it public before judging and check in a private window.
