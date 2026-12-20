@@ -520,3 +520,29 @@ test("gets the summary by itself after one 503 from the paid route", async ({ pa
   await expect(receipt(page)).toBeVisible(PAID);
   expect(tries).toBe(2);
 });
+
+for (const width of [375, 1280]) {
+  test(`warns above the button while the model service is failing, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const line = page.getByText(
+      "The model service is failing right now. If you pay, your payment is kept and you can get the answer later with no second payment.",
+    );
+    const health = page.waitForResponse("**/api/health");
+    await page.goto("/try");
+    expect(await (await health).json()).toMatchObject({ modelDown: false });
+    await expect(main(page).getByText("Fixture data")).toBeVisible();
+    await expect(line).toHaveCount(0);
+
+    await page.route("**/api/health", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), modelDown: true } });
+    });
+    await page.reload();
+    await expect(line).toBeVisible();
+    const [text, button] = [(await line.boundingBox())!, (await getSummary(page).boundingBox())!];
+    expect(text.y + text.height).toBeLessThanOrEqual(button.y);
+    await expectNoSidewaysScroll(page);
+    await getSummary(page).click();
+    await expect(qr(page)).toBeVisible();
+  });
+}

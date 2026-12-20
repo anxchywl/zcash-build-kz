@@ -9,27 +9,29 @@ const RETRY_MS = 5_000;
 /** null until the first health check ends. Asks again until the server names its source. */
 export type ChainSource = ChainStatus | "unavailable" | null;
 
-async function readSource(): Promise<ChainStatus | "unavailable"> {
+export type Health = { source: ChainSource; modelDown: boolean };
+
+async function readHealth(): Promise<Health> {
   try {
     const res = await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
-    const body = (await res.json()) as { chain?: ChainStatus };
-    return body.chain ?? "unavailable";
+    const body = (await res.json()) as { chain?: ChainStatus; modelDown?: boolean };
+    return { source: body.chain ?? "unavailable", modelDown: body.modelDown === true };
   } catch {
-    return "unavailable";
+    return { source: "unavailable", modelDown: false };
   }
 }
 
-export function useChainSource(): ChainSource {
-  const [source, setSource] = useState<ChainSource>(null);
+export function useHealth(): Health {
+  const [health, setHealth] = useState<Health>({ source: null, modelDown: false });
 
   useEffect(() => {
     let left = false;
     let timer: ReturnType<typeof setTimeout>;
     const check = async () => {
-      const next = await readSource();
+      const next = await readHealth();
       if (left) return;
-      setSource(next);
-      if (next === "unavailable") timer = setTimeout(check, RETRY_MS);
+      setHealth(next);
+      if (next.source === "unavailable") timer = setTimeout(check, RETRY_MS);
     };
     void check();
     return () => {
@@ -38,7 +40,7 @@ export function useChainSource(): ChainSource {
     };
   }, []);
 
-  return source;
+  return health;
 }
 
 /** Warns about fixture data and about a node that is not ready. The header names a live source. */
