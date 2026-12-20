@@ -22,7 +22,7 @@ export function refusalProbes(paidCallId: string | null): ProbeSetup {
     probes.push({
       id: "reuse",
       label: "Reuse a paid call for another text",
-      expect: `Sends paid call ${paidCallId} from the table above with a new text. Expected: 409.`,
+      expect: `Sends paid call ${paidCallId} from the table above with a new text. Expected: 409 on the live site, which holds that call; 404 on a copy that does not.`,
       send: "own",
       headers: both(paidCallId),
     });
