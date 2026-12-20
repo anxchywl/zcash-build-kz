@@ -24,11 +24,18 @@ function Paid({ call: { amountZat, network, payment } }: { call: CallPublic }) {
 
 // The public call carries no model output, so the receipt can only say where the text went.
 function ResultNote({ call }: { call: CallPublic }) {
-  if (call.servedAt === null) return <p className={styles.resultNote}>No result yet. The API runs the call once it is paid.</p>;
+  if (call.servedAt === null) {
+    const closed = call.payment.status === "expired";
+    return (
+      <p className={styles.resultNote}>
+        {closed ? "No result. The request expired before it was paid." : "No result yet. The API runs the call once it is paid."}
+      </p>
+    );
+  }
   return (
     <p className={styles.resultNote}>
-      The result text is not on this public receipt. The payer got it in the API response, and the server deletes its
-      own copy 24 hours after serving.
+      The result text is not on this public receipt. The payer got it in the API response. The server keeps its own
+      copy for a limited time, then deletes it.
     </p>
   );
 }

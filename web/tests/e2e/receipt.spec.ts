@@ -115,6 +115,8 @@ test("expired, unpaid and unserved calls are not shown as served", async ({ page
     await expect(page.getByText("Not served", { exact: true })).toBeVisible();
     await expect(page.getByText("Paid and served")).toHaveCount(0);
   }
+  await page.goto("/calls/fx0000000005");
+  await expect(page.getByText("No result. The request expired before it was paid.")).toBeVisible();
 });
 
 test("overpaid and late payments are stated", async ({ page }) => {
