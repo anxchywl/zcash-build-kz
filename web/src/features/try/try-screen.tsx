@@ -74,7 +74,7 @@ function Steps({ source }: { source: ChainSource }) {
           <>
             <ol className={styles.steps}>
               <li>The server answers 402 with a price and a fresh shielded address.</li>
-              <li>You scan the QR code with a shielded wallet, for example Zingo.</li>
+              <li>You scan the QR code with a shielded Zcash wallet.</li>
               <li>The payment is seen on chain and the summary appears.</li>
             </ol>
             {liveTestnet && <NoCoins />}

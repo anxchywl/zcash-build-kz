@@ -4,7 +4,7 @@ type Message = { title: string; help: string };
 
 const MESSAGES: Record<number, Message> = {
   0: { title: "The server did not answer.", help: "Check your connection and try again. Your text is kept." },
-  404: { title: "No call with this id.", help: "Start a new one. Your text is kept." },
+  404: { title: "No call with this id.", help: "Check the link, or start a new call." },
   409: {
     title: "This text differs from the one the call was issued for.",
     help: "Send the exact original text to go on with this call.",

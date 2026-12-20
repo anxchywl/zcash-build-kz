@@ -20,15 +20,18 @@ export function mcpConfig(origin: string): string {
 /** The first paid route, asked without payment and then with the call id from the 402. */
 export function curlExample(origin: string, list: PriceList): string {
   const path = list.paid[0]?.path ?? "/api/summarize";
-  const payment = JSON.stringify({ x402Version: list.x402Version, scheme: list.scheme, network: list.network, payload: { callId: "CALL_ID" } });
-  const body = `-H 'content-type: application/json' -d '{"text":"Zcash keeps payments private."}'`;
+  const payment = JSON.stringify({ x402Version: list.x402Version, scheme: list.scheme, network: list.network, payload: { callId: "%s" } });
+  // short lines: the body and the call id must be in sight without scrolling
+  const call = [`curl -i -X POST ${origin}${path}`, "-H 'content-type: application/json'", `-d '{"text":"Zcash keeps payments private."}'`];
   return [
     "# 1. ask without payment: 402 with the price, a fresh address and accepts[0].extra.callId",
-    `curl -i -X POST ${origin}${path} ${body}`,
+    call.join(" \\\n  "),
     "",
     "# 2. pay accepts[0].extra.uri from your wallet, then send the same request with the call id",
-    `PAYMENT=$(printf '%s' '${payment}' | base64 | tr '+/' '-_' | tr -d '=\\n')`,
-    `curl -i -X POST ${origin}${path} ${body} -H "X-PAYMENT: $PAYMENT"`,
+    "CALL_ID=your-call-id",
+    `PAYMENT=$(printf '${payment}' "$CALL_ID" \\`,
+    "  | base64 | tr '+/' '-_' | tr -d '=\\n')",
+    [...call, '-H "X-PAYMENT: $PAYMENT"'].join(" \\\n  "),
   ].join("\n");
 }
 
