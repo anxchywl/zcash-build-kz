@@ -68,6 +68,12 @@ export function Keeper() {
           <g className={styles.hand}>
             <path d="M162 184C176 186 186 180 192 168" className={styles.limb} />
             <path d="M186 168C188 174 196 174 200 167" className={styles.line} />
+            {/* a pocket watch, paper and ink so it never reads as the coin */}
+            <g className={styles.watch}>
+              <path d="M193 167L188 186" className={styles.chain} />
+              <circle cx="193" cy="157" r="10" className={styles.paper} />
+              <path d="M193 151V157L197 159" className={styles.chain} />
+            </g>
           </g>
         </g>
 
