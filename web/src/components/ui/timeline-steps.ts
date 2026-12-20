@@ -15,7 +15,7 @@ export type TimelineCall = {
   now?: number | null;
 };
 
-export type StepTone = "done" | "current" | "future" | "failed";
+type StepTone = "done" | "current" | "future" | "failed";
 export type TimelineStep = {
   key: string;
   label: string;

@@ -8,7 +8,7 @@ export type Network = z.infer<typeof NetworkSchema>;
 export const SourceSchema = z.enum(["zecd", "fixture"]);
 export type Source = z.infer<typeof SourceSchema>;
 
-export const ChainStatusSchema = z.object({
+const ChainStatusSchema = z.object({
   network: NetworkSchema,
   source: SourceSchema,
   tipHeight: z.number().int().nonnegative(),
@@ -16,7 +16,7 @@ export const ChainStatusSchema = z.object({
 });
 export type ChainStatus = z.infer<typeof ChainStatusSchema>;
 
-export const IncomingTxSchema = z.object({
+const IncomingTxSchema = z.object({
   txid: z.string().regex(/^[0-9a-f]{64}$/),
   address: z.string().min(1),
   amountZat: z.number().int().nonnegative(),

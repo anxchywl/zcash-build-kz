@@ -5,12 +5,14 @@ import { PaidResponseSchema, type PaymentRequirements } from "@/features/paywall
 import { env, zecdAgentConfig } from "@/lib/env";
 import { formatZec } from "@/lib/zcash";
 import { PaidCallError, payingFetch, readChallenge, type PayingEvent } from "./paying-fetch";
-import { CALL_FEE_ZAT, MAX_SPLIT, MIN_SPLIT, zecdSpendClient, type NoteCount, type SpendClient } from "./spend";
+import { CALL_FEE_ZAT, MAX_SPLIT, MIN_SPLIT, zecdSpendClient } from "./spend";
+import type { NoteCount, SpendClient } from "./wallet";
 
 export { mcpCli } from "./mcp-cli";
 export * from "./pay-tool";
 export * from "./paying-fetch";
 export * from "./spend";
+export * from "./wallet";
 
 const USAGE =
   'usage: npm run agent -- --text "..." [--url URL] [--max-zat 200000] [--dry-run], or npm run agent -- --split 12';

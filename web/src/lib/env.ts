@@ -53,7 +53,7 @@ const EnvSchema = z.object({
   REQUEST_HASH_KEY: z.string().min(32).optional(),
 });
 
-export type Env = z.infer<typeof EnvSchema>;
+type Env = z.infer<typeof EnvSchema>;
 
 let cached: Env | undefined;
 

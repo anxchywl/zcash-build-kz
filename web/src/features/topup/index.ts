@@ -22,7 +22,7 @@ const SEND_TIMEOUT_MS = 300_000;
 const INSUFFICIENT_FUNDS = -6;
 
 type Print = (text: string) => void;
-export type TopupIo = { out: Print; err: Print };
+type TopupIo = { out: Print; err: Print };
 
 const now = () => Math.floor(Date.now() / 1000);
 

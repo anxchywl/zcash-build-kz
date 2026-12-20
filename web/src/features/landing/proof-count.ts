@@ -1,6 +1,6 @@
 import type { EvidenceEntry } from "@/features/audit";
 
-export type ProofCount = { total: number; testCalls: number; mainSales: number; topups: number };
+type ProofCount = { total: number; testCalls: number; mainSales: number; topups: number };
 
 export function countPayments(entries: EvidenceEntry[]): ProofCount {
   const calls = entries.filter((e) => e.kind === "call");

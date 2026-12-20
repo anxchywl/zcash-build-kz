@@ -11,7 +11,7 @@ export const callMemo = (callId: string | null): string => `z402:${callId}`;
 
 // Strict on purpose: evidence is published, so a field nobody planned for (an address, a prompt)
 // is refused instead of passed along.
-export const EvidenceEntrySchema = z
+const EvidenceEntrySchema = z
   .strictObject({
     kind: z.enum(["call", "topup"]),
     network: NetworkSchema,

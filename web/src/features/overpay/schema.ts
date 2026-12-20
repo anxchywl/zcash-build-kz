@@ -7,7 +7,7 @@ export const AI_INFERENCE_LISTING_ID = "7d695e95-6c9c-5a26-a685-57fec7f8bfad";
 /** Cents can be fractional for sub-cent amounts. */
 const Cents = z.number().nonnegative();
 
-export const FulfillmentStatusSchema = z.enum([
+const FulfillmentStatusSchema = z.enum([
   "pending",
   "awaiting_seller",
   "submitting",
@@ -20,7 +20,7 @@ export const FulfillmentStatusSchema = z.enum([
   "rejected",
 ]);
 
-export const OrderSchema = z.object({
+const OrderSchema = z.object({
   id: z.string().min(1),
   fulfillment_status: FulfillmentStatusSchema,
   fulfillment_error: z.string().nullable(),
@@ -33,7 +33,7 @@ export type Order = z.infer<typeof OrderSchema>;
 
 export const OrderResponseSchema = z.object({ data: OrderSchema });
 
-export const PaymentOutcomeSchema = z.object({
+const PaymentOutcomeSchema = z.object({
   status: z.enum(["fully_paid", "partial", "already_paid", "failed"]),
   code: z.string().optional(),
 });

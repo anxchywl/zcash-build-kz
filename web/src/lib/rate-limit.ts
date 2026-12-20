@@ -1,6 +1,6 @@
 import { isIP } from "node:net";
 
-export type RateLimiter = { hit(key: string, nowMs?: number): boolean; reset(): void };
+type RateLimiter = { hit(key: string, nowMs?: number): boolean; reset(): void };
 
 const MAX_KEYS = 10_000;
 

@@ -5,7 +5,7 @@ const ZAT_PER_ZEC = 100_000_000;
 /** A dated reference for the margin, not a live feed: CoinGecko on 19 Dec 2026. */
 export const REFERENCE_RATE = { centsPerZec: 66_600, label: "666 USD per ZEC, CoinGecko on 19 Dec 2026" };
 
-export type BreakEven =
+type BreakEven =
   | { kind: "none" }
   | {
       kind: "known";

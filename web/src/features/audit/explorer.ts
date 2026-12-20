@@ -12,7 +12,7 @@ const TIMEOUT_MS = 15_000;
 export const explorerHost = (network: Network): string => EXPLORERS[network].host;
 
 /** What is public about a transaction's inputs and outputs. */
-export type TxParts = { transparentInputs: number; transparentOutputs: number; shieldedActions: number; pools: number };
+type TxParts = { transparentInputs: number; transparentOutputs: number; shieldedActions: number; pools: number };
 
 export type TxLookup =
   | { state: "mined"; height: number; confirmations: number; parts: TxParts | null }

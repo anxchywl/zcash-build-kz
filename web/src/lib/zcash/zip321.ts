@@ -5,7 +5,7 @@ import { formatZec, parseZec } from "./zatoshi";
 
 // ZIP-321 single-payment request: zcash:<address>?amount=&memo=&label=&message=
 // label and message stay in the payer's wallet; only the memo goes on chain.
-export type PaymentRequest = {
+type PaymentRequest = {
   address: string;
   amountZat: number;
   memo?: string;

@@ -2,9 +2,10 @@ import { PAYMENT_HEADER, type PaymentRequirements } from "@/features/paywall";
 import type { Network } from "@/lib/zcash";
 import { explain, InputSchema, nothingSent, parsePaid, PAY_TOOL, requestKey, RETRY_ADVICE, SIMULATED, unlessCancelled } from "./pay-schema";
 import { payingFetch, paymentHeader, readCapped } from "./paying-fetch";
-import { CALL_FEE_ZAT, NotSentError, type SpendClient, type ZecdWallet } from "./spend";
+import { CALL_FEE_ZAT } from "./spend";
+import { NotSentError, type SpendClient, type ZecdWallet } from "./wallet";
 
-export type PayLimits = { origins: string[]; maxZat: number; sessionZat: number };
+type PayLimits = { origins: string[]; maxZat: number; sessionZat: number };
 export type PayToolOptions = PayLimits & {
   network: Network;
   /** null simulates every payment. */

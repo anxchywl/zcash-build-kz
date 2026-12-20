@@ -3,9 +3,9 @@ import { getCall, listTopups } from "@/features/payments";
 import { env } from "@/lib/env";
 import { assertZat, formatZec, getChainClient, ZAT_PER_ZEC } from "@/lib/zcash";
 
-export const MIN_TOPUP_CENTS = 100;
-export const RATE_MAX_AGE_SECONDS = 10 * 60;
-export const MIN_CONFIRMATIONS = 10;
+const MIN_TOPUP_CENTS = 100;
+const RATE_MAX_AGE_SECONDS = 10 * 60;
+const MIN_CONFIRMATIONS = 10;
 // A rate outside this range is a broken feed, not a market move (ZEC was at 666 USD on 19 Dec 2026).
 const SANE_USD = { min: 100, max: 3000 };
 const CLOCK_SKEW_SECONDS = 60;
@@ -16,7 +16,7 @@ const ACTION_FEE_ZAT = 5000;
 const MICRO_USD = 1_000_000;
 
 const RateSchema = z.object({ zcash: z.object({ usd: z.number(), last_updated_at: z.number().int().positive() }) });
-export type Rate = { usdPerZec: number; rateAt: number };
+type Rate = { usdPerZec: number; rateAt: number };
 
 /** The funds are there but not deep enough yet. Nothing was sent; running again later is safe. */
 export class WaitingError extends Error {}
@@ -41,7 +41,7 @@ export type PlanInput = {
   /** What named calls earned, fee already taken off. It replaces amountCents as the amount. */
   earnedZat?: number;
 };
-export type TopupPlan = { action: "skip"; reason: string } | { action: "send"; amountZat: number; amountCents: number };
+type TopupPlan = { action: "skip"; reason: string } | { action: "send"; amountZat: number; amountCents: number };
 
 function checkedMicroUsd({ usdPerZec, rateAt, now }: PlanInput): bigint {
   if (usdPerZec === null || rateAt === null) throw new Error("the ZEC/USD rate is missing");

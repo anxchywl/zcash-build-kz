@@ -23,7 +23,7 @@ const UPSTREAM_DOWN = "upstream_unavailable";
 
 const DONE_WITHOUT_OUTPUT = new Set(["failed", "cancelled", "rejected"]);
 
-export type LiveOptions = {
+type LiveOptions = {
   config: OverpayConfig;
   fetch?: typeof fetch;
   pollMs?: number;

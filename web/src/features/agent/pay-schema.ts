@@ -3,7 +3,7 @@ import { z } from "zod";
 import { PaidResponseSchema } from "@/features/paywall";
 import { ChainRpcError, ChainUnavailableError } from "@/lib/zcash";
 import { PaymentRefusedError } from "./paying-fetch";
-import { NotesPendingError, NotSentError } from "./spend";
+import { NotesPendingError, NotSentError } from "./wallet";
 
 export const InputSchema = z.strictObject({
   url: z.url().describe("Address of the paid route. Its origin must be on the operator's list."),

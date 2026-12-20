@@ -8,7 +8,7 @@ import { SIMULATED } from "./pay-schema";
 import { createPayTool } from "./pay-tool";
 import { zecdSpendClient } from "./spend";
 
-export type McpCliIo = McpIo & { log: (line: string) => void; fetch?: typeof fetch };
+type McpCliIo = McpIo & { log: (line: string) => void; fetch?: typeof fetch };
 
 const USAGE =
   "usage: npm run -s mcp -- --allow-origin https://api.example [--allow-origin ...] [--max-zat 200000] [--session-zat 1000000] [--mainnet]";

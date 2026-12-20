@@ -50,7 +50,7 @@ class RpcError extends Error {
   }
 }
 
-export type McpTool = {
+type McpTool = {
   definition: { name: string };
   call: (args: unknown, ctx: ToolContext) => Promise<ToolResult>;
 };

@@ -16,14 +16,14 @@ import {
   parsePaymentUri,
   type Network,
 } from "@/lib/zcash";
-import type { SpendClient } from "./spend";
+import type { SpendClient } from "./wallet";
 
 export type PayingEvent =
   | { type: "challenge"; challenge: PaymentRequirements }
   | { type: "paid"; callId: string; txid: string }
   | { type: "seen"; afterMs: number };
 
-export type PayingFetchOptions = {
+type PayingFetchOptions = {
   spend: SpendClient;
   /** The most this call may cost, network fee included, in zatoshi. */
   maxZat: number;
