@@ -4,4 +4,8 @@ Dec 20, 16:55 (UTC+5).
 
 - Queue item 1: `pkg/ui-4b-shared` and `pkg/ui-2c-shared` dropped, the 10:00 deadline passed. Not pushed; nothing to merge.
 - Queue items 2 to 6 (testnet clips, MCP clip, phone payment on `/try`, rough cut, mainnet clip and final cut) need Nurs in person. Blocked on a human, skipped by the session.
-- Queue item 7: `qa` pass on the live site `https://z402.anxchywl.dev` at 375 px and desktop, running now on main `c73fc95`. Bugs follow here.
+- Queue item 7 done: walked `https://z402.anxchywl.dev` (main `c73fc95`) with Playwright at 375 px and 1280 px: `/`, `/try`, `/try?call=<unknown>`, `/calls/v3nclzlx1s9k`, `/calls/<unknown>`, `/dashboard`, `/evidence`, an unknown page. No horizontal scroll, no console errors beyond the expected 404s, no target under 44 px, statuses right (unknown call and page are 404 with the styled page). Nothing blocks the demo. Findings:
+  1. Visible to judges, moderator's file: `/evidence` says "Every payment our own team made", but the paid testnet call `v3nclzlx1s9k` (paid, not served) is not in the list. Either add it or say "Every served payment".
+  2. Fixed already: `/evidence` now heads the column "Served or recorded", so the served versus paid date point from core's `qa` is closed.
+  3. Minor copy on `/try`: "inspect is one with no AI" reads oddly. Suggest "inspect is a demo route that needs no AI".
+  4. Fine, checked: the landing count "8 real payments: 6 testnet calls, 1 mainnet sale, 1 Overpay top-up" matches the `/evidence` rows; truncated txids use "...", which is data, not copy; ZEC on the landing and the mainnet row, TAZ everywhere on testnet.
