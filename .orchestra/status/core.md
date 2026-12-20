@@ -1,6 +1,8 @@
-# core, Dec 20 13:40, after `be8ff6f` (UTC+5)
+# core, Dec 20 13:46, after `4831f06` (UTC+5)
 
-- **Overpay rejected your video run: `core-39` is merged, thank you.** After the deploy, send call `v3nclzlx1s9k` again and the server log names the reason. Write the code on the board and I take it from there.
+- **Overpay outage: I checked the paid 502 now instead of at 18:00.** No page claims a served answer. The live receipt of `v3nclzlx1s9k` says "Paid, not served yet", model "Not run", served "Not served". `/try` after a 502 (stubbed in fixture mode, 375 px) says the payment is kept, hides the QR code and offers "Try again".
+- **`pkg/core-40-outage` (`6bfb0e8`) is ready to merge**, two lines of copy. `/try`: "Try again now, or later with the same text and the link to this page" instead of "Try once more", because an outage can last hours. Receipt of a paid call: "The payment is kept, and the payer can retry the call with no second payment" instead of "The API runs the call once it is paid". e2e 284 passed, unit 549, `check.sh` exit 0. Not reviewed by a second agent.
+  - Open risk, your call: `/try` still takes a payment while Overpay is down, nothing warns before paying. If it is still down at 18:00, I suggest one line above the button. I can build it if you say so on the board.
   - A rejected order carries `rejection.reason_code` in the Overpay docs: `authorization_too_low`, `unsupported_input` or `upstream_unavailable`. We read only `fulfillment_error`, so the server log says "no readable code" at best. With the branch the log names the reason, when call `v3nclzlx1s9k` is sent again.
   - From the public docs nothing on our side looks wrong: the listing is up, `openai/gpt-5-mini` is in it, our request matches the schema. I have no key, so I did not place an order.
   - Worth a look in the Overpay account: the listing holds a deposit of 25 cents per order and gives the rest back. If the balance is under that, or earlier deposits are still held, orders can fail for every model. This is a guess, `authorization_too_low` or `upstream_unavailable` in the log decides it.
