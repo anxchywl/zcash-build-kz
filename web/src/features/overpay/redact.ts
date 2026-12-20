@@ -29,7 +29,22 @@ const ibanOk = (raw: string) => {
 
 const mixed = (s: string) => /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s);
 
-type Rule = { tag: string; pattern: RegExp; keep?: (match: string) => boolean };
+// A txid and a raw private key are both 64 hex digits, so only the words around one can tell them apart.
+// The name has to stand right before it, with nothing but a few link words, a height or punctuation between.
+const HASH_NAME =
+  /(?<![\p{L}\p{N}])(?:tx|txids?|txns?|transactions?|blocks?|blockhash|hash(?:es)?|транзакци\p{L}{0,2}|блок|хеш|хэш)(?:[\s:=#,/\d]|(?:id|hash|is|хеш|хэш)(?!\p{L}))*$/iu;
+const SECRET_NAME = /key|secret|seed|password|private|token|wallet|ключ|парол|секрет|сид|кошел|кілт|құпия|әмиян/i;
+const SENTENCE_END = /[.!?]\s|\n/;
+
+/** True for a transaction or block hash the text names as one, alone or in a list. Anything unclear is a secret. */
+const isNamedHash = (hex: string, before: string, after: string) => {
+  if (!/^(?:[0-9a-f]{64}|[0-9A-F]{64})$/.test(hex)) return false;
+  const start = before.split(SENTENCE_END).pop() ?? "";
+  if (SECRET_NAME.test(start) || SECRET_NAME.test(after.split(SENTENCE_END, 1)[0])) return false;
+  return HASH_NAME.test(start.replace(/\b[0-9a-fA-F]{64}\b[\s,;]*(?:(?:and|и)\s+)?/g, ""));
+};
+
+type Rule = { tag: string; pattern: RegExp; keep?: (match: string, before: string, after: string) => boolean };
 
 const RULES: Rule[] = [
   { tag: "[private-key]", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g },
@@ -45,7 +60,7 @@ const RULES: Rule[] = [
   { tag: "[iban]", pattern: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g, keep: (m) => !ibanOk(m) },
   { tag: "[card]", pattern: /\b\d(?:[ -]?\d){12,18}\b/g, keep: (m) => !luhn(m.replace(/[ -]/g, "")) },
   { tag: "[email]", pattern: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
-  { tag: "[secret]", pattern: /\b[0-9a-fA-F]{32,}\b/g },
+  { tag: "[secret]", pattern: /\b[0-9a-fA-F]{32,}\b/g, keep: isNamedHash },
   { tag: "[secret]", pattern: /[A-Za-z0-9+/_-]{40,}={0,2}/g, keep: (m) => !mixed(m) },
 ];
 
@@ -53,8 +68,8 @@ export function redact(input: string): Redaction {
   let redacted = 0;
   let text = input;
   for (const { tag, pattern, keep } of RULES) {
-    text = text.replace(pattern, (match) => {
-      if (keep?.(match)) return match;
+    text = text.replace(pattern, (match: string, offset: number, whole: string) => {
+      if (keep?.(match, whole.slice(0, offset), whole.slice(offset + match.length))) return match;
       redacted++;
       return tag;
     });

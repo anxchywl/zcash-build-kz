@@ -22,7 +22,7 @@ Each row is an attack on Zatoll, what stops it, and the test that proves it. Tes
 
 - **Leaked viewing key.** No test covers it. A gitleaks rule (`zcash-viewing-key` in `.gitleaks.toml`) runs in the pre-commit hook and in CI, so a key in the repo stops a commit. If the key leaks some other way, whoever has it reads every payment to the server's wallet; [docs/threat-model.md](docs/threat-model.md) says what it reveals. Nothing in code can take that back.
 - **A double spend at 0 confirmations** on testnet: the call is served, and the receipt later says the payment is gone. The seller loses one call; no test fakes a mempool double spend against zecd.
-- **The redactor is a pattern list.** It catches the formats in its tests, not every secret. A secret in a format it does not know reaches the model.
+- **The redactor is a pattern list.** It catches the formats in its tests, not every secret. A secret in a format it does not know reaches the model. A txid and a raw private key look the same, 64 hex digits: one is left alone only when the text right before it calls it a transaction, block or hash and no word in the sentence speaks of a key or another secret. A key that the text calls a txid and nothing else still passes.
 - **The address check reads the prefix only.** Checksums are left to zecd when an address is used.
 - **A dishonest seller** who takes the payment and returns nothing. The payer has no on-chain protection.
 - **No outside review.** Nobody outside the team has audited Zatoll.
