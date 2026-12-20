@@ -2,7 +2,7 @@
 
 **Zatoll lets AI agents pay for API calls with private money.** An agent asks a paid API for something, the API answers "this costs 0.001 ZEC, pay here", the agent pays in shielded ZEC and gets its answer. No account, no API key, no card, no payment company in between. When the agent pays from a shielded balance, nobody watching the blockchain can see who paid, whom or how much.
 
-**It works for any API, not only AI.** `withPaywall` wraps any Next.js route handler: a search, a data feed, a file conversion, a scraper, an image or model endpoint, set at its own price per call. The two AI routes on the live site, summarize and translate, are demos of it. See [Use it in your own API](#use-it-in-your-own-api).
+**It works for any API, not only AI.** `withPaywall` wraps any Next.js route handler: a search, a data feed, a file conversion, a scraper, an image or model endpoint, set at its own price per call. The live site sells three demo routes: `inspect` reads a Zcash address or payment link with no AI behind it, summarize and translate ask a model. See [Use it in your own API](#use-it-in-your-own-api).
 
 | [![The landing page with the route code](docs/img/landing.png)](docs/img/landing.png) | [![A payment request with the price and a QR code](docs/img/pay.png)](docs/img/pay.png) | [![A public receipt of a paid call](docs/img/receipt.png)](docs/img/receipt.png) |
 |---|---|---|
@@ -200,6 +200,12 @@ export const POST = withPaywall(summarize, {
 
 Your handler gets the body after your zod `schema` has validated it, and the call. It returns `{ output, model, costCents }`; the other fields are optional. It runs only once the payment is seen, and only once per call. The options are `route` (the path is `/api/<route>`), `priceZat` (whole zatoshi), `schema`, `description`, and two not shown: `minConfirmations` (default 0 on testnet, 1 on mainnet) and `ttlSeconds` (default 600). The second paid route, [translate/route.ts](web/src/app/api/translate/route.ts), is the same few lines with another prompt and one more field in the schema.
 
+A route needs no AI and no Overpay. [inspect/route.ts](web/src/app/api/inspect/route.ts) sells a check of one Zcash address or `zcash:` payment link: network, address kind, amount, memo, and why our agent would refuse to pay it. It reads the prefix and the link format, not the address checksum. Any other text, a viewing key too, gets a 400 before any payment. To call it with the agent, quote the link:
+
+```bash
+npm run agent -- --url http://localhost:3000/api/inspect --text "zcash:<address>?amount=0.001"
+```
+
 **Files to copy** into a Next.js 15 app with TypeScript, zod 4 and the `@/*` path alias for `src/*`. It is not an npm package.
 
 | Copy | What it does |
@@ -268,7 +274,7 @@ It cannot tell that an allowed API has changed its own address. Zatoll makes a n
 | Amount and memo of each payment | the API operator, through the viewing key | a stolen viewing key shows every incoming payment, and the outgoing ones if that wallet spends. It cannot spend |
 | Who called the API | the API server sees the IP address and the time | the server can tie an IP address to a payment by timing |
 | The public receipt | anyone with its link | the amount and the times, but not the address, memo, txid or block height. The times still narrow the payment down to a few transactions |
-| The text you send | the API server, Overpay and the model provider | it is not end-to-end private. Before it leaves our server, obvious secrets in it (private keys, API tokens, card numbers, IBANs, email addresses, seed phrases) are replaced with a tag such as `[card]`, and the answer says how many. We store only a keyed hash (HMAC) of the original text and delete the output 24 hours after serving (`PURGE_AFTER_HOURS`) |
+| The text you send | the API server, Overpay and the model provider; for `inspect`, the API server only | it is not end-to-end private. Before it leaves our server, obvious secrets in it (private keys, API tokens, card numbers, IBANs, email addresses, seed phrases) are replaced with a tag such as `[card]`, and the answer says how many. We store only a keyed hash (HMAC) of the original text and delete the output 24 hours after serving (`PURGE_AFTER_HOURS`) |
 | The wallets' network traffic | the light server (`testnet.zec.rocks`) | it sees the daemon's IP address and when it syncs or sends |
 
 This holds when you pay from a shielded balance in the same pool. A payment straight from a transparent address shows its sender and amount on chain. One that moves coins between two shielded pools can show the amount. The server cannot tell the difference, but `npm run audit:payments` can, for the payments in `docs/evidence.json`.

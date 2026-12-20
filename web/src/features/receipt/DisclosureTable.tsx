@@ -11,10 +11,12 @@ const ROWS: { what: string; chain: OnChain; seenBy: string }[] = [
   { what: "Link between calls", chain: "Hidden", seenBy: "The API operator can link calls by IP address and timing" },
   { what: "Fee, number of actions, block time", chain: "Public", seenBy: "Everyone" },
   { what: "IP address and request time", chain: "Not on chain", seenBy: "The API operator. The request time is also on this receipt." },
-  { what: "Text sent to the API", chain: "Not on chain", seenBy: "The API operator, Overpay and the model provider" },
 ];
 
-export function DisclosureTable() {
+export function DisclosureTable({ route }: { route: string }) {
+  // the inspect route answers by itself, the others pass the text on
+  const readers = route === "inspect" ? "The API operator" : "The API operator, Overpay and the model provider";
+  const rows = [...ROWS, { what: "Text sent to the API", chain: "Not on chain" as const, seenBy: readers }];
   return (
     <section aria-labelledby="disclosure" className={styles.disclosure}>
       <h2 id="disclosure" className={styles.heading}>
@@ -30,7 +32,7 @@ export function DisclosureTable() {
           </tr>
         </thead>
         <tbody role="rowgroup">
-          {ROWS.map(({ what, chain, seenBy }) => (
+          {rows.map(({ what, chain, seenBy }) => (
             <tr key={what} role="row">
               <th scope="row" role="rowheader">{what}</th>
               <td role="cell" data-column="On the public chain">

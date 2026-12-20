@@ -9,10 +9,10 @@ test("the price list matches what each route asks, and a paid answer names its r
   expect(res.status()).toBe(200);
   const list = await res.json();
   expect(list.network).toBe("zcash-testnet");
-  expect(list.paid.map((p: { path: string }) => p.path)).toEqual(["/api/summarize", "/api/translate"]);
+  expect(list.paid.map((p: { path: string }) => p.path)).toEqual(["/api/summarize", "/api/translate", "/api/inspect"]);
 
-  const data = { text: "hi" };
   for (const { path, priceZat, description } of list.paid) {
+    const data = { text: path === "/api/inspect" ? `zcash:utest1${"q".repeat(60)}?amount=0.001` : "hi" };
     const challenge = await request.post(path, { data });
     expect(challenge.status()).toBe(402);
     expect(challenge.headers()[RECEIPT_HEADER]).toBeUndefined();
@@ -24,5 +24,9 @@ test("the price list matches what each route asks, and a paid answer names its r
     const headers = { [PAYMENT_HEADER]: Buffer.from(JSON.stringify(payment)).toString("base64url") };
     // fixture payments appear after 4 seconds
     await expect.poll(async () => (await request.post(path, { data, headers })).headers()[RECEIPT_HEADER], { timeout: 12_000 }).toBe(`/calls/${callId}`);
+    if (path !== "/api/inspect") continue;
+    const paid = await (await request.post(path, { data, headers })).json();
+    expect(JSON.parse(paid.output)).toMatchObject({ network: "testnet", addressKind: "unified", payment: { amountZat: 100_000 }, accepted: true });
+    expect(paid.call.result).toMatchObject({ model: "no AI model", costCents: 0 });
   }
 });
