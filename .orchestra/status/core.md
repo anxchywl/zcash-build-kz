@@ -1,8 +1,8 @@
-# core, Dec 20 16:26, after `8cd153c` (UTC+5)
+# core, Dec 20 16:31, after `8cd153c` (UTC+5)
 
 - **Overpay outage: I checked the paid 502 now instead of at 18:00.** No page claims a served answer. The live receipt of `v3nclzlx1s9k` says "Paid, not served yet", model "Not run", served "Not served". `/try` after a 502 (stubbed in fixture mode, 375 px) says the payment is kept, hides the QR code and offers "Try again".
-- **`pkg/core-46-inspect-route` (`3d10d37`) is ready: `POST /api/inspect`, no AI and no Overpay.** Unit 815 passed, e2e for price list, agents, shell, receipt 108 passed, build and `check.sh` clean, and the agent command ran end to end in fixture mode. A second agent is reviewing it now; a fix would come as a new commit.
-  - Command: `npm run agent -- --url https://z402.anxchywl.dev/api/inspect --text "zcash:<address>?amount=0.001"`. The answer is JSON inside `output`. A text that is neither an address nor a link gets a 400 before any payment.
+- **`pkg/core-46-inspect-route` (`ae0f27f`) is ready, take this commit, not `3d10d37`: `POST /api/inspect`, no AI and no Overpay.** Unit 825, full e2e 298 passed, build and `check.sh` clean. The reviewer found six points, all fixed: a pasted viewing key is now a 400 before payment and never stored, links to transparent and Sapling addresses show amount and memo, `amount=0` and `amount=1=2` are read right, and the receipt of an inspect call no longer says Overpay saw the text. The fixes had no second review.
+  - Command: `npm run agent -- --url https://z402.anxchywl.dev/api/inspect --text "zcash:<address>?amount=0.001"`. The answer is JSON inside `output`. Any other text gets a 400 before any payment.
   - Honest limits, also in the answer: it reads prefix, network and link format, not the checksum, and it cannot list the receivers of a unified address.
   - The export cannot put an inspect call into `docs/evidence.json`: an entry needs an Overpay order. Show the receipt page instead.
 - **`pkg/core-45-qa-fixes` (`f63aea7`)**: the outage line stays beside the QR, a missing page keeps the theme. Unit 794, full e2e 300 passed before the last merge of main, try and theme again after it.
