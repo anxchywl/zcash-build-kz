@@ -13,7 +13,15 @@ import {
   type OverpayClient,
 } from "./schema";
 
-export class OverpayError extends Error {}
+export class OverpayError extends Error {
+  constructor(
+    message: string,
+    /** Overpay or the model provider is failing, not our key, credits or request. */
+    readonly serviceDown = false,
+  ) {
+    super(message);
+  }
+}
 /** The key is missing, wrong or revoked (401). */
 export class OverpayAuthError extends OverpayError {}
 /** Credits do not cover the order, or the key's spend limit is reached. */
@@ -26,12 +34,18 @@ export class OverpayCreditsError extends OverpayError {
   }
 }
 /** The order was not delivered in time. */
-export class OverpayTimeoutError extends OverpayError {}
+export class OverpayTimeoutError extends OverpayError {
+  constructor(message: string) {
+    super(message, true);
+  }
+}
 /** The order ended without usable output: failed, refused by the seller, empty or malformed. */
 export class OverpayOutputError extends OverpayError {}
 
 /** Error messages reach the server log. Overpay and its sellers may send any text, so only short codes and ids pass. */
 const safe = (text: string | null | undefined) => (text && /^[a-z0-9_-]{1,64}$/.test(text) ? text : "no readable code");
+
+const UPSTREAM_DOWN = "upstream_unavailable";
 
 const DONE_WITHOUT_OUTPUT = new Set(["failed", "cancelled", "rejected"]);
 
@@ -57,7 +71,7 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
         signal,
       });
     } catch {
-      throw signal.aborted ? timedOut() : new OverpayError(`Overpay could not be reached for ${label}`);
+      throw signal.aborted ? timedOut() : new OverpayError(`Overpay could not be reached for ${label}`, true);
     }
     const body: unknown = await res.json().catch(() => undefined);
     if (signal.aborted) throw timedOut();
@@ -65,7 +79,7 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
     if (res.status === 402) throw creditsError(ErrorBodySchema.safeParse(body).data?.code);
     if (!res.ok) {
       const code = safe(ErrorBodySchema.safeParse(body).data?.code);
-      throw new OverpayError(`Overpay answered ${res.status} (${code}) for ${label}`);
+      throw new OverpayError(`Overpay answered ${res.status} (${code}) for ${label}`, res.status >= 500);
     }
     const parsed = schema.safeParse(body);
     if (!parsed.success) throw new OverpayError(`Overpay sent an unexpected response for ${label}`);
@@ -88,7 +102,8 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
       let order = created.data;
       while (order.fulfillment_status !== "delivered") {
         if (DONE_WITHOUT_OUTPUT.has(order.fulfillment_status)) {
-          throw new OverpayOutputError(`Overpay order ${order.fulfillment_status}: ${safe(order.rejection?.reason_code ?? order.fulfillment_error)}`);
+          const reason = order.rejection?.reason_code ?? order.fulfillment_error;
+          throw new OverpayOutputError(`Overpay order ${order.fulfillment_status}: ${safe(reason)}`, reason === UPSTREAM_DOWN);
         }
         if (Date.now() >= deadline) throw new OverpayTimeoutError(`Overpay order ${safe(order.id)} not delivered in ${timeoutMs / 1000} s`);
         await new Promise((r) => setTimeout(r, pollMs));
@@ -131,7 +146,7 @@ export function resultFromOrder(order: Order, requestedModel: string): InferResu
   const parsed = InferenceDeliverySchema.safeParse(json);
   if (!parsed.success) throw new OverpayOutputError(`Overpay order ${safe(order.id)} delivered an unexpected shape`);
   const d = parsed.data;
-  if (d.error) throw new OverpayOutputError(`The model failed: ${safe(d.reason_code)}`);
+  if (d.error) throw new OverpayOutputError(`The model failed: ${safe(d.reason_code)}`, d.reason_code === UPSTREAM_DOWN);
   // A filter in front of the model answers with a canned refusal and zero tokens; that is no summary.
   if (d.usage?.completion_tokens === 0) throw new OverpayOutputError(`The request was refused before the model ran (order ${safe(order.id)})`);
   const output = d.description?.trim() ?? "";

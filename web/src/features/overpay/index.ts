@@ -1,6 +1,7 @@
 import { env, overpayConfig } from "@/lib/env";
 import { createFixtureClient } from "./fixture";
 import { createLiveClient } from "./live";
+import { watchOutages } from "./outage";
 import type { OverpayClient } from "./schema";
 
 export {
@@ -12,13 +13,14 @@ export {
   createLiveClient,
 } from "./live";
 export { createFixtureClient } from "./fixture";
+export { isModelDown, watchOutages } from "./outage";
 export type { InferInput, InferResult, OverpayClient } from "./schema";
 
 let client: OverpayClient | undefined;
 
 /** OVERPAY_SOURCE=fixture (default) serves fixtures/overpay; live calls Overpay with the key from web/.env. */
 export function getOverpayClient(): OverpayClient {
-  client ??= env().OVERPAY_SOURCE === "live" ? createLiveClient({ config: overpayConfig() }) : createFixtureClient();
+  client ??= env().OVERPAY_SOURCE === "live" ? watchOutages(createLiveClient({ config: overpayConfig() })) : createFixtureClient();
   return client;
 }
 

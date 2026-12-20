@@ -37,6 +37,10 @@ export const DIFFERS_PAID: Message = {
   help: "The payment is kept. Send the exact original text to get the summary.",
 };
 
+/** Shown before paying, so nobody expects an answer at once. */
+export const MODEL_DOWN =
+  "The model service is failing right now. If you pay, your payment is kept and you can get the answer later with no second payment.";
+
 export const PURGED: Message = {
   title: "This summary was deleted.",
   help: "The server keeps a summary for 24 hours after serving it. The receipt is still there.",

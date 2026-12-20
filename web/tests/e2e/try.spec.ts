@@ -520,3 +520,57 @@ test("gets the summary by itself after one 503 from the paid route", async ({ pa
   await expect(receipt(page)).toBeVisible(PAID);
   expect(tries).toBe(2);
 });
+
+for (const width of [375, 1280]) {
+  test(`warns above the button while the model service is failing, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const line = page.getByText(
+      "The model service is failing right now. If you pay, your payment is kept and you can get the answer later with no second payment.",
+    );
+    const health = page.waitForResponse("**/api/health");
+    await page.goto("/try");
+    expect(await (await health).json()).toMatchObject({ modelDown: false });
+    await expect(main(page).getByText("Fixture data")).toBeVisible();
+    await expect(line).toHaveCount(0);
+
+    await page.route("**/api/health", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), modelDown: true } });
+    });
+    await page.reload();
+    await expect(line).toBeVisible();
+    const [text, button] = [(await line.boundingBox())!, (await getSummary(page).boundingBox())!];
+    expect(text.y + text.height).toBeLessThanOrEqual(button.y);
+    await expectNoSidewaysScroll(page);
+    await getSummary(page).click();
+    await expect(qr(page)).toBeVisible();
+  });
+}
+
+test("the outage line follows the service with no reload, for a second call and in an open tab", async ({ page }) => {
+  let modelDown = true;
+  await page.route("**/api/health", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), modelDown } });
+  });
+  const line = page.getByText("The model service is failing right now.");
+  await page.clock.install();
+  await openRequest(page);
+  modelDown = false;
+  await page.getByRole("button", { name: "Start over with another text" }).click();
+  await expect(getSummary(page)).toBeVisible();
+  await expect(line).toHaveCount(0);
+
+  await getSummary(page).click();
+  await expect(qr(page)).toBeVisible();
+  modelDown = true;
+  await page.goBack();
+  await expect(line).toBeVisible();
+
+  // a node that went down hides neither the news about the model nor the known source
+  await page.unroute("**/api/health");
+  await page.route("**/api/health", (route) => route.fulfill({ status: 503, json: { ok: false, error: "down", modelDown: false } }));
+  await page.clock.fastForward(61_000);
+  await expect(line).toHaveCount(0);
+  await expect(main(page).getByText("Fixture data")).toBeVisible();
+});
