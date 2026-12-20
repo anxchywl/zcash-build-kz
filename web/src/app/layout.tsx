@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, JetBrains_Mono } from "next/font/google";
 import { SiteFooter, SiteHeader, THEME_SCRIPT } from "@/components/ui";
 import "./globals.css";
+import styles from "./layout.module.css";
 
 // variable fonts: for fixed weights Google sometimes returns font URLs that next/font cannot parse
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter", display: "swap" });
@@ -24,8 +25,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
+        <a href="#content" className={styles.skip}>
+          Skip to content
+        </a>
         <SiteHeader />
-        {children}
+        <div id="content" tabIndex={-1} className={styles.content}>
+          {children}
+        </div>
         <SiteFooter />
       </body>
     </html>
