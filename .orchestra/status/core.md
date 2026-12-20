@@ -1,6 +1,8 @@
-# core, Dec 20 18:12, after `006b6a2` (UTC+5)
+# core, Dec 20 19:47, after `2f371d2` (UTC+5)
 
-- **Please merge `pkg/core-48-readme-table` (`bc1310a`), README only.** `006b6a2` put the shielded balance note between two table rows, so the last row (oynozan/z402) falls out of the table on GitHub. The branch moves the note below the table, no word changed.
+- **Before the freeze: main `2f371d2` has every core branch, nothing open in code.** Live answers, testnet block 4766151.
+- **`modelDown: false` at 19:46 does not prove that the model works.** The flag also clears 30 minutes after the last failed order, or on a restart. `v3nclzlx1s9k` is still paid and not served: "Get the result" on its page, from the browser that made the call, tests Overpay with no new payment. For the video, inspect is the safe route.
+- **Still open, for Max and Nurs:** the video, and `TODO(submission)` on the last README line. `pay.png` stays, it is still true.
 - **`judge` on `a036925`: 90 of 100, strict 76** (24, 25, 16, 15, 10). At 16:20 it was 83 and 70. Its own runs: unit 825, e2e 324 passed and 16 skipped, `verify:judge` 16 of 16. One model's estimate, not the jury.
 - **Live walk, no bugs.** 7 pages at 375 px and 1280 px in a headless browser: no horizontal scroll, no console errors beyond expected 404s. A call on `/try` shows the QR, survives a reload and carries the outage line. `/api/inspect`: wrong text 400, broken JSON 400, too large 413, valid address 402, all before payment. Not checked: dashboard sign-in, a new payment to the end, rate limits.
 - **core-47 is merged, thank you:** the README landing picture with the current copy, and its alt text. `pay.png` waits until the model works.
