@@ -399,7 +399,7 @@ The command ends with `result: every check that ran passed`. It exits with 1 whe
 
 **AI assistance.** This project was built with AI coding agents, and they wrote most of the code and documents, this README included. All three of us used Claude Code, OpenAI Codex and Antigravity. The main one was Claude Code with Claude Opus 5.5. Claude subagents also did research, code review and scoring of the plan. People chose the idea and the scope, and they handle the wallets and real payments. Changes were checked with type checks, unit and browser tests, a secret scan and a review before merging.
 
-How the agents and people split the work, with briefs, a board and review, is in [docs/how-we-built-it.md](docs/how-we-built-it.md).
+How the agents and people split the work, with briefs, a board and review, is in [.orchestra/README.md](.orchestra/README.md).
 
 ### Libraries and tools
 
