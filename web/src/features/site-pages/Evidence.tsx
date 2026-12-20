@@ -3,6 +3,8 @@ import { parseEvidence } from "@/features/audit";
 // read at build time: the page shows the published evidence, never live operator data
 import evidence from "../../../../docs/evidence.json";
 import { evidenceRows } from "./evidence-rows";
+import { RefusalChecks } from "./refusal-checks";
+import { refusalProbes } from "./refusal-probes";
 import styles from "./pages.module.css";
 
 const COLUMNS = ["Payment", "Date", "Amount", "Block", "Transaction", "Receipt"];
@@ -11,6 +13,8 @@ const COLUMNS = ["Payment", "Date", "Amount", "Block", "Transaction", "Receipt"]
 export function Evidence() {
   const { entries } = parseEvidence(evidence, "docs/evidence.json", "the evidence page cannot list payments");
   const rows = evidenceRows(entries);
+  // The first testnet call, a summary: the probe posts to /api/summarize, and another route's call would get 404.
+  const paidCallId = entries.find((e) => e.kind === "call" && e.network === "test" && e.callId)?.callId ?? null;
   return (
     <main className={styles.main}>
       <div className={styles.intro}>
@@ -59,6 +63,14 @@ export function Evidence() {
           payment belongs to Zatoll.
         </p>
         <p>The mainnet sale ran on its own copy of the app, so its receipt is not online.</p>
+      </section>
+      <section className={styles.section} aria-labelledby="refuses">
+        <h2 id="refuses">What the server refuses</h2>
+        <p>
+          Real answers from this server. Nothing is paid. Each button sends one request to <code>/api/summarize</code>{" "}
+          with a payment header that should not work, and shows the status and message that came back.
+        </p>
+        <RefusalChecks setup={refusalProbes(paidCallId)} />
       </section>
     </main>
   );
