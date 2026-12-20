@@ -17,7 +17,7 @@ const MESSAGES: Record<number, Message> = {
   429: { title: "Too many requests from your network.", help: "Wait a minute, then try again." },
   502: {
     title: "The model did not return a summary.",
-    help: "Your payment is kept and you will not pay again. Try once more.",
+    help: "Your payment is kept and you will not pay again. Try again now, or later with the same text and the link to this page.",
   },
   503: { title: "The Zcash node is unavailable.", help: "Payments cannot be checked right now. Try again in a minute." },
 };

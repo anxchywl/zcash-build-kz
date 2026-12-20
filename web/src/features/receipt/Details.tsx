@@ -25,12 +25,14 @@ function Paid({ call: { amountZat, network, payment } }: { call: CallPublic }) {
 // The public call carries no model output, so the receipt can only say where the text went.
 function ResultNote({ call }: { call: CallPublic }) {
   if (call.servedAt === null) {
-    const closed = call.payment.status === "expired";
-    return (
-      <p className={styles.resultNote}>
-        {closed ? "No result. The request expired before it was paid." : "No result yet. The API runs the call once it is paid."}
-      </p>
-    );
+    const { status } = call.payment;
+    const note =
+      status === "expired"
+        ? "No result. The request expired before it was paid."
+        : status === "seen" || status === "confirmed"
+          ? "No result yet. The payment is kept, and the payer can retry the call with no second payment."
+          : "No result yet. The API runs the call once it is paid.";
+    return <p className={styles.resultNote}>{note}</p>;
   }
   return (
     <p className={styles.resultNote}>

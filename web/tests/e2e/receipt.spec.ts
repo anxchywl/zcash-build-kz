@@ -118,6 +118,11 @@ test("expired, unpaid and unserved calls are not shown as served", async ({ page
   await expect(page.getByText("No result. The request expired before it was paid.")).toBeVisible();
 });
 
+test("a paid call with no answer yet says the payment is kept", async ({ page }) => {
+  await page.goto("/calls/fx0000000002");
+  await expect(page.getByText("No result yet. The payment is kept, and the payer can retry the call with no second payment.")).toBeVisible();
+});
+
 test("overpaid and late payments are stated", async ({ page }) => {
   await mockCall(page, { payment: { paidZat: 150000, late: true } });
   await page.goto("/calls/fx0000000001");
