@@ -14,7 +14,7 @@ test("the first Tab shows a skip link that moves focus past the header", async (
 test("every footer link is a target at least 44 px tall", async ({ page }) => {
   await page.goto("/pricing");
   const links = page.getByRole("navigation", { name: "Footer" }).getByRole("link");
-  await expect(links).toHaveCount(4);
+  await expect(links).toHaveCount(7);
   for (const box of await links.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) {
     expect(box).toBeGreaterThanOrEqual(44);
   }

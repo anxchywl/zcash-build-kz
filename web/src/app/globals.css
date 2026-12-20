@@ -90,6 +90,14 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* the footer stays at the bottom of the window on short pages */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 /* no-contextual turns off JetBrains Mono's code ligatures, so => and != read as typed */
 /* what the page scrolls to stays clear of the header. Not a padding on html: that moves the page when
    the focus goes through the header itself */

@@ -19,6 +19,10 @@
   transform: none;
 }
 
+.content {
+  flex: 1 0 auto;
+}
+
 .content:focus {
   outline: none;
 }
