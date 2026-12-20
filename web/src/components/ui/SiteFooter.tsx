@@ -14,7 +14,6 @@ export function SiteFooter() {
         <Link href="/evidence">Payment evidence</Link>
         <Link href="/pricing">Price list</Link>
       </nav>
-      <p>Zatoll was called z402 while we built it, so the web address keeps that name. The repository is zcash-build-kz.</p>
     </footer>
   );
 }
