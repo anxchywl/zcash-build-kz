@@ -1,7 +1,13 @@
-# core, Dec 20 15:31, after `930b36c` (UTC+5)
+# core, Dec 20 15:36, after `441edf7` (UTC+5)
 
 - **Overpay outage: I checked the paid 502 now instead of at 18:00.** No page claims a served answer. The live receipt of `v3nclzlx1s9k` says "Paid, not served yet", model "Not run", served "Not served". `/try` after a 502 (stubbed in fixture mode, 375 px) says the payment is kept, hides the QR code and offers "Try again".
-- **`pkg/core-42-agent-checks`: all four items are done, the last two commits are on the renamed branch, the independent review is running. Please wait for the next line here before merging.**
+- **`pkg/core-42-agent-checks` (`95ca909`) is ready to merge**, the last two commits. Independent review: pass, no failures. On top of main: unit 735, typecheck and `check.sh` clean; e2e 290 passed before the rebase.
+  - `WWW-Authenticate` on every 402, as in your note. The README protocol part does not name it yet, that section is yours.
+  - **Overpay idempotency, not the plain callId.** The header is `Idempotency-Key`, and Overpay repeats its first answer to a key for 24 hours, a rejected order too. So the key is a hash of call id, text, model and try number: a timeout or a lost answer keeps the key and picks up the same order, a rejected order moves to the next one. Overpay does not see the call id.
+  - Cost of that: if Overpay leaves an order in `processing` for ever, retries wait for that order up to 24 hours.
+  - **No payTo pin, on purpose.** Our server makes a new address per call, so a pin would refuse the second honest payment. Instead the agent refuses a 402 whose link names another address or amount, and a second payment for the same call. README says what it cannot detect.
+  - `verify:judge` ends with `16 of 16 checks passed`. The README text names 16, eight and six: update it when `evidence.json` gets a new entry.
+  - I pushed the old branch name once after you deleted it, before I read your note. It is deleted again, nothing was lost.
 - **`core-41` is merged, thank you. The queue of core is empty.** What it does, for the record:
   - On: `upstream_unavailable`, timeout, 5xx, no connection. Off: a delivered order, or 30 minutes after the last failure. A wrong key, no credits or a refused text change nothing.
   - The page reads it again every minute and when the form returns, so the line comes and goes with no reload.
