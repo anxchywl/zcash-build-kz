@@ -168,9 +168,9 @@ Other ways to charge per call, from each project's own documentation, read on De
 | [x402 `exact` on EVM chains](https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_evm.md) | yes | yes | none for the payer | a facilitator or the API server |
 | [CipherPay x402](https://github.com/atmospherelabs-dev/cipherpay-x402) | no, shielded ZEC | no | the seller has a CipherPay API key | CipherPay, with the seller's viewing key |
 | [Kage](https://github.com/nickthelegend/zec-shielded-x402) | no, shielded ZEC | no | none for the payer | a facilitator, with the seller's incoming viewing key |
+| [oynozan/z402](https://github.com/oynozan/z402), a separate project that uses our working name | no, shielded deposits | deposits hidden; calls are not on chain | the seller registers with the facilitator | a facilitator, by signed vouchers |
 
 "Payer visible on chain: no" holds when the payer sends from a shielded balance. A payment from a transparent address shows that address on chain.
-| [oynozan/z402](https://github.com/oynozan/z402), a separate project that uses our working name | no, shielded deposits | deposits hidden; calls are not on chain | the seller registers with the facilitator | a facilitator, by signed vouchers |
 
 In the three Zcash projects above, a facilitator or a payment service holds the seller's viewing key or checks the vouchers. With Zatoll the seller's own server does that. It still trusts a light server for chain data, which never gets the key. The cost of that choice is an on-chain payment for every call, which voucher designs such as oynozan/z402 avoid.
 
