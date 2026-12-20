@@ -167,6 +167,16 @@ zecd reports some shielded notes in a pool named `ironwood`, next to `orchard`; 
 | The text you send | the API server, Overpay and the model provider | it is not end-to-end private. We store only a keyed hash (HMAC) of it and delete the output 24 hours after serving |
 | The wallets' network traffic | the light server (`testnet.zec.rocks`) | it sees the daemon's IP address and when it syncs or sends |
 
+**Who must be trusted, and for what.**
+
+| Party | Trusted to | Not trusted with |
+|---|---|---|
+| The Zcash protocol | keep payer, seller and amount off the public chain | nothing else: what the 402 and the server see is listed above |
+| The API operator | serve the call it was paid for, keep the viewing key safe | spending: the web server holds no key that can spend |
+| Overpay and the model provider | run the model on the text and return the answer | the payment: they never see the Zcash transaction |
+| The light server | relay blocks and transactions | spending or reading memos; it sees the daemon's IP address and timing |
+| The payer's agent | stay inside its origin list and spend caps | the seller's word: it checks the 402 against its own limits before it pays |
+
 **What the store keeps, and for how long.** The text you send is never stored, only its keyed hash. The model output is deleted 24 hours after the call is served (`PURGE_AFTER_HOURS`). The call record (address, memo, txids, amount and times) is kept with no end date, because the receipt and the audit read it.
 
 This holds when you pay from a shielded balance in the same pool. A payment straight from a transparent address shows its sender and amount on chain. One that moves coins between two shielded pools can show the amount. The server cannot tell the difference, but `npm run audit:payments` can, for the payments in `docs/evidence.json`.
