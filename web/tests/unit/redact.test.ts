@@ -37,6 +37,8 @@ describe("redact masks secrets", () => {
     ["a word that only starts like block", `мой блокнот ${HEX}`, "[secret]"],
     ["a secret named early in the sentence", `My private key, which I used last week to sign that old transaction: ${HEX}`, "[secret]"],
     ["a secret named after it", `hash ${HEX} is my password`, "[secret]"],
+    ["a secret named on the line before", `my seed\nhash: ${HEX}`, "[secret]"],
+    ["a secret named in the next sentence", `hash ${HEX}. That is my private key.`, "[secret]"],
     ["other words between the name and the digits", `hash of my code ${HEX}`, "[secret]"],
     ["a long base64 secret", `blob ${"Zm9vYmFy".repeat(4)}QmF6MTIz== end`, "[secret]"],
   ])("masks %s", (_name, input, tag) => {
@@ -49,6 +51,12 @@ describe("redact masks secrets", () => {
     const out = redact("Card 4111111111111111, mail a@b.co, again 4111111111111111.");
     expect(out).toEqual({ text: "Card [card], mail [email], again [card].", redacted: 3 });
   });
+});
+
+it("stays fast on a long text made to slow it down", () => {
+  const started = performance.now();
+  for (const filler of ["hash ", "tx id ", "1".repeat(64) + " ", "9f".repeat(32) + ", "]) redact(`${filler.repeat(Math.ceil(8000 / filler.length))}x ${HEX}`);
+  expect(performance.now() - started).toBeLessThan(1_000);
 });
 
 describe("redact leaves ordinary text alone", () => {
