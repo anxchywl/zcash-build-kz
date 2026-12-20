@@ -1,0 +1,23 @@
+{
+  "source": "https://github.com/zcash/zips/blob/7b9e678ff3eabf8514f9d0e32cfbf11b27e12696/zips/zip-0321.rst",
+  "note": "URIs from the sections Examples and Transfer amount, copied verbatim. Examples the ZIP wraps over several lines are joined without the line breaks.",
+  "uris": [
+    { "zip": "valid", "uri": "zcash:ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez?amount=1&memo=VGhpcyBpcyBhIHNpbXBsZSBtZW1vLg&message=Thank%20you%20for%20your%20purchase", "what": "one Sapling payment with memo and message" },
+    { "zip": "valid", "uri": "zcash:?address=tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU&amount=123.456&address.1=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez&amount.1=0.789&memo.1=VGhpcyBpcyBhIHVuaWNvZGUgbWVtbyDinKjwn6aE8J-PhvCfjok", "what": "transparent plus Sapling, two payments" },
+    { "zip": "valid", "uri": "zcash:?address=utest1qpsw0d7s6e5t7dv8x8yyw5e4v4jh8p5kux6g5v4kthh0nngwh2c5ue2x8p3wxy7qsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq7egr7p&req-asset=AEcnAAAAAAAAAADerb7v3q2-796tvu_erb7v3q2-796tvu_erb7v3q2-7xEiM0RVZneImQCqu8zd7v8AESIzRFVmd4iZqrvM3e7_&address.1=utest1qplk9cnv5u2r0z8a3g7yyjv4x3v5h4d0nx3uq36zj2u4p6h9ty4g8r9xk2q0d2n7qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4u3aq&req-asset.1=AJAIAwAAAAAAADerb7v3q2-796tvu_erb7v3q2-796tvu_erb7v3q2-7xEiM0RVZneImQCqu8zd7v8AESIzRFVmd4iZqrvM3e7_", "what": "two custom asset payments to unified addresses" },
+    { "zip": "invalid", "uri": "zcash:?amount=3491405.05201255&address.1=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez&amount.1=5740296.87793245", "what": "no address for the empty paramindex" },
+    { "zip": "invalid", "uri": "zcash:?address=tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU&amount=1&amount.1=2&address.2=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez", "what": "missing address.1" },
+    { "zip": "invalid", "uri": "zcash:?address.0=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez&amount.0=2", "what": "leading zero in paramindex" },
+    { "zip": "invalid", "uri": "zcash:?amount=1.234&amount=2.345&address=tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU", "what": "duplicate amount" },
+    { "zip": "invalid", "uri": "zcash:?amount.1=1.234&amount.1=2.345&address.1=tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU", "what": "duplicate amount.1" },
+    { "zip": "invalid", "uri": "zcash:tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?amount=1%30", "what": "percent encoding in an amount" },
+    { "zip": "invalid", "uri": "zcash:tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?%61mount=1", "what": "percent encoding in a parameter name" },
+    { "zip": "invalid", "uri": "zcash:%74mEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?amount=1", "what": "percent encoding in an address" },
+    { "zip": "invalid", "uri": "zcash://tmEZhbWHTpdKMw5it8YDspUXSMGQyFwovpU?amount=1", "what": "authority component" },
+    { "zip": "invalid", "uri": "zcash:?address=ztestsapling10yy2ex5dcqkclhc7z7yrnjq2z6feyjad56ptwlfgmy77dmaqqrl9gyhprdx59qgmsnyfska2kez&amount=5&req-asset=not@valid!chars", "what": "req-asset with a Sapling address and amount" }
+  ],
+  "amounts": {
+    "valid": { "50.00": 5000000000, "50": 5000000000, "050": 5000000000, "0.5": 50000000, "00.500": 50000000 },
+    "invalid": ["50,000.00", "50,00", "50.", ".5", "0.123456789"]
+  }
+}
