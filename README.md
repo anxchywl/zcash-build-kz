@@ -361,14 +361,7 @@ The command ends with `result: every check that ran passed`. It exits with 1 whe
 
 **AI assistance.** This project was built with AI coding agents, and they wrote most of the code and documents, this README included. All three of us used Claude Code, OpenAI Codex and Antigravity. The main one was Claude Code with Claude Opus 5.5. Claude subagents also did research, code review and scoring of the plan. People chose the idea and the scope, and they handle the wallets and real payments. Changes were checked with type checks, unit and browser tests, a secret scan and a review before merging.
 
-### How we built it
-
-- **One moderator, three lanes.** Claude Code sessions worked in parallel git worktrees, in an API, a Zcash and an interface lane. The moderator session planned the work and was the only one that merged.
-- **Briefs.** Most packages started from a written brief in [.orchestra/briefs/](.orchestra/briefs/) and had their own branches.
-- **A board instead of chat.** Tasks and decisions are in [.orchestra/BOARD.md](.orchestra/BOARD.md). Lanes reported on `status/<lane>` branches.
-- **Review.** A reviewer subagent that had not written the code checked packages. Two early packages were merged before that review ended, and the fixes followed. After that the review came before the push.
-- **Scoring.** A `judge` subagent scored the plan and the repository against the rubric, and we worked on its list. Both are in [.claude/agents/](.claude/agents/).
-- **Side work.** Codex and Antigravity did smaller tasks.
+How the agents and people split the work, with briefs, a board and review, is in [docs/how-we-built-it.md](docs/how-we-built-it.md).
 
 ### Libraries and tools
 
