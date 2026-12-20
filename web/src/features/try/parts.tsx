@@ -33,9 +33,9 @@ export function Amount({ zat, network }: { zat: number; network: Network }) {
 /** Both ends, short enough for one line in the panel of a 320 px phone. */
 const shorten = (value: string) => (value.length > 29 ? `${value.slice(0, 18)}...${value.slice(-8)}` : value);
 
-/** Shows the value shortened and copies it whole. */
 const COPY_ANNOUNCE = { idle: "", copied: "Copied the payment link.", failed: "Your browser blocked copying. Select the link above and copy it." };
 
+/** Shows the value shortened and copies it whole. */
 export function Mono({ value, copyLabel }: { value: string; copyLabel: string }) {
   const [result, flash] = useFlash<"copied" | "failed">(2000);
   // after a blocked copy the link stays whole, so the reader can select it
