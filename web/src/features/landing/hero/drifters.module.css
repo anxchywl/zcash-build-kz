@@ -15,6 +15,11 @@
   opacity: 0.2;
 }
 
+/* until the script has moved them clear of the text */
+.layer:not([data-placed]) .shape {
+  opacity: 0;
+}
+
 .shape text {
   fill: currentColor;
   stroke: none;
