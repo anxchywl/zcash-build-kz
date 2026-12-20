@@ -351,6 +351,8 @@ There are two levels, and they prove different things:
 
 We do not publish a viewing key, in this repository or outside it. It would reveal every payment to that wallet, not only the ones in the list.
 
+The same split works for an accountant or an auditor: give them the viewing key of the receiving wallet and they can run Level 2 themselves and see every paid call, amount and memo, with no way to spend. The key never needs to reach the web server's users or Overpay.
+
 The command ends with `result: every check that ran passed`. It exits with 1 when an entry fails or the explorer cannot be reached.
 
 ## 7. Project Limitations
