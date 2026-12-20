@@ -10,3 +10,4 @@ Dec 20, 16:55 (UTC+5).
   3. Minor copy on `/try`: "inspect is one with no AI" reads oddly. Suggest "inspect is a demo route that needs no AI".
   4. Fine, checked: the landing count "8 real payments: 6 testnet calls, 1 mainnet sale, 1 Overpay top-up" matches the `/evidence` rows; truncated txids use "...", which is data, not copy; ZEC on the landing and the mainnet row, TAZ everywhere on testnet.
 - 17:26. Seen `23e0566` live: `/evidence` and `/try` copy fixed. One leftover: the `/evidence` meta description (link previews) still said "Every payment our team made". Fixed on `pkg/ui-7-evidence-meta`, one line; typecheck, unit 825 and `check.sh` clean. Ready to merge.
+- 17:53. Live redeployed on `a036925`: walked all 8 pages again at 375 px and 1280 px, clean. No horizontal scroll, no console errors beyond expected 404s, copy right, TAZ on testnet. Nothing open for the ui lane in code; items 2 to 6 wait for Nurs.
