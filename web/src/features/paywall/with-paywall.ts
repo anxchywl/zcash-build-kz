@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { z } from "zod";
-import { env } from "@/lib/env";
+import { env, requestHashKey } from "@/lib/env";
 import { createRateLimiter, clientIp } from "@/lib/rate-limit";
 import { ChainUnavailableError } from "@/lib/zcash";
 import { createCall, getCall, isPaid, isPurged, markServed, refreshCall, toPublic, type Call, type CallResult } from "@/features/payments";
@@ -53,8 +53,9 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
+/** Keyed, so whoever reads the store cannot test a guessed text against it. */
 function hashBody(body: unknown): string {
-  return createHash("sha256").update(canonical(body)).digest("hex");
+  return createHmac("sha256", requestHashKey()).update(canonical(body)).digest("hex");
 }
 
 /** Trusts content-length only to refuse early; the count while reading is the real limit. */

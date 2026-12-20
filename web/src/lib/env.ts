@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 
 // The only module that reads process.env. Secrets are checked when used, not at import, so CI
@@ -47,6 +48,9 @@ const EnvSchema = z.object({
   PURGE_AFTER_HOURS: z.coerce.number().int().positive().default(24),
   /** Bearer token for the operator view (dashboard, call list, stats). At least 24 chars. */
   OPERATOR_TOKEN: z.string().min(24).optional(),
+  /** HMAC key for the stored request hash, so a known text cannot be matched to a call. At least
+   *  32 chars. Unset, each process makes its own, and a paid retry after a restart answers 409. */
+  REQUEST_HASH_KEY: z.string().min(32).optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -119,4 +123,12 @@ export function operatorToken(): string | null {
   if (e.OPERATOR_TOKEN) return e.OPERATOR_TOKEN;
   if (e.CHAIN_SOURCE === "fixture") return null;
   throw new Error("CHAIN_SOURCE=zecd needs OPERATOR_TOKEN in web/.env to protect the dashboard");
+}
+
+let processKey: string | undefined;
+
+/** The key that turns a request body into its stored hash: REQUEST_HASH_KEY, or a random key
+ *  made once per process when unset, so fixture mode and CI need none. */
+export function requestHashKey(): string {
+  return env().REQUEST_HASH_KEY ?? (processKey ??= randomBytes(32).toString("hex"));
 }
