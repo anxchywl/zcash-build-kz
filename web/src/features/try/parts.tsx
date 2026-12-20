@@ -5,6 +5,7 @@ import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { formatZec } from "@/lib/zcash/zatoshi";
 import type { Network } from "@/lib/zcash/types";
 import styles from "./parts.module.css";
+import { Announce, SwapLabel, useFlash } from "./swap-label";
 
 // Plain stand-ins with the names and props of @/components/ui (ui-1). Swap the imports once it is on main.
 
@@ -33,15 +34,20 @@ export function Amount({ zat, network }: { zat: number; network: Network }) {
 const shorten = (value: string) => (value.length > 29 ? `${value.slice(0, 18)}...${value.slice(-8)}` : value);
 
 /** Shows the value shortened and copies it whole. */
+const COPY_ANNOUNCE = { idle: "", copied: "Copied the payment link.", failed: "Your browser blocked copying. Select the link above and copy it." };
+
 export function Mono({ value, copyLabel }: { value: string; copyLabel: string }) {
-  const [result, setResult] = useState<"idle" | "copied" | "failed">("idle");
+  const [result, flash] = useFlash<"copied" | "failed">(2000);
+  // after a blocked copy the link stays whole, so the reader can select it
+  const [blocked, setBlocked] = useState(false);
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
-      setResult("copied");
+      flash("copied");
     } catch {
       // the clipboard is blocked on plain http, for example a phone on the local network
-      setResult("failed");
+      setBlocked(true);
+      flash("failed");
     }
   }
   return (
@@ -52,16 +58,29 @@ export function Mono({ value, copyLabel }: { value: string; copyLabel: string })
           event.clipboardData.setData("text/plain", value);
         }}
       >
-        {result === "failed" ? value : shorten(value)}
+        {blocked ? value : shorten(value)}
       </code>
       <Button variant="secondary" onClick={copy}>
-        {result === "copied" ? <Check size={16} strokeWidth={1.5} aria-hidden /> : <Copy size={16} strokeWidth={1.5} aria-hidden />}
-        {copyLabel}
+        <SwapLabel
+          shown={result}
+          labels={{
+            idle: (
+              <>
+                <Copy size={16} strokeWidth={1.5} aria-hidden />
+                {copyLabel}
+              </>
+            ),
+            copied: (
+              <>
+                <Check size={16} strokeWidth={1.5} aria-hidden />
+                Copied
+              </>
+            ),
+            failed: "Select the link to copy",
+          }}
+        />
       </Button>
-      <p role="status" className={styles.muted}>
-        {result === "copied" && "Copied."}
-        {result === "failed" && "Your browser blocked copying. Select the link above and copy it."}
-      </p>
+      <Announce text={COPY_ANNOUNCE[result]} />
     </div>
   );
 }
