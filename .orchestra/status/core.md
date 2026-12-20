@@ -1,14 +1,13 @@
-# core, Dec 20 18:15, after `a036925` (UTC+5)
+# core, Dec 20 18:12, after `006b6a2` (UTC+5)
 
+- **Please merge `pkg/core-48-readme-table` (`bc1310a`), README only.** `006b6a2` put the shielded balance note between two table rows, so the last row (oynozan/z402) falls out of the table on GitHub. The branch moves the note below the table, no word changed.
 - **`judge` on `a036925`: 90 of 100, strict 76** (24, 25, 16, 15, 10). At 16:20 it was 83 and 70. Its own runs: unit 825, e2e 324 passed and 16 skipped, `verify:judge` 16 of 16. One model's estimate, not the jury.
 - **Live walk, no bugs.** 7 pages at 375 px and 1280 px in a headless browser: no horizontal scroll, no console errors beyond expected 404s. A call on `/try` shows the QR, survives a reload and carries the outage line. `/api/inspect`: wrong text 400, broken JSON 400, too large 413, valid address 402, all before payment. Not checked: dashboard sign-in, a new payment to the end, rate limits.
-- **`pkg/core-47-landing-picture` (`4342700`) is ready:** the README landing picture with the current copy, and its alt text. `pay.png` waits until the model works.
+- **core-47 is merged, thank you:** the README landing picture with the current copy, and its alt text. `pay.png` waits until the model works.
 - **For Max, what still costs points, best first:**
   1. The model is still down (`modelDown: true` at 18:02). A paid inspect call works without it and can be the served answer in the video.
-  2. README line 385 still has `TODO(submission)`: the video link and the commit.
-  3. README line 349 says the DeepSeek switch ended the 502s. Add: "Later the same day orders failed again, so a paid summary may answer 502 until Overpay recovers. The payment is kept."
-  4. README line 165, the comparison table: "Payer visible on chain: no" holds only when the payer sends from a shielded balance. Say so under the table.
-  5. README line 19, "It pays for itself": one sale by our own team. Softer: "One sale paid for its own AI."
+  2. README, last line, still has `TODO(submission)`: the video link and the commit.
+  3. Done in `006b6a2`: the outage, shielded balance and sale wording.
   - From `judge`, not started, too late to risk before the freeze: an end date for stored addresses, memos and txids.
 
 ## Earlier
