@@ -24,6 +24,8 @@ export const OrderSchema = z.object({
   id: z.string().min(1),
   fulfillment_status: FulfillmentStatusSchema,
   fulfillment_error: z.string().nullable(),
+  /** Why the seller rejected the order. */
+  rejection: z.object({ reason_code: z.string() }).nullish(),
   settled_amount_cents: Cents,
   delivered_content: z.string().nullable().optional(),
 });

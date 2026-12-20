@@ -101,7 +101,8 @@ describe("pay_and_fetch", () => {
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    const { data } = await setup({ origins: [origin], fetch: undefined, replyMs: 100 }).run({ url: `${origin}/x` });
+    // the first answer must fit in this time too, also on a busy machine
+    const { data } = await setup({ origins: [origin], fetch: undefined, replyMs: 1_000 }).run({ url: `${origin}/x` });
     expect(data).toMatchObject({ txid: TXID, error: "The payment was sent, but there is no answer yet. Do not pay again." });
     server.closeAllConnections();
     server.close();

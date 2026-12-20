@@ -88,7 +88,7 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
       let order = created.data;
       while (order.fulfillment_status !== "delivered") {
         if (DONE_WITHOUT_OUTPUT.has(order.fulfillment_status)) {
-          throw new OverpayOutputError(`Overpay order ${order.fulfillment_status}: ${safe(order.fulfillment_error)}`);
+          throw new OverpayOutputError(`Overpay order ${order.fulfillment_status}: ${safe(order.rejection?.reason_code ?? order.fulfillment_error)}`);
         }
         if (Date.now() >= deadline) throw new OverpayTimeoutError(`Overpay order ${safe(order.id)} not delivered in ${timeoutMs / 1000} s`);
         await new Promise((r) => setTimeout(r, pollMs));
