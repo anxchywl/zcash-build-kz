@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mono, REPO_URL } from "@/components/ui";
+import { CodeBlock, REPO_URL } from "@/components/ui";
 import styles from "./pages.module.css";
 
 const FIXTURE_STEPS = `git clone https://github.com/anxchywl/zcash-build-kz.git
@@ -23,7 +23,7 @@ export function Setup() {
           You need Node 22 or later, and no wallet, daemon, key or coins. Chain data comes from files, payments are
           simulated, and the app labels them as such.
         </p>
-        <Mono value={FIXTURE_STEPS} block scroll copy copyLabel="Copy the commands" />
+        <CodeBlock code={FIXTURE_STEPS} lang="bash" title="Bash" copyLabel="Copy the commands" />
       </section>
       <section className={styles.section} aria-labelledby="live">
         <h2 id="live">Pay this site from your own wallet</h2>

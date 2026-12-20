@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Mono } from "@/components/ui";
+import { Button, CodeBlock } from "@/components/ui";
 import { EXCHANGE_CODE, TRACE_LINES } from "./content";
 import styles from "./Landing.module.css";
 
@@ -12,7 +12,7 @@ export function Trace() {
   const shown = open ? EXCHANGE_CODE : lines.slice(0, TRACE_LINES).join("\n");
   return (
     <div className={styles.code} id="trace">
-      <Mono value={shown} block scroll />
+      <CodeBlock code={shown} lang="http" title="HTTP" copyLabel="Copy the full exchange" copyValue={EXCHANGE_CODE} />
       <div className={styles.more}>
         <Button variant="secondary" aria-expanded={open} aria-controls="trace" onClick={() => setOpen(!open)}>
           {open ? "Show the first 12 lines" : "Show the full exchange"}

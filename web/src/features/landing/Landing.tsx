@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Button, Mono } from "@/components/ui";
+import { Button, CodeBlock } from "@/components/ui";
 import { PRICE_LIST_PATH } from "@/features/paywall";
 import { Comparison } from "./Comparison";
-import { COMPARISON_SOURCE, COST, ROUTE_CODE, STEPS } from "./content";
+import { COMPARISON_SOURCE, COST, ROUTE_CODE, ROUTE_FILE, STEPS } from "./content";
 import { Drifters } from "./hero/Drifters";
 import { Keeper } from "./hero/Keeper";
 import { Proof } from "./Proof";
@@ -31,7 +31,7 @@ export function Landing() {
       <section className={styles.section} aria-labelledby="wrap">
         <h2 id="wrap">Make a route paid with one wrapper</h2>
         <figure className={styles.code}>
-          <Mono value={ROUTE_CODE} block scroll copy copyLabel="Copy the route" />
+          <CodeBlock code={ROUTE_CODE} lang="ts" title={ROUTE_FILE} copyLabel="Copy the route" />
           <figcaption>
             This is a whole Next.js route. Without a payment it answers 402 with the price; after the payment it runs your function once.
           </figcaption>

@@ -33,17 +33,6 @@
   margin: 0;
 }
 
-.code {
-  min-width: 0;
-}
-
-.copyRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .caption {
   color: var(--color-text-muted);
   font-size: var(--text-small);
@@ -83,15 +72,6 @@
 }
 
 @media (max-width: 767px) {
-  .code {
-    margin-inline: calc(-1 * var(--space-4));
-  }
-
-  .code > div {
-    border-inline: 0;
-    border-radius: 0;
-  }
-
   .table,
   .table tbody {
     display: block;

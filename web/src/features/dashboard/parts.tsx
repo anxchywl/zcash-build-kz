@@ -1,8 +1,8 @@
 "use client";
 
 // Stand-ins with the names and props of @/components/ui from ui-1; swap the imports once it is merged.
-import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
-import { Check, Copy } from "lucide-react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes } from "react";
+import { CopyButton } from "@/components/ui";
 import type { PaymentStatus } from "@/features/payments";
 import type { Stats } from "@/features/paywall";
 // not the index: it also exports the server-only chain client
@@ -35,30 +35,11 @@ export function Field({ id, label, error, ...rest }: FieldProps) {
 }
 
 export function Mono({ value, copyLabel }: { value: string; copyLabel?: string }) {
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
   const short = value.length > 21 ? `${value.slice(0, 10)}...${value.slice(-8)}` : value;
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied("yes");
-    } catch {
-      setCopied("failed");
-    }
-    setTimeout(() => setCopied(null), 2_000);
-  }
-
   return (
     <span className={styles.mono}>
       <span title={value}>{short}</span>
-      {copyLabel && (
-        <button type="button" className={styles.icon} onClick={copy} aria-label={copyLabel} title={copyLabel}>
-          {copied === "yes" ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
-        </button>
-      )}
-      <span role="status" className={copied === "failed" ? styles.danger : styles.hidden}>
-        {copied === "yes" ? "Copied" : copied === "failed" ? "Copy failed" : ""}
-      </span>
+      {copyLabel && <CopyButton value={value} label={copyLabel} />}
     </span>
   );
 }

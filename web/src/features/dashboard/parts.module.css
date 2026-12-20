@@ -29,8 +29,7 @@
 
 .primary:active,
 .secondary:active,
-.text:active,
-.icon:active {
+.text:active {
   opacity: 0.8;
 }
 
@@ -80,21 +79,10 @@
 .mono {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   font-family: var(--font-mono);
   font-size: var(--text-mono);
   white-space: nowrap;
-}
-
-.icon {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
 }
 
 .amount {
