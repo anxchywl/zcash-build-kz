@@ -49,11 +49,10 @@
   font-size: var(--text-small);
 }
 
+/* inline with padding: the target is 44 px tall and the lines keep their even spacing */
 .link,
 .caption a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
+  padding-block: 14px;
 }
 
 .caps {

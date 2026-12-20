@@ -1,3 +1,4 @@
+import { groupDigits } from "@/components/ui";
 import type { PriceRow } from "./price-rows";
 import styles from "./Agents.module.css";
 
@@ -17,7 +18,7 @@ export function PriceTable({ rows }: { rows: PriceRow[] }) {
       </thead>
       <tbody role="rowgroup">
         {rows.map((row) => {
-          const cells = [row.method, row.path, row.description, String(row.priceZat), row.price, String(row.minConfirmations)];
+          const cells = [row.method, row.path, row.description, groupDigits(row.priceZat), row.price, String(row.minConfirmations)];
           return (
             <tr key={`${row.method} ${row.path}`} role="row">
               {cells.map((cell, i) => (
