@@ -39,9 +39,12 @@ const SENTENCE_END = /[.!?]\s|\n/;
 /** True for a transaction or block hash the text names as one, alone or in a list. Anything unclear is a secret. */
 const isNamedHash = (hex: string, before: string, after: string) => {
   if (!/^(?:[0-9a-f]{64}|[0-9A-F]{64})$/.test(hex)) return false;
-  const start = before.split(SENTENCE_END).pop() ?? "";
-  if (SECRET_NAME.test(start) || SECRET_NAME.test(after.split(SENTENCE_END, 1)[0])) return false;
-  return HASH_NAME.test(start.replace(/\b[0-9a-fA-F]{64}\b[\s,;]*(?:(?:and|и)\s+)?/g, ""));
+  const sentence = before.split(SENTENCE_END).pop() ?? "";
+  const rest = after.split(SENTENCE_END, 1)[0];
+  if (SECRET_NAME.test(`${sentence} ${before.slice(-100)} ${after.slice(0, 100)} ${rest}`)) return false;
+  // a list of hashes keeps the name of its start; the window is short, so a long text costs no time
+  const lead = sentence.replace(/\b[0-9a-fA-F]{64}\b[\s,;]*(?:(?:and|и)\s+)?/g, "");
+  return HASH_NAME.test(lead.slice(-60));
 };
 
 type Rule = { tag: string; pattern: RegExp; keep?: (match: string, before: string, after: string) => boolean };

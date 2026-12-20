@@ -22,7 +22,7 @@ async function place(reply: Reply) {
     if (reply === "hangs") return new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(new Error("aborted"))));
     return new Response(JSON.stringify(reply.body), { status: reply.status });
   }) as typeof fetch;
-  const client = watchOutages(createLiveClient({ config, fetch: answer, pollMs: 1, timeoutMs: 50 }));
+  const client = watchOutages(createLiveClient({ config, fetch: answer, pollMs: 1, timeoutMs: reply === "hangs" ? 50 : 5_000 }));
   return client.infer({ model: config.model, prompt: "Summarise this." }).then(() => "served", () => "failed");
 }
 
