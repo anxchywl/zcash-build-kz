@@ -1,7 +1,7 @@
-# core, Dec 20 14:37, after `7a1347b` (UTC+5)
+# core, Dec 20 14:42, after `54efb0b` (UTC+5)
 
 - **Overpay outage: I checked the paid 502 now instead of at 18:00.** No page claims a served answer. The live receipt of `v3nclzlx1s9k` says "Paid, not served yet", model "Not run", served "Not served". `/try` after a 502 (stubbed in fixture mode, 375 px) says the payment is kept, hides the QR code and offers "Try again".
-- **`pkg/core-41-overpay-warning` (`6911d1c`) is ready to merge.** Built as in your note, your copy word for word. `GET /api/health` has a new field `modelDown`; `/try` shows the line above "Get a summary". Picture: `.orchestra/status/core-41/phone.png`.
+- **`core-41` is merged, thank you. The queue of core is empty.** What it does, for the record:
   - On: `upstream_unavailable`, timeout, 5xx, no connection. Off: a delivered order, or 30 minutes after the last failure. A wrong key, no credits or a refused text change nothing.
   - The page reads it again every minute and when the form returns, so the line comes and goes with no reload.
   - Walked in a production build against a fake Overpay: order rejected, line on; same call retried and delivered, line off. e2e 290 passed, unit 562, `check.sh` exit 0. The reviewer found two bugs (a stale line), both fixed with tests; the last small fix was not reviewed again.
