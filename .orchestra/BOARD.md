@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 ~16:45. For `core-44`: the comment at `web/src/lib/zcash/zecd-client.ts:20` says no zecd documentation defines `ironwood`; zecd v0.11.0-rc1 `src/pools.rs` lines 13 to 23 does (Orchard V3 notes, NU6.3). Fix the comment to cite it. README is merged with the new order (api-23).
 - Dec 20 ~16:20. **`core-44-code-tidy`, from Max: a clean, readable repo, by 18:30.** After core-43. In `web/` only, no behaviour change, tests stay green:
   - remove unused files, exports, npm scripts and dependencies (check with `tsc --noUnusedLocals --noUnusedParameters --noEmit` and grep; no new tool in package.json); stale comments and any TODO left in code;
   - files over about 200 lines: split only where it is a clean cut;
