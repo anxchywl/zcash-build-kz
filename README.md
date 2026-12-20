@@ -2,6 +2,8 @@
 
 **Zatoll lets AI agents pay for API calls with private money.** An agent asks a paid API for something, the API answers "this costs 0.001 ZEC, pay here", the agent pays in shielded ZEC and gets its answer. No account, no API key, no card, no payment company in between. When the agent pays from a shielded balance, nobody watching the blockchain can see who paid, whom or how much.
 
+**It works for any API, not only AI.** `withPaywall` wraps any Next.js route handler: a search, a data feed, a file conversion, a scraper, an image or model endpoint, set at its own price per call. The two AI routes on the live site, summarize and translate, are demos of it. See [Use it in your own API](#use-it-in-your-own-api).
+
 | [![The landing page with the route code](docs/img/landing.png)](docs/img/landing.png) | [![A payment request with the price and a QR code](docs/img/pay.png)](docs/img/pay.png) | [![A public receipt of a paid call](docs/img/receipt.png)](docs/img/receipt.png) |
 |---|---|---|
 | The landing page | A request for 0.001 TAZ, waiting for payment | [A real paid call](https://z402.anxchywl.dev/calls/fznxrgnvs5dh): seen after 3 s, served after 8 s |
