@@ -25,7 +25,6 @@ test("served call shows proof, timeline and what leaks, under the fixture banner
   await page.goto("/calls/fx0000000001");
   await expect(page.getByText("Paid and served")).toBeVisible();
   await expect(page.getByText("Fixture data, no payment was made")).toBeVisible();
-  await expect(page.getByText(/^Live, /)).toHaveCount(0);
   await expect(page.getByText("4760290")).toHaveCount(0);
   await expect(page.getByText("openai/gpt-5-mini")).toBeVisible();
   await expect(page.getByText("$0.0008")).toBeVisible();
@@ -185,7 +184,7 @@ test("receipt still shows when the health check fails, and says so", async ({ pa
   await expect(page.getByText("Data source unavailable, the health check did not answer")).toBeVisible();
 });
 
-test("live sources are labelled with their network and no fixture banner", async ({ page }) => {
+test("live sources show no fixture banner", async ({ page }) => {
   for (const [network, label] of [
     ["test", "Live, testnet"],
     ["main", "Live, mainnet"],
@@ -194,7 +193,8 @@ test("live sources are labelled with their network and no fixture banner", async
       route.fulfill({ json: { ok: true, chain: { source: "zecd", network, tipHeight: 1, ready: true } } }),
     );
     await page.goto("/calls/fx0000000001");
-    await expect(page.getByRole("banner").getByText(label)).toBeVisible();
+    await expect(page.getByText("Paid and served")).toBeVisible();
+    await expect(page.getByRole("banner").getByText(label)).toHaveCount(0);
     await expect(page.getByText("Fixture data, no payment was made")).toHaveCount(0);
   }
 });

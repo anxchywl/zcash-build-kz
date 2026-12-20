@@ -260,41 +260,6 @@
   color: var(--color-danger);
 }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.table th,
-.table td {
-  padding: var(--space-3) var(--space-4) var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
-  font-weight: 400;
-  vertical-align: top;
-}
-
-.table thead th {
-  padding-top: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-small);
-}
-
-.table tbody th {
-  width: 30%;
-  font-weight: 600;
-}
-
-.table td:nth-child(2) {
-  width: 20%;
-  white-space: nowrap;
-}
-
-.chainLabel {
-  font-size: var(--text-small);
-  font-weight: 600;
-}
-
 .footer {
   display: grid;
   gap: var(--space-4);
@@ -333,47 +298,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-}
-
-/* below about 600 px the privacy table reads as a list: one block per detail */
-@media (max-width: 599px) {
-  .table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .table tr {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--space-1) var(--space-3);
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .table th,
-  .table td {
-    display: block;
-    width: auto;
-    padding: 0;
-    border: 0;
-  }
-
-  .table tbody th {
-    width: auto;
-  }
-
-  .table td:nth-child(2) {
-    width: auto;
-    justify-self: end;
-  }
-
-  .table td:nth-child(3) {
-    grid-column: 1 / -1;
-    color: var(--color-text-muted);
-  }
 }
 
 .error {
@@ -497,9 +421,11 @@
     display: none;
   }
 
-  .facts > div,
-  .table th,
-  .table td {
+  .timeline {
+    padding: 12px 0 0;
+  }
+
+  .facts > div {
     padding-top: 4px;
     padding-bottom: 4px;
   }
