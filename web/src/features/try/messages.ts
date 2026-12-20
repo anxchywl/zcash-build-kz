@@ -37,6 +37,13 @@ export const DIFFERS_PAID: Message = {
   help: "The payment is kept. Send the exact original text to get the summary.",
 };
 
+/** Next to the payment code. The server matches a payment by its one-call address, so a payment with no
+ *  memo still counts; the memo is what ties it to the call in the published evidence and its audit. */
+export const KEEP_MEMO = "Do not edit the memo, it names the call you paid.";
+
+/** Wallet help on testnet: a wallet on another server can see the payment later than this site. */
+export const ZINGO_SERVER = "In Zingo, use the server testnet.zec.rocks:443, the one this site reads.";
+
 /** Shown before paying, so nobody expects an answer at once. */
 export const MODEL_DOWN =
   "The model service is failing right now. If you pay, your payment is kept and you can get the answer later with no second payment.";
