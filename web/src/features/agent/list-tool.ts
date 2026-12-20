@@ -4,7 +4,7 @@ import type { Network } from "@/lib/zcash";
 import type { ToolContext, ToolResult } from "./pay-tool";
 import { readCapped } from "./paying-fetch";
 
-export type ListToolOptions = { origins: string[]; maxZat: number; network: Network; fetch?: typeof fetch; timeoutMs?: number };
+type ListToolOptions = { origins: string[]; maxZat: number; network: Network; fetch?: typeof fetch; timeoutMs?: number };
 
 const InputSchema = z.strictObject({});
 const MAX_LIST_CHARS = 20_000;

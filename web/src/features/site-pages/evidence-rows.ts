@@ -5,7 +5,7 @@ import { formatZec } from "@/lib/zcash/zatoshi";
 // of the app, so its receipt is not online.
 const LIVE_RECEIPTS = "https://z402.anxchywl.dev/calls/";
 
-export type EvidenceRow = {
+type EvidenceRow = {
   kind: string;
   date: string;
   height: number;
@@ -18,7 +18,7 @@ export type EvidenceRow = {
 const KINDS = { "call test": "Testnet call", "call main": "Mainnet sale", "topup test": "Overpay top-up", "topup main": "Overpay top-up" };
 
 /** For example "19 Dec 2026, 15:48 UTC". */
-export function formatUtc(seconds: number): string {
+function formatUtc(seconds: number): string {
   const d = new Date(seconds * 1000);
   const month = d.toLocaleString("en-GB", { month: "short", timeZone: "UTC" });
   const time = d.toISOString().slice(11, 16);

@@ -1,6 +1,6 @@
 // Money is integer zatoshi end to end; ZEC strings exist only at the edges (input, display, ZIP-321).
 export const ZAT_PER_ZEC = 100_000_000;
-export const MAX_ZAT = 21_000_000 * ZAT_PER_ZEC;
+const MAX_ZAT = 21_000_000 * ZAT_PER_ZEC;
 
 export class AmountError extends Error {}
 

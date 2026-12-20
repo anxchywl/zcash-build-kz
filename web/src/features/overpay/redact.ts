@@ -2,7 +2,7 @@
 // were masked, never what. The request hash is taken from the original body elsewhere, so a
 // retry of the same text still matches its paid call.
 
-export type Redaction = { text: string; redacted: number };
+type Redaction = { text: string; redacted: number };
 
 // Short English words that are not in the BIP39 list: a run that holds one is prose, not a seed.
 const PROSE = "the|and|for|was|are|but|his|her|she|its|our|has|had|with|that|this|from|they|were|have|will|what|when";

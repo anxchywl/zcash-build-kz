@@ -2,7 +2,7 @@ import type { Network } from "./types";
 
 // Prefix checks only: they catch wrong network, wrong pool and obvious typos. The chain client
 // does full validation (checksum, receivers) when an address is actually used.
-export type AddressKind = "unified" | "sapling" | "transparent" | "unknown";
+type AddressKind = "unified" | "sapling" | "transparent" | "unknown";
 
 const PREFIXES: Record<Network, Array<[string, AddressKind]>> = {
   test: [["utest1", "unified"], ["ztestsapling1", "sapling"], ["tm", "transparent"], ["t2", "transparent"]],
@@ -22,7 +22,7 @@ export function addressNetwork(address: string): Network | null {
   return null;
 }
 
-export type AddressCheck = { ok: true } | { ok: false; reason: "wrong-network" | "not-unified" | "malformed" };
+type AddressCheck = { ok: true } | { ok: false; reason: "wrong-network" | "not-unified" | "malformed" };
 
 /** We accept only unified addresses on the configured network. A bare Sapling or transparent
  *  address is refused, because paying it would move the amount across pools in public. */

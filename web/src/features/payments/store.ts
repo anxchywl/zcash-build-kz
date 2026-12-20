@@ -8,7 +8,7 @@ import { CallSchema, TopupSchema } from "./schema";
 const StoreSchema = z.object({ calls: z.array(CallSchema), topups: z.array(TopupSchema) });
 export type Store = z.infer<typeof StoreSchema>;
 
-export class StoreError extends Error {}
+class StoreError extends Error {}
 
 // Next.js can load this module once per route bundle, so the queue lives on globalThis:
 // every route in the process must share the same one.

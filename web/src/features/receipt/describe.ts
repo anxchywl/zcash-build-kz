@@ -1,7 +1,7 @@
 import type { CallPublic } from "@/features/payments";
 
 export type Tone = "ok" | "current" | "danger" | "muted";
-export type Outcome = { label: string; tone: Tone; detail: string };
+type Outcome = { label: string; tone: Tone; detail: string };
 
 export function describeOutcome({ payment, servedAt, minConfirmations }: CallPublic): Outcome {
   const { status, late } = payment;

@@ -1,6 +1,6 @@
 export type CodeLang = "ts" | "json" | "bash" | "http";
-export type TokenKind = "comment" | "string" | "key" | "number" | "keyword";
-export type Token = { text: string; kind?: TokenKind };
+type TokenKind = "comment" | "string" | "key" | "number" | "keyword";
+type Token = { text: string; kind?: TokenKind };
 
 const STRING = String.raw`"(?:[^"\\]|\\.)*"`;
 const JSON_PARTS = String.raw`(?<key>${STRING}(?=\s*:))|(?<string>${STRING})|(?<number>\b\d+\b)`;

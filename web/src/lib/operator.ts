@@ -42,7 +42,7 @@ export function isOperator(req: Request): boolean {
   return given !== null && tokenMatches(given, expected);
 }
 
-export type OperatorAccess = { ok: true } | { ok: false; status: 401 | 503; error: string; hint?: string };
+type OperatorAccess = { ok: true } | { ok: false; status: 401 | 503; error: string; hint?: string };
 
 /** One message for a missing and a wrong token, so the answer does not say which it was. */
 export function operatorAccess(req: Request): OperatorAccess {

@@ -6,7 +6,7 @@ export type Probe = { id: string; label: string; expect: string; send: "own" | "
 export type ProbeSetup = { headerName: string; priceListPath: string; text: string; probes: Probe[] };
 
 // A valid id shape that no call gets: ids are 12 random lowercase letters and digits.
-export const UNKNOWN_CALL_ID = "000000000000";
+const UNKNOWN_CALL_ID = "000000000000";
 
 function header(callId: string, network: Network): string {
   const payload: PaymentPayload = { x402Version: X402_VERSION, scheme: SCHEME, network, payload: { callId } };
