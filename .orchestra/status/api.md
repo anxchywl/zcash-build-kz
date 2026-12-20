@@ -1,5 +1,24 @@
 # api lane status
 
+Dec 20, 16:40 (UTC+5). Package `api-23-docs-tidy`, branch `pkg/api-23-docs-tidy`, head 1fb39ce, 4 commits, merges cleanly with main ab616e4. Only `README.md`, `docs/*` and `.orchestra/README.md` and `.orchestra/video.md` touched.
+
+- **1. README** (3947700, 1fb39ce): 421 to 377 lines, judge-first order with a contents line: intro, try it, check it, how it works (Zcash use, protocol, x402 diff), use it in your own API, MCP, privacy, the real sale, testing, limitations, disclosure, team, submission. Removed repeats: the problem and how-it-works were said twice, the trust table and store retention (in `docs/threat-model.md`), the MCP refusal table (now one bullet linking `SECURITY.md`). Testnet setup and the 402 field table are in `<details>`. No claim added beyond item 2 and 3. The route listing is the current `summarize/route.ts` (main had added `redact`, the old README quoted the earlier file). `TODO(submission)` line kept.
+- **2. Use it in your own API**: the real route file, the options (`route`, `priceZat`, `schema`, `description`, `minConfirmations`, `ttlSeconds` with defaults from `with-paywall.ts`), files to copy (`features/paywall/`, `features/payments/`, `lib/zcash/`, `lib/env.ts`, `lib/rate-limit.ts`, `fixtures/chain/default.json`; optional `api/paid-routes.ts`, price list route, `app/calls/`, `features/receipt/`), and the settings (`ZCASH_NETWORK`, `CHAIN_SOURCE`, `ZECD_*`, `ZECD_MAIN_WATCH_*` on mainnet, `REQUEST_HASH_KEY`, `DATA_DIR`). Every path checked.
+- **3. ironwood**: source found. zecd v0.11.0-rc1 `src/pools.rs` lines 13 to 23 say Ironwood (NU6.3) is Orchard "V3" notes received at ordinary Orchard addresses, no receiver of its own. README now cites https://github.com/zecrocks/zecd/blob/v0.11.0-rc1/src/pools.rs#L13-L23 (200). **For core-44 (Askar):** the comment at `web/src/lib/zcash/zecd-client.ts:20` still says no zecd documentation defines it; not my file.
+- **4. docs/** (9b2f47f, 84ca0db): `docs/video.md` moved to `.orchestra/video.md` (no repo file linked it). `docs/how-we-built-it.md` folded into `.orchestra/README.md` (it was the same process story) and deleted; the README disclosure links `.orchestra/README.md` once. Threat model: its evidence and "not covered" sections now link the README and `SECURITY.md#gaps` instead of repeating; it links `SECURITY.md` at the top, `SECURITY.md` already links it. No repeated tables left.
+- **5. `.orchestra/README.md`**: 19 lines, what each file and folder is, how the work ran, and that it is process material not needed to run the app.
+
+Checks:
+```
+$ python3 links.py   # every relative link and #anchor in README.md, SECURITY.md, docs/*.md, .orchestra/README.md
+69 relative links in 5 files, 0 broken
+$ .orchestra/check.sh; echo $?
+0
+```
+GitHub render checked with `gh api markdown` (gfm): 14 tables, 2 `<details>`, the protocol list stays one numbered list. No page or code changed, so no tests or UI pass run.
+
+## Earlier
+
 Dec 20, 15:50 (UTC+5). Package `api-19-site-ux`, branch `pkg/api-19-site-ux` (old name deleted on GitHub), head ef632f0. All three items pushed, ready to merge.
 
 - **1. What the server refuses** (2fed6e2, fix in 970e192), `/evidence`: three buttons, each one real POST to `/api/summarize` with an X-PAYMENT that withPaywall refuses. No call is created and nothing is paid. Reuse of paid call `zg01rk1t4vpk` with another text: live answers **409** "issued for a different request body" (checked by curl on z402.anxchywl.dev; fixture copies answer 404, and the line says so). Unknown call id `000000000000`: **404**. Other network: **400**. Expired call left out: the server answers 410 only for a real expired call, which a button cannot make without creating one. Note: the newest evidence call `a5tdeap75g2c` is a translate call, so it would get 404 on summarize; the probe uses the first one.
@@ -7,8 +26,6 @@ Dec 20, 15:50 (UTC+5). Package `api-19-site-ux`, branch `pkg/api-19-site-ux` (ol
 - **3. Payer notes** (3c6cfa3, copy fixed in ef632f0 as the moderator asked), `/try` payment step: "Leave the memo as it is. It lets you find this call in your wallet history." and, on testnet, "In Zingo, use the server testnet.zec.rocks:443, the one this site reads." No-memo payments unchanged.
 
 Checks: `check.sh` exit 0, typecheck clean, `npm test` 30 files 567 passed, `npm run test:e2e` 298 passed 16 skipped, `npm run build` ends with the route table. UI walked at 375 px dark and 1280/1600 px light: no sideways scroll, answers show in place.
-
-## Earlier
 
 Dec 20, 15:40 (UTC+5). Package `api-20-vectors-redact`, branch `pkg/api-20-vectors-redact`, head 57712b6. All three items pushed. Item 1 (18ce5bd) is already on main.
 
