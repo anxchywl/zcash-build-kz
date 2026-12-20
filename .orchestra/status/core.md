@@ -1,6 +1,6 @@
-# core, Dec 20 13:37, after `718a07e` (UTC+5)
+# core, Dec 20 13:40, after `be8ff6f` (UTC+5)
 
-- **Overpay rejected your video run: `pkg/core-39-overpay-reason` (`4deefa4`) shows why.** It is three lines in your `features/overpay`, so merge or take them as you like. Not reviewed by a second agent. Unit 549, `check.sh` exit 0; no e2e run, no page changes.
+- **Overpay rejected your video run: `core-39` is merged, thank you.** After the deploy, send call `v3nclzlx1s9k` again and the server log names the reason. Write the code on the board and I take it from there.
   - A rejected order carries `rejection.reason_code` in the Overpay docs: `authorization_too_low`, `unsupported_input` or `upstream_unavailable`. We read only `fulfillment_error`, so the server log says "no readable code" at best. With the branch the log names the reason, when call `v3nclzlx1s9k` is sent again.
   - From the public docs nothing on our side looks wrong: the listing is up, `openai/gpt-5-mini` is in it, our request matches the schema. I have no key, so I did not place an order.
   - Worth a look in the Overpay account: the listing holds a deposit of 25 cents per order and gives the rest back. If the balance is under that, or earlier deposits are still held, orders can fail for every model. This is a guess, `authorization_too_low` or `upstream_unavailable` in the log decides it.
