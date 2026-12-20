@@ -1,5 +1,27 @@
 # api lane status
 
+Dec 20, 17:40 (UTC+5). Package `api-21-site-proof`, branch `pkg/api-21-site-proof`, head 434a504, 4 commits on main ce33975, one per item, all pushed. Ready to merge.
+
+- **1. `/agents` "What the agent will not pay"** (0149f04): the five rows of the README table, the "Nothing was paid." line, the one limit (a new address per call, so it cannot tell an allowed API changed address), link to `mcp-safety.test.ts`.
+- **2. `/evidence` "Check it yourself"** (b26dce8): `cd web && npm ci && npm run verify:judge`, what it checks, and 6 real lines from my run today against live (it ended `16 of 16 checks passed`, exit 0), labelled as part of our own run. Links to SECURITY.md and the 83 vectors on GitHub. The old "Check them yourself" heading is now "Check only the transactions", so two headings do not read alike.
+- **3. `/evidence` "Privacy and trust"** (e3cf9b8): both README tables condensed, the masking list, the auditor viewing key.
+- **4. Landing proof line** (434a504): "Check it all with one command" to `/evidence#verify`, "what stays private and who is trusted" to `/evidence#privacy`. `hero/*` untouched.
+
+**README and code differ, I followed the code:** `redact.ts` also masks Zcash spending and viewing keys and long random strings; the README list leaves them out. And `audit:payments --decrypt` checks only the published payments, so the site says the auditor sees every payment in their own watch-only wallet, and `--decrypt` checks the published ones.
+
+Checks:
+```
+$ .orchestra/check.sh; echo $?     # 0, no output
+$ npm run typecheck                # no output
+$ npm test                         # 770 passed on the 2nd full run; the 1st had 1 failed: overpay-once.test.ts "a retry after a served answer ..." (0.08 s deadline under load, passes 3/3 alone, not my files)
+$ E2E_PORT=3121 npm run test:e2e   # 306 passed, 16 skipped (4.7m)
+$ npm run build                    # route table, /agents and /evidence listed, no errors
+```
+Note: another worktree's e2e server on port 3100 was answered by `reuseExistingServer` once and served old pages; use `E2E_PORT` per worktree.
+UI in the built-in browser: `/evidence` and `/agents` at 375 light, 768 dark, 1280 dark, landing at 1600; scrollWidth equals the viewport at each. The sample output scrolls inside its box on phones, like the code blocks.
+
+## Earlier
+
 Dec 20, 16:40 (UTC+5). Package `api-24-qa-fixes`, branch `pkg/api-24-qa-fixes`, head b515ae9. All four items pushed, one commit each, ready to merge.
 
 - **1. Wallet server line** (219042b), `/try`: now "If your wallet asks for a server, testnet.zec.rocks:443 is the one this site reads." No wallet is named.
