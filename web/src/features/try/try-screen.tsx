@@ -1,13 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ActiveCall } from "./active-call";
 import { postSummarize, type Problem } from "./api";
 import { messageFor, MODEL_DOWN } from "./messages";
 import { NoCoins } from "./no-coins";
 import { ErrorNote, PanelSkeleton } from "./parts";
-import { SourceLine, useHealth, type ChainSource, type Health } from "./source-line";
+import { SourceLine, useHealth, type ChainSource } from "./source-line";
 import parts from "./parts.module.css";
 import { markFresh, saveCall } from "./storage";
 import { EXAMPLE_TEXT } from "./text";
@@ -15,12 +15,20 @@ import { TextStep } from "./text-step";
 import styles from "./try.module.css";
 
 /** A call without its source label could pass fixture data off as a real payment, so it waits for one. */
-function Steps({ source, modelDown }: Health) {
+function Steps({ source, modelDown, refresh }: ReturnType<typeof useHealth>) {
   const callId = useSearchParams().get("call");
   const [text, setText] = useState(EXAMPLE_TEXT);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const busy = useRef(false);
+  const lastCall = useRef(callId);
+
+  // the call just left may have shown that the model is down, or works again
+  useEffect(() => {
+    if (lastCall.current && !callId) void refresh();
+    lastCall.current = callId;
+  }, [callId, refresh]);
+
   const liveTestnet = source !== null && source !== "unavailable" && source.source === "zecd" && source.network === "test";
 
   const send = useCallback(async (value: string) => {
@@ -94,16 +102,16 @@ function coinName(source: ChainSource): string {
 }
 
 export function TryScreen() {
-  const { source, modelDown } = useHealth();
+  const health = useHealth();
   return (
     <main className={styles.main}>
       <header className={styles.header}>
-        <SourceLine source={source} />
+        <SourceLine source={health.source} />
         <h1>Pay for one summary</h1>
-        <p>Paste a text, pay for it {coinName(source)} from your phone, and read the summary here. No account, no card.</p>
+        <p>Paste a text, pay for it {coinName(health.source)} from your phone, and read the summary here. No account, no card.</p>
       </header>
       <Suspense fallback={<PanelSkeleton label="Loading the page" />}>
-        <Steps source={source} modelDown={modelDown} />
+        <Steps {...health} />
       </Suspense>
     </main>
   );

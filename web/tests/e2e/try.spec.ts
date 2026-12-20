@@ -546,3 +546,28 @@ for (const width of [375, 1280]) {
     await expect(qr(page)).toBeVisible();
   });
 }
+
+test("the outage line follows the service with no reload, for a second call and in an open tab", async ({ page }) => {
+  let modelDown = true;
+  await page.route("**/api/health", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), modelDown } });
+  });
+  const line = page.getByText("The model service is failing right now.");
+  await page.clock.install();
+  await openRequest(page);
+  modelDown = false;
+  await page.getByRole("button", { name: "Start over with another text" }).click();
+  await expect(getSummary(page)).toBeVisible();
+  await expect(line).toHaveCount(0);
+
+  await getSummary(page).click();
+  await expect(qr(page)).toBeVisible();
+  modelDown = true;
+  await page.goBack();
+  await expect(line).toBeVisible();
+
+  modelDown = false;
+  await page.clock.fastForward(61_000);
+  await expect(line).toHaveCount(0);
+});

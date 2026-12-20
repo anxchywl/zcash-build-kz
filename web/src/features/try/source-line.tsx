@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ChainStatus } from "@/lib/zcash/types";
 import { FixtureBanner } from "./parts";
 import parts from "./parts.module.css";
 
 const HEALTH_TIMEOUT_MS = 10_000;
 const RETRY_MS = 5_000;
+const REREAD_MS = 60_000;
 
 /** null until the first health check ends. Asks again until the server names its source. */
 export type ChainSource = ChainStatus | "unavailable" | null;
@@ -21,26 +22,31 @@ async function readHealth(): Promise<Health> {
   }
 }
 
-export function useHealth(): Health {
+/** Keeps reading while the page is open, so an outage line comes and goes by itself. A failed read keeps a known source. */
+export function useHealth(): Health & { refresh: () => Promise<Health> } {
   const [health, setHealth] = useState<Health>({ source: null, modelDown: false });
+
+  const refresh = useCallback(async () => {
+    const next = await readHealth();
+    setHealth((old) => (next.source === "unavailable" && old.source !== null ? old : next));
+    return next;
+  }, []);
 
   useEffect(() => {
     let left = false;
     let timer: ReturnType<typeof setTimeout>;
     const check = async () => {
-      const next = await readHealth();
-      if (left) return;
-      setHealth(next);
-      if (next.source === "unavailable") timer = setTimeout(check, RETRY_MS);
+      const next = await refresh();
+      if (!left) timer = setTimeout(check, next.source === "unavailable" ? RETRY_MS : REREAD_MS);
     };
     void check();
     return () => {
       left = true;
       clearTimeout(timer);
     };
-  }, []);
+  }, [refresh]);
 
-  return health;
+  return { ...health, refresh };
 }
 
 /** Warns about fixture data and about a node that is not ready. The header names a live source. */
