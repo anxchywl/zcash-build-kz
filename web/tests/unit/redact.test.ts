@@ -39,6 +39,7 @@ describe("redact masks secrets", () => {
     ["a secret named after it", `hash ${HEX} is my password`, "[secret]"],
     ["a secret named on the line before", `my seed\nhash: ${HEX}`, "[secret]"],
     ["a secret named in the next sentence", `hash ${HEX}. That is my private key.`, "[secret]"],
+    ["a secret named far back in a very long sentence", `my private key, ${"and so on, ".repeat(80)} hash ${HEX}`, "[secret]"],
     ["other words between the name and the digits", `hash of my code ${HEX}`, "[secret]"],
     ["a long base64 secret", `blob ${"Zm9vYmFy".repeat(4)}QmF6MTIz== end`, "[secret]"],
   ])("masks %s", (_name, input, tag) => {
