@@ -3,6 +3,7 @@ import { parseEvidence } from "@/features/audit";
 // read at build time: the page shows the published evidence, never live operator data
 import evidence from "../../../../docs/evidence.json";
 import { evidenceRows } from "./evidence-rows";
+import { JudgeCheck } from "./judge-check";
 import { RefusalChecks } from "./refusal-checks";
 import { refusalProbes } from "./refusal-probes";
 import styles from "./pages.module.css";
@@ -53,8 +54,9 @@ export function Evidence() {
           </tbody>
         </table>
       )}
+      <JudgeCheck />
       <section className={styles.section} aria-labelledby="check">
-        <h2 id="check">Check them yourself</h2>
+        <h2 id="check">Check only the transactions</h2>
         <p>
           From <code>web/</code>, with no key and no daemon, run <code>npm run audit:payments</code>. It asks the public
           explorer zecblock.com whether each transaction is mined at the stated block, and counts its transparent inputs
