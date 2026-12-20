@@ -154,6 +154,8 @@ Other projects also charge for HTTP calls in shielded ZEC. What differs here is 
 
 All chain access goes through [zecd](https://github.com/zecrocks/zecd) 0.11.0-rc1 in light mode. The web server has no wallet that can spend. The server and the agent use separate daemons with separate passwords.
 
+zecd reports some shielded notes in a pool named `ironwood`, next to `orchard`; our testnet payments to Orchard-only addresses arrive under that name, and we found no zecd documentation that defines it further, so the code simply counts `ironwood` as a shielded pool alongside Orchard when it matches payments ([zecd-client.ts](web/src/lib/zcash/zecd-client.ts)), picks notes to spend ([spend.ts](web/src/features/agent/spend.ts)) and counts shielded actions in the audit ([explorer.ts](web/src/features/audit/explorer.ts)).
+
 #### What stays private and what still leaks
 
 | Data | Who can see it | What still leaks |
@@ -162,8 +164,10 @@ All chain access goes through [zecd](https://github.com/zecrocks/zecd) 0.11.0-rc
 | Amount and memo of each payment | the API operator, through the viewing key | a stolen viewing key shows every incoming payment, and the outgoing ones if that wallet spends. It cannot spend |
 | Who called the API | the API server sees the IP address and the time | the server can tie an IP address to a payment by timing |
 | The public receipt | anyone with its link | the amount and the times, but not the address, memo, txid or block height. The times still narrow the payment down to a few transactions |
-| The text you send | the API server, Overpay and the model provider | it is not end-to-end private. We store only its hash and delete the output 24 hours after serving |
+| The text you send | the API server, Overpay and the model provider | it is not end-to-end private. We store only a keyed hash (HMAC) of it and delete the output 24 hours after serving |
 | The wallets' network traffic | the light server (`testnet.zec.rocks`) | it sees the daemon's IP address and when it syncs or sends |
+
+**What the store keeps, and for how long.** The text you send is never stored, only its keyed hash. The model output is deleted 24 hours after the call is served (`PURGE_AFTER_HOURS`). The call record (address, memo, txids, amount and times) is kept with no end date, because the receipt and the audit read it.
 
 This holds when you pay from a shielded balance in the same pool. A payment straight from a transparent address shows its sender and amount on chain. One that moves coins between two shielded pools can show the amount. The server cannot tell the difference, but `npm run audit:payments` can, for the payments in `docs/evidence.json`.
 
