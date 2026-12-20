@@ -13,6 +13,9 @@ const unauthorized = { status: 401, json: { error: "unauthorized" } };
 const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: "landing", open: async (page) => { await page.goto("/"); } },
   { name: "agents", open: async (page) => { await page.goto("/agents"); } },
+  { name: "evidence", open: async (page) => { await page.goto("/evidence"); } },
+  { name: "pricing", open: async (page) => { await page.goto("/pricing"); } },
+  { name: "setup", open: async (page) => { await page.goto("/setup"); } },
   {
     name: "receipt",
     open: async (page) => {

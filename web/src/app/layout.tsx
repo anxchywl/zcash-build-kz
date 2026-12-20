@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, JetBrains_Mono } from "next/font/google";
-import { SiteHeader } from "@/components/ui";
+import { SiteFooter, SiteHeader } from "@/components/ui";
 import "./globals.css";
 
 // variable fonts: for fixed weights Google sometimes returns font URLs that next/font cannot parse
@@ -22,6 +22,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <SiteHeader />
         {children}
+        <SiteFooter />
       </body>
     </html>
   );

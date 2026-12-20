@@ -1,0 +1,115 @@
+.main {
+  display: grid;
+  gap: var(--space-7);
+  max-width: var(--width-content);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-8);
+}
+
+.intro,
+.section {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--width-measure);
+}
+
+.section ol {
+  display: grid;
+  gap: var(--space-3);
+  padding-left: var(--space-5);
+}
+
+.lead {
+  font-size: var(--text-lead);
+}
+
+/* inline with padding: the target is 44 px tall and the lines keep their even spacing */
+.main p a,
+.main li a {
+  padding-block: 14px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 400;
+  vertical-align: middle;
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.table a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
+/* phones show each row as a block of label and value pairs */
+@media (max-width: 767px) {
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .table th,
+  .table td {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: var(--space-3);
+    align-items: center;
+    padding: 0;
+    border: 0;
+  }
+
+  .table td:empty {
+    display: none;
+  }
+
+  .table th::before,
+  .table td::before {
+    content: attr(data-column);
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+}
+
+@media (min-width: 768px) {
+  .main {
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-5) var(--space-9);
+  }
+}
