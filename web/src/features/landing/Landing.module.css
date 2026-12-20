@@ -1,5 +1,6 @@
 /* isolated: the drifting shapes go behind all of its text */
 .main {
+  position: relative;
   isolation: isolate;
   display: grid;
   gap: var(--space-8);
@@ -122,32 +123,9 @@
   padding-block: 14px;
 }
 
-.footer a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
-}
-
 .next {
   max-width: var(--width-measure);
   margin: var(--space-4) 0 0;
-}
-
-.footer {
-  display: grid;
-  gap: var(--space-2);
-  max-width: var(--width-content);
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-7);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  font-size: var(--text-small);
-}
-
-.footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-5);
 }
 
 @media (min-width: 768px) {
@@ -162,10 +140,6 @@
 
   .figures {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .footer {
-    padding-inline: var(--space-5);
   }
 }
 

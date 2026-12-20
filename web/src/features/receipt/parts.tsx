@@ -19,13 +19,9 @@ export function Amount({ zat, network }: { zat: number; network: Network }) {
   );
 }
 
-export function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return (
-    <span className={styles.status}>
-      <span className={`${styles.dot} ${styles[tone]}`} aria-hidden="true" />
-      {children}
-    </span>
-  );
+/** One quiet badge: the state in words, its colour on the text and a hairline, never a fill. */
+export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return <p className={`${styles.badge} ${styles[tone]}`}>{children}</p>;
 }
 
 export function FixtureBanner() {

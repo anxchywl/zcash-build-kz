@@ -2,8 +2,6 @@
 
 import { groupDigits as grouped } from "@/components/ui/format";
 
-export const REPO_URL = "https://github.com/anxchywl/zcash-build-kz";
-
 export const ROUTE_FILE = "app/api/count/route.ts";
 
 export const ROUTE_CODE = `import { z } from "zod";

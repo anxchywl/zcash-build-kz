@@ -1,7 +1,5 @@
 import type { EvidenceEntry } from "@/features/audit";
 
-export const EVIDENCE_URL = "https://github.com/anxchywl/zcash-build-kz/blob/main/docs/evidence.md";
-
 export type ProofCount = { total: number; testCalls: number; mainSales: number; topups: number };
 
 export function countPayments(entries: EvidenceEntry[]): ProofCount {

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 const BLOCKS = [
   { path: "/", name: "Copy the route", starts: 'import { z } from "zod";', ends: ");" },
   { path: "/", name: "Copy the full exchange", starts: "POST /api/summarize", ends: 'amount of a payment."}' },
+  { path: "/setup", name: "Copy the commands", starts: "git clone", ends: "npm run dev" },
   { path: "/agents", name: "Copy MCP config", starts: "{", ends: "}" },
   { path: "/agents", name: "Copy curl example", starts: "# 1. ask", ends: '"X-PAYMENT: $PAYMENT"' },
 ];

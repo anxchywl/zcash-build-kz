@@ -10,7 +10,7 @@ import { readEvidence, type Evidence, type EvidenceEntry } from "./schema";
 
 export * from "./schema";
 export { checkDecrypted, checkMined, type CheckResult } from "./check";
-export { lookupTx, type TxLookup } from "./explorer";
+export { explorerHost, lookupTx, type TxLookup } from "./explorer";
 export { buildEvidence, evidenceCli, type Skipped, type TopupWithHeight } from "./export";
 
 type Print = (text: string) => void;

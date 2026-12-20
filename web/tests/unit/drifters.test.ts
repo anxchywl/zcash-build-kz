@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overlaps, placeShapes, TEXT_GAP, type Box } from "@/features/landing/hero/text-boxes";
+import { APART, overlaps, scatter, TEXT_GAP, type Box } from "@/features/landing/hero/text-boxes";
 import { easeToward, MAX_PUSH, pushFrom } from "@/features/landing/hero/useDrift";
 
 describe("push and return", () => {
@@ -31,37 +31,49 @@ describe("push and return", () => {
   });
 });
 
-describe("homes clear of the text", () => {
-  const area: Box = { left: 0, top: 0, right: 1000, bottom: 600 };
-  const text: Box = { left: 0, top: 0, right: 600, bottom: 500 };
-  const keeper: Box = { left: 680, top: 150, right: 1000, bottom: 450 };
-  const clear = (spot: { x: number; y: number } | null, size: number, box: Box) =>
-    spot !== null && !overlaps(spot.x, spot.y, size, { left: box.left - TEXT_GAP, top: box.top - TEXT_GAP, right: box.right + TEXT_GAP, bottom: box.bottom + TEXT_GAP });
+describe("scatter over the page", () => {
+  // a 2000 px page with a 1120 px column of five sections, each a heading and a block of content
+  const area: Box = { left: -432, top: 0, right: 1552, bottom: 3000 };
+  const sections: Box[] = [0, 600, 1200, 1800, 2400].map((top) => ({ left: 0, right: 1120, top, bottom: top + 600 }));
+  const content: Box[] = sections.flatMap(({ top }) => [
+    { left: 0, right: 300, top: top + 20, bottom: top + 100 },
+    { left: 380, right: 1120, top: top + 20, bottom: top + 520 },
+  ]);
+  const spots = scatter(area, content, sections, false);
+  const centre = (s: { x: number; y: number; size: number }) => ({ x: s.x + s.size / 2, y: s.y + s.size / 2 });
 
-  it("moves a wish on the text to the nearest place beside it", () => {
-    const [spot] = placeShapes([{ x: 560, y: 100, size: 40 }], area, [text], []);
-    expect(clear(spot, 40, text)).toBe(true);
-    expect(spot!.x).toBeLessThanOrEqual(600 + TEXT_GAP + 8);
+  it("is the same on every run", () => {
+    expect(scatter(area, content, sections, false)).toEqual(spots);
   });
 
-  it("keeps every shape in the area, off the text, off the keeper and off each other", () => {
-    const wishes = [10, 300, 560, 640, 900].flatMap((x) => [{ x, y: 20, size: 48 }, { x, y: 540, size: 40 }]);
-    const spots = placeShapes(wishes, area, [text], [keeper]);
-    spots.forEach((spot, i) => {
-      const { size } = wishes[i];
-      expect(clear(spot, size, text)).toBe(true);
-      expect(overlaps(spot!.x, spot!.y, size, keeper)).toBe(false);
-      expect(spot!.x).toBeGreaterThanOrEqual(0);
-      expect(spot!.y + size).toBeLessThanOrEqual(600);
-      spots.slice(0, i).forEach((other, j) => {
-        expect(overlaps(spot!.x, spot!.y, size, { left: other!.x, top: other!.y, right: other!.x + wishes[j].size, bottom: other!.y + wishes[j].size })).toBe(false);
-      });
-    });
+  it("keeps every shape in the page and clear of the content", () => {
+    expect(spots.length).toBeGreaterThan(10);
+    for (const s of spots) {
+      expect(s.x).toBeGreaterThanOrEqual(area.left);
+      expect(s.x + s.size).toBeLessThanOrEqual(area.right);
+      for (const box of content) {
+        const kept = { left: box.left - TEXT_GAP, top: box.top - TEXT_GAP, right: box.right + TEXT_GAP, bottom: box.bottom + TEXT_GAP };
+        expect(overlaps(s.x, s.y, s.size, kept)).toBe(false);
+      }
+    }
   });
 
-  it("sits behind the keeper when nothing else is free, and gives up only when the text fills the area", () => {
-    const [behind] = placeShapes([{ x: 700, y: 10, size: 40 }], area, [{ ...text, right: 640 }], [{ left: 680, top: 0, right: 1000, bottom: 600 }]);
-    expect(behind).not.toBeNull();
-    expect(placeShapes([{ x: 0, y: 0, size: 40 }], area, [area], [])).toEqual([null]);
+  it("never puts two shapes close together", () => {
+    spots.forEach((a, i) =>
+      spots.slice(i + 1).forEach((b) => expect(Math.hypot(centre(a).x - centre(b).x, centre(a).y - centre(b).y)).toBeGreaterThanOrEqual(APART)),
+    );
+  });
+
+  it("spreads them over the sections, on both sides", () => {
+    const inSection = sections.filter((box) => spots.some((s) => centre(s).y >= box.top && centre(s).y < box.bottom));
+    expect(inSection.length).toBeGreaterThanOrEqual(4);
+    expect(spots.some((s) => s.x + s.size < 0)).toBe(true);
+    expect(spots.some((s) => s.x > 1120)).toBe(true);
+  });
+
+  it("shows at most two shapes beside a section on a narrow screen, and none where there is no room", () => {
+    const narrow = scatter({ left: -8, top: 0, right: 760, bottom: 3000 }, content, sections, true);
+    for (const box of sections) expect(narrow.filter((s) => centre(s).y >= box.top && centre(s).y < box.bottom).length).toBeLessThanOrEqual(2);
+    expect(scatter(area, [area], sections, false)).toEqual([]);
   });
 });

@@ -9,7 +9,7 @@ const JSON_PARTS = String.raw`(?<key>${STRING}(?=\s*:))|(?<string>${STRING})|(?<
 const PATTERNS: Record<CodeLang, string> = {
   ts: String.raw`(?<comment>\/\/.*)|(?<string>${STRING})|(?<number>\b\d[\d_]*\b)|(?<keyword>\b(?:import|from|export|const|async|await|return)\b)`,
   json: String.raw`${JSON_PARTS}|(?<keyword>\b(?:true|false|null)\b)`,
-  bash: String.raw`(?<comment>(?<=^|\s)#.*)|(?<string>${STRING}|'[^']*')|(?<key>(?<=\s)--?[a-zA-Z][\w-]*)|(?<keyword>(?<=^|\(|\|\s)(?:curl|printf|base64|tr)\b)`,
+  bash: String.raw`(?<comment>(?<=^|\s)#.*)|(?<string>${STRING}|'[^']*')|(?<key>(?<=\s)--?[a-zA-Z][\w-]*)|(?<keyword>(?<=^|\(|\|\s)(?:curl|printf|base64|tr|git|cd|npm)\b)`,
   http: String.raw`(?<comment>^#.*)|(?<keyword>^(?:POST|GET|HTTP\/\d) \S+|^[A-Z-]+(?=:))|${JSON_PARTS}`,
 };
 

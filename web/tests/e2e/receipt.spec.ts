@@ -39,9 +39,44 @@ test("served call shows proof, timeline and what leaks, under the fixture banner
     await expect(table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: detail }) })).toContainText("Hidden");
   }
   await expect(table).toContainText("Overpay and the model provider");
+  const summary = page.getByRole("main").locator("header");
+  await expect(summary.getByText("fx0000000001")).toBeVisible();
+  await expect(summary.getByRole("button", { name: "Copy call id" })).toBeVisible();
+  await expect(summary.getByText("Amount paid")).toBeVisible();
+  for (const group of ["Payment", "Timing", "Result"]) {
+    await expect(page.getByRole("heading", { name: group, exact: true })).toBeVisible();
+  }
+  await expect(page.getByText("19 Dec 2025, 14:00 UTC").first()).toBeVisible();
+  await expect(page.getByText(/result text is not on this public receipt/)).toBeVisible();
+  await expect(page.getByText("npm run audit:payments")).toBeVisible();
+  const footer = page.getByRole("navigation", { name: "Receipt" });
+  await expect(footer.getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
+  await expect(footer.getByRole("link", { name: "Back to the start" })).toHaveAttribute("href", "/");
   await expectNothingPrivate(page);
   await expectNoSideScroll(page);
 });
+
+test("unpaid call shows the price, not an amount paid, and no result yet", async ({ page }) => {
+  await page.goto("/calls/fx0000000004");
+  await expect(page.getByText("Not paid yet", { exact: true })).toBeVisible();
+  await expect(page.getByText("Price", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Amount paid")).toHaveCount(0);
+  await expect(page.getByText(/No result yet/)).toBeVisible();
+  await expect(page.getByText(/payer has the transaction id/)).toHaveCount(0);
+});
+
+for (const width of [320, 375, 768, 1280, 1920]) {
+  test(`receipt fits a ${width} px viewport`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/calls/fx0000000001");
+    await expect(page.getByText("Paid and served")).toBeVisible();
+    await expectNoSideScroll(page);
+    const widest = await page.evaluate(() =>
+      Math.max(...[...document.querySelectorAll("main *")].map((el) => el.getBoundingClientRect().right)),
+    );
+    expect(widest).toBeLessThanOrEqual(width);
+  });
+}
 
 test("receipt never shows address, memo or txid, even if the API leaked them", async ({ page }) => {
   const txid = "ab".repeat(32);
@@ -79,6 +114,8 @@ test("expired, unpaid and unserved calls are not shown as served", async ({ page
     await expect(page.getByText("Not served", { exact: true })).toBeVisible();
     await expect(page.getByText("Paid and served")).toHaveCount(0);
   }
+  await page.goto("/calls/fx0000000005");
+  await expect(page.getByText("No result. The request expired before it was paid.")).toBeVisible();
 });
 
 test("overpaid and late payments are stated", async ({ page }) => {
