@@ -22,7 +22,7 @@ export function Evidence() {
       <div className={styles.intro}>
         <h1>Payment evidence</h1>
         <p className={styles.lead}>
-          Every payment our own team made to test and run Zatoll, with its transaction on a public explorer. Payments by
+          Every served payment our own team made to test and run Zatoll, with its transaction on a public explorer. Payments by
           anyone else are never listed.
         </p>
         <p>

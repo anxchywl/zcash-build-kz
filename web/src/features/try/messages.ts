@@ -45,7 +45,7 @@ export const KEEP_MEMO = "Leave the memo as it is. It lets you find this call in
 export const WALLET_SERVER = "If your wallet asks for a server, testnet.zec.rocks:443 is the one this site reads.";
 
 /** Near the top of /try: the two routes are examples, the paywall wraps any route. */
-export const DEMO_ROUTES = "Summarize and translate are demo routes, and inspect is one with no AI. Zatoll puts the same paywall in front of any API route.";
+export const DEMO_ROUTES = "Summarize and translate are demo routes, and inspect is a demo route that needs no AI. Zatoll puts the same paywall in front of any API route.";
 
 /** Shown before paying, so nobody expects an answer at once. */
 export const MODEL_DOWN =
