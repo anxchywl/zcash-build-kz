@@ -157,6 +157,25 @@ test("a click on the robot shows 402, and the keeper guards the bar at most once
   await expect(keeper).not.toHaveAttribute("data-act", "guard");
 });
 
+test("a mouse that passes the bar on its way to the robot still gets its 402", async ({ page }) => {
+  await page.goto("/");
+  const keeper = page.getByTestId("keeper");
+  await keeper.scrollIntoViewIfNeeded();
+  await expect(keeper).not.toHaveAttribute("data-act", { timeout: 6000 });
+  const robot = (await keeper.locator("[data-robot]").boundingBox())!;
+  await page.mouse.move(robot.x + robot.width / 2, robot.y + robot.height - 30);
+  await page.mouse.move(robot.x + robot.width / 2, robot.y + robot.height / 3, { steps: 4 });
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(keeper).toHaveAttribute("data-act", "ask");
+
+  // the payment that follows starts every animation again at normal speed
+  await page.locator("[data-pay]").dispatchEvent("pointerenter");
+  await expect(keeper).toHaveAttribute("data-act", "paid");
+  const rates = await keeper.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.playbackRate));
+  expect(new Set(rates)).toEqual(new Set([1]));
+});
+
 test("long code scrolls inside its panel on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");

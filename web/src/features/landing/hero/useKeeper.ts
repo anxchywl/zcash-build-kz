@@ -29,6 +29,7 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
     const timers = { act: 0, next: 0, blink: 0, open: 0 };
     let last: Action | null = null;
     let until = 0;
+    let queued: Action | null = null;
     let paying = false;
     let visible = false;
     let shownOnTouch = !window.matchMedia("(hover: none)").matches;
@@ -36,6 +37,10 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
     const canMove = () => visible && !reduced.matches && !document.hidden;
 
     const play = (action: Action) => {
+      queued = null;
+      // two actions can share an animation, and without a style update between them it would run on instead of starting again
+      delete node.dataset.act;
+      node.getBoundingClientRect();
       node.dataset.act = last = action;
       until = performance.now() + ACTIONS[action];
       timers.act = window.setTimeout(() => {
@@ -43,16 +48,23 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
         paying = false;
       }, ACTIONS[action]);
     };
-    const pay = () => {
-      // a payment runs to its end: the bar never drops on the agent half way
-      if (!canMove() || paying) return;
-      paying = true;
-      if (!node.dataset.act) return play("paid");
+    /** Answers the visitor: what is running now finishes fast, then the action plays. */
+    const respond = (action: Action) => {
+      if (!node.dataset.act) return play(action);
+      const hurried = queued !== null;
+      queued = action;
+      if (hurried) return;
       clearTimeout(timers.act);
       for (const animation of node.getAnimations({ subtree: true })) {
         if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.updatePlaybackRate(HURRY);
       }
-      timers.act = window.setTimeout(() => play("paid"), Math.max(until - performance.now(), 0) / HURRY);
+      timers.act = window.setTimeout(() => queued && play(queued), Math.max(until - performance.now(), 0) / HURRY);
+    };
+    const pay = () => {
+      // a payment runs to its end: the bar never drops on the agent half way
+      if (!canMove() || paying) return;
+      paying = true;
+      respond("paid");
     };
 
     const scheduleNext = () => {
@@ -72,6 +84,7 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
     const stop = () => {
       Object.values(timers).forEach(clearTimeout);
       paying = false;
+      queued = null;
       delete node.dataset.act;
       delete node.dataset.blink;
       gaze?.style.removeProperty("transform");
@@ -83,8 +96,8 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
       scheduleBlink();
     };
     const answer = (event: MouseEvent) => {
-      if (!canMove() || node.dataset.act) return;
-      play((event.target as Element).closest("[data-robot]") ? "ask" : "tip");
+      const action = (event.target as Element).closest("[data-robot]") ? "ask" : "tip";
+      if (canMove() && !paying && node.dataset.act !== action) respond(action);
     };
     const guard = (event: PointerEvent) => {
       if (!bar || node.dataset.act || performance.now() - guardedAt < GUARD_PAUSE) return;
