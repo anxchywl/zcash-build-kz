@@ -1,3 +1,4 @@
+import table from "./disclosure.module.css";
 import styles from "./receipt.module.css";
 
 // Wording follows SPEC.md, Threat model. Change both together.
@@ -17,7 +18,7 @@ export function DisclosureTable() {
       <h2 id="disclosure" className={styles.heading}>
         What Zcash hides and what still leaks
       </h2>
-      <table className={styles.table}>
+      <table className={table.table}>
         <thead>
           <tr>
             <th scope="col">Detail</th>
@@ -29,8 +30,8 @@ export function DisclosureTable() {
           {ROWS.map(({ what, chain, seenBy }) => (
             <tr key={what}>
               <th scope="row">{what}</th>
-              <td>{chain}</td>
-              <td>{seenBy}</td>
+              <td data-column="On the public chain">{chain}</td>
+              <td data-column="Who can still see it">{seenBy}</td>
             </tr>
           ))}
         </tbody>
