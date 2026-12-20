@@ -19,6 +19,14 @@ The pictures show the live site on December 20, 2026, on testnet.
 
 **Try it.** Live demo on Zcash testnet: [z402.anxchywl.dev](https://z402.anxchywl.dev). Run it on your own machine in two minutes with no wallet or coins: [Installation](#4-installation). An agent that speaks MCP, such as Claude, can use it through our [MCP server](#use-it-from-an-ai-agent-mcp); so far only our own test client has paid through it, not a language model.
 
+**Check it.** One command asks the live site and a public explorer, with no key, wallet or coins:
+
+```bash
+cd web && npm ci && npm run verify:judge
+```
+
+It prints numbered lines, each `PASS` or `FAIL`: the site is live, an unpaid request gets a valid 402, our eight recorded transactions are mined and fully shielded, and the six testnet receipts say paid and served. It ends with `16 of 16 checks passed`, and exits with 1 if any check fails.
+
 Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z402](https://github.com/oynozan/z402).
 
 | Category | Challenge | Network | License |

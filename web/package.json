@@ -14,7 +14,8 @@
     "mcp": "tsx --env-file-if-exists=.env scripts/mcp.ts",
     "topup": "tsx --env-file-if-exists=.env scripts/topup.ts",
     "evidence": "tsx --env-file-if-exists=.env scripts/evidence.ts",
-    "audit:payments": "tsx --env-file-if-exists=.env scripts/audit.ts"
+    "audit:payments": "tsx --env-file-if-exists=.env scripts/audit.ts",
+    "verify:judge": "tsx scripts/verify-judge.ts"
   },
   "dependencies": {
     "lucide-react": "1.94.0",
