@@ -76,7 +76,12 @@ export const AllowanceAddressResponseSchema = z.object({
 
 export const ErrorBodySchema = z.object({ error: z.string(), code: z.string() });
 
-export type InferInput = { model: string; prompt: string };
+export type InferInput = {
+  model: string;
+  prompt: string;
+  /** The paid call this answers. A retry of the same call then never buys a second answer. */
+  callId?: string;
+};
 export type InferResult = { output: string; model: string; costCents: number; orderId: string };
 
 export interface OverpayClient {
