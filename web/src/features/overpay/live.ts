@@ -1,5 +1,7 @@
 import type { z } from "zod";
 import type { OverpayConfig } from "@/lib/env";
+import { OverpayAuthError, OverpayCreditsError, OverpayError, OverpayOutputError, OverpayTimeoutError } from "./errors";
+import { oncePerCall, type Sent } from "./once";
 import {
   AI_INFERENCE_LISTING_ID,
   AllowanceAddressResponseSchema,
@@ -8,39 +10,11 @@ import {
   InferenceDeliverySchema,
   MerchantCreditsResponseSchema,
   OrderResponseSchema,
+  type InferInput,
   type InferResult,
   type Order,
   type OverpayClient,
 } from "./schema";
-
-export class OverpayError extends Error {
-  constructor(
-    message: string,
-    /** Overpay or the model provider is failing, not our key, credits or request. */
-    readonly serviceDown = false,
-  ) {
-    super(message);
-  }
-}
-/** The key is missing, wrong or revoked (401). */
-export class OverpayAuthError extends OverpayError {}
-/** Credits do not cover the order, or the key's spend limit is reached. */
-export class OverpayCreditsError extends OverpayError {
-  constructor(
-    readonly reason: "insufficient_credits" | "spend_limit_reached",
-    message: string,
-  ) {
-    super(message);
-  }
-}
-/** The order was not delivered in time. */
-export class OverpayTimeoutError extends OverpayError {
-  constructor(message: string) {
-    super(message, true);
-  }
-}
-/** The order ended without usable output: failed, refused by the seller, empty or malformed. */
-export class OverpayOutputError extends OverpayError {}
 
 /** Error messages reach the server log. Overpay and its sellers may send any text, so only short codes and ids pass. */
 const safe = (text: string | null | undefined) => (text && /^[a-z0-9_-]{1,64}$/.test(text) ? text : "no readable code");
@@ -58,7 +32,7 @@ export type LiveOptions = {
 
 export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, timeoutMs = 60_000 }: LiveOptions): OverpayClient {
   /** Every request, body included, is aborted at the deadline, so a hung connection still ends in a timeout. */
-  async function call<S extends z.ZodType>(path: string, schema: S, deadline: number, init?: RequestInit): Promise<z.infer<S>> {
+  async function call<S extends z.ZodType>(path: string, schema: S, deadline: number, init?: RequestInit, sent?: Sent): Promise<z.infer<S>> {
     const signal = AbortSignal.timeout(Math.max(0, deadline - Date.now()));
     const label = path.replace(/^\/orders\/.+/, "/orders/{id}");
     const timedOut = () => new OverpayTimeoutError(`Overpay did not answer ${label} in ${timeoutMs / 1000} s`);
@@ -66,13 +40,14 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
     try {
       res = await f(`${config.apiUrl}${path}`, {
         ...init,
-        headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json", ...init?.headers },
         cache: "no-store",
         signal,
       });
     } catch {
       throw signal.aborted ? timedOut() : new OverpayError(`Overpay could not be reached for ${label}`, true);
     }
+    if (sent) sent.replayed = res.headers.get("Idempotent-Replayed") === "true";
     const body: unknown = await res.json().catch(() => undefined);
     if (signal.aborted) throw timedOut();
     if (res.status === 401) throw new OverpayAuthError("Overpay refused the API key");
@@ -86,31 +61,35 @@ export function createLiveClient({ config, fetch: f = fetch, pollMs = 1000, time
     return parsed.data;
   }
 
-  return {
-    async infer({ model, prompt }) {
-      const deadline = Date.now() + timeoutMs;
-      const created = await call("/orders", CreateOrderResponseSchema, deadline, {
-        method: "POST",
-        body: JSON.stringify({
-          listing_id: AI_INFERENCE_LISTING_ID,
-          buyer_note: JSON.stringify({ model, prompt }),
-          pay: "merchant_credits",
-        }),
-      });
-      const payment = created.payment?.status;
-      if (payment !== "fully_paid" && payment !== "already_paid") throw creditsError(created.payment?.code ?? payment);
-      let order = created.data;
-      while (order.fulfillment_status !== "delivered") {
-        if (DONE_WITHOUT_OUTPUT.has(order.fulfillment_status)) {
-          const reason = order.rejection?.reason_code ?? order.fulfillment_error;
-          throw new OverpayOutputError(`Overpay order ${order.fulfillment_status}: ${safe(reason)}`, reason === UPSTREAM_DOWN);
-        }
-        if (Date.now() >= deadline) throw new OverpayTimeoutError(`Overpay order ${safe(order.id)} not delivered in ${timeoutMs / 1000} s`);
-        await new Promise((r) => setTimeout(r, pollMs));
-        order = (await call(`/orders/${encodeURIComponent(order.id)}`, OrderResponseSchema, deadline)).data;
+  async function order({ model, prompt }: InferInput, deadline: number, key: string | undefined, sent: Sent): Promise<InferResult> {
+    const created = await call("/orders", CreateOrderResponseSchema, deadline, {
+      method: "POST",
+      headers: key ? { "Idempotency-Key": key } : {},
+      body: JSON.stringify({
+        listing_id: AI_INFERENCE_LISTING_ID,
+        buyer_note: JSON.stringify({ model, prompt }),
+        pay: "merchant_credits",
+      }),
+    }, sent);
+    const payment = created.payment?.status;
+    if (payment !== "fully_paid" && payment !== "already_paid") throw creditsError(created.payment?.code ?? payment);
+    sent.accepted = true;
+    let placed = created.data;
+    while (placed.fulfillment_status !== "delivered") {
+      if (DONE_WITHOUT_OUTPUT.has(placed.fulfillment_status)) {
+        const reason = placed.rejection?.reason_code ?? placed.fulfillment_error;
+        throw new OverpayOutputError(`Overpay order ${placed.fulfillment_status}: ${safe(reason)}`, reason === UPSTREAM_DOWN);
       }
-      return resultFromOrder(order, model);
-    },
+      if (Date.now() >= deadline) throw new OverpayTimeoutError(`Overpay order ${safe(placed.id)} not delivered in ${timeoutMs / 1000} s`);
+      await new Promise((r) => setTimeout(r, pollMs));
+      placed = (await call(`/orders/${encodeURIComponent(placed.id)}`, OrderResponseSchema, deadline)).data;
+    }
+    return resultFromOrder(placed, model);
+  }
+  const infer = oncePerCall(order);
+
+  return {
+    infer: (input) => infer(input, Date.now() + timeoutMs),
 
     async balance() {
       const { data } = await call("/merchant_credits", MerchantCreditsResponseSchema, Date.now() + timeoutMs);

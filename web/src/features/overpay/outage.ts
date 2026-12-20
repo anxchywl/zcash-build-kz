@@ -1,4 +1,4 @@
-import { OverpayError } from "./live";
+import { OverpayError } from "./errors";
 import type { OverpayClient } from "./schema";
 
 /** An old failure says nothing about now, so it stops counting by itself. */

@@ -144,6 +144,16 @@ describe("withPaywall", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("every 402 names the payment link and the call in WWW-Authenticate", async () => {
+    const first = await POST(request({ text: "hi" }));
+    const { uri, callId } = PaymentChallengeSchema.parse(await first.json()).accepts[0].extra;
+    const expected = `Zcash-ZIP321 uri="${uri}", call="${callId}"`;
+    expect(first.headers.get("www-authenticate")).toBe(expected);
+    const unpaid = await POST(request({ text: "hi" }, { payment: header(callId) }));
+    expect(unpaid.status).toBe(402);
+    expect(unpaid.headers.get("www-authenticate")).toBe(expected);
+  });
+
   it("402: retry before paying, and underpaid shows the missing zatoshi", async () => {
     const id = await issue();
     let res = await POST(request({ text: "hello" }, { payment: header(id) }));

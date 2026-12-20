@@ -48,3 +48,8 @@ export function toChallenge(call: Call, description: string): PaymentChallenge {
     ],
   });
 }
+
+/** WWW-Authenticate of every 402, so a client can find the payment link without knowing our body. */
+export function authenticateHeader({ accepts: [{ extra }] }: PaymentChallenge): string {
+  return `Zcash-ZIP321 uri="${extra.uri}", call="${extra.callId}"`;
+}

@@ -10,8 +10,8 @@ export {
   OverpayError,
   OverpayOutputError,
   OverpayTimeoutError,
-  createLiveClient,
-} from "./live";
+} from "./errors";
+export { createLiveClient } from "./live";
 export { createFixtureClient } from "./fixture";
 export { isModelDown, watchOutages } from "./outage";
 export type { InferInput, InferResult, OverpayClient } from "./schema";
