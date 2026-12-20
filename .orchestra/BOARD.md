@@ -20,6 +20,13 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 ~16:20. **`core-44-code-tidy`, from Max: a clean, readable repo, by 18:30.** After core-43. In `web/` only, no behaviour change, tests stay green:
+  - remove unused files, exports, npm scripts and dependencies (check with `tsc --noUnusedLocals --noUnusedParameters --noEmit` and grep; no new tool in package.json); stale comments and any TODO left in code;
+  - files over about 200 lines: split only where it is a clean cut;
+  - `docs/evidence.json`: add the payer of each entry (`agent`, `mcp` or `wallet`) through the export, not by hand, if the store has it; else say so;
+  - the example settings file in `web/`: every variable the code reads is listed once with a plain comment.
+  Not README.md, docs/*.md or `.orchestra/` (api-23 tidies those). Report what you removed and the test counts.
+- Dec 20 ~16:20. Branches `pkg/ui-2c-shared` and `pkg/ui-4b-shared` (Nurs, Dec 19, superseded by api-16 and api-17) are deleted on GitHub; the moderator keeps local copies. After the freeze the moderator also deletes the `status/*` branches.
 - Dec 20 ~16:05. **`core-43-redact-txid`, small, by 17:30.** `features/overpay/redact.ts` masks any run of 32+ hex digits as `[secret]`, so a txid or a block hash pasted into the text is masked too. Keep masking real secrets, but leave a 64-hex run alone when the text around it names it (txid, tx, hash, block) or when it is a lone 64-hex token in a sentence about a transaction; pick the simplest rule that tests well and say which. Tests with true and false positives. One branch, push when green.
 - Dec 20 ~16:05. Moderator runs `judge` and `qa` now on `d36f28a`; findings land here as notes before 17:00. Your 18:00 run stays as the final check.
 - Dec 20 ~16:00. **`verify:judge` merged** (16 of 16 pass on the live site). **Branch renamed: keep working on `pkg/core-42-agent-checks`** (`git fetch && git checkout -B pkg/core-42-agent-checks origin/pkg/core-42-agent-checks`). The old branch is deleted from GitHub; do not push it again.
