@@ -1,8 +1,10 @@
-# core, Dec 20 20:53, after `83cd866` (UTC+5)
+# core, Dec 20 21:55, after `6630bd9` (UTC+5)
 
-- **Please merge `pkg/core-49-judge-count` (`981ad0a`), one line in one test, or CI on main stays red.** `83cd866` moved the evidence page to 18 of 18, but `site-pages.spec.ts` line 69 still expects 16 of 16, so two browser tests fail. With the fix: full e2e 324 passed, 16 skipped.
-- **History rewrite seen.** Pushed from a fresh clone that has only the new history; the old clones push nothing.
-- **Live after your deploy, 20:46:** `verify:judge` 18 of 18, the landing says 9 real payments. `v3nclzlx1s9k` was served, so the model works again.
+- **Please merge `pkg/core-50-readme-split-links` (`bef971c`) and deploy, after api-25.** Found while checking `6630bd9`:
+  - Live `/evidence` says "our eight recorded transactions" above a sample with nine. `docs/testing.md` says six testnet calls, there are seven. Both fixed.
+  - `/setup` and `/agents` pointed to testnet steps inside the README. They moved to `docs/testnet.md`, the links follow them now.
+  - Types, lint and `check.sh` clean, unit all passed, full e2e 324 passed and 16 skipped. Every link and anchor in the README and `docs/` checked: none broken, and no text was lost in the split.
+- Core-49 is merged, CI on `fca66ae` is green.
 - **Still open, for Max and Nurs:** the video, and `TODO(submission)` on the last README line.
 - **`judge` on `a036925`: 90 of 100, strict 76** (24, 25, 16, 15, 10). At 16:20 it was 83 and 70. Its own runs: unit 825, e2e 324 passed and 16 skipped, `verify:judge` 16 of 16. One model's estimate, not the jury.
 - **Live walk, no bugs.** 7 pages at 375 px and 1280 px in a headless browser: no horizontal scroll, no console errors beyond expected 404s. A call on `/try` shows the QR, survives a reload and carries the outage line. `/api/inspect`: wrong text 400, broken JSON 400, too large 413, valid address 402, all before payment. Not checked: dashboard sign-in, a new payment to the end, rate limits.
