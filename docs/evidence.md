@@ -33,6 +33,8 @@ The last call, `a5tdeap75g2c`, is a translation into Kazakh; the others are summ
 
 The first call was paid before the live server had its Overpay key, so the server answered 502 and kept the payment. The same call id was sent again later and got its summary with no second payment.
 
+The run in the video, on December 20, 2026: `npm run agent` paid call `v3nclzlx1s9k` with [`0f1db47996357df6732d9f55d1e34c5e41efb287624fb9c8c9b6f2b29616d6c3`](https://api.testnet.zecblock.com/v1/transactions/0f1db47996357df6732d9f55d1e34c5e41efb287624fb9c8c9b6f2b29616d6c3), height 4765236, 100000 zat, and the server saw it 1 s after the 402. At that hour Overpay rejected every order, for every model we tried, so the call is paid but not served, and it is not in the table or in `evidence.json`, which hold served calls only. The server keeps the payment, and the same call id can still be served later with no second payment.
+
 "Seen after" counts from the moment the 402 was issued to the moment the server first saw the payment, so it includes the time the payer took to pay.
 
 ## Mainnet sale and top-up
