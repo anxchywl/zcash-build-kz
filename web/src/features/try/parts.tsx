@@ -29,8 +29,8 @@ export function Amount({ zat, network }: { zat: number; network: Network }) {
   );
 }
 
-/** Enough of both ends to compare with what the wallet shows. */
-const shorten = (value: string) => (value.length > 36 ? `${value.slice(0, 22)}...${value.slice(-10)}` : value);
+/** Both ends, short enough for one line in the panel of a 320 px phone. */
+const shorten = (value: string) => (value.length > 29 ? `${value.slice(0, 18)}...${value.slice(-8)}` : value);
 
 /** Shows the value shortened and copies it whole. */
 export function Mono({ value, copyLabel }: { value: string; copyLabel: string }) {

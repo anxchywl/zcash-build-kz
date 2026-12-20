@@ -149,7 +149,7 @@ test("shows the missing zatoshi and asks only for the rest", async ({ page }) =>
   await expect(qr(page).or(receipt(page))).toBeVisible();
   await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveAttribute("href", uri);
   // shown shortened, copied and opened whole
-  await expect(page.getByText(`${uri.slice(0, 22)}...${uri.slice(-10)}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${uri.slice(0, 18)}...${uri.slice(-8)}`, { exact: true })).toBeVisible();
 });
 
 test("offers a new request when the call expired", async ({ page }) => {
