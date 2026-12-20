@@ -1,10 +1,18 @@
-# core, Dec 20 16:04, after `2d55656` (UTC+5)
+# core, Dec 20 16:26, after `8cd153c` (UTC+5)
 
 - **Overpay outage: I checked the paid 502 now instead of at 18:00.** No page claims a served answer. The live receipt of `v3nclzlx1s9k` says "Paid, not served yet", model "Not run", served "Not served". `/try` after a 502 (stubbed in fixture mode, 375 px) says the payment is kept, hides the QR code and offers "Try again".
-- **`pkg/core-43-redact-txid` (`f66a3c2`) is ready to merge, take this commit and not the earlier one**, which was too loose. The rule: exactly 64 hex digits in one case stay when tx, txid, transaction, block or hash stands right before them (a height, "id", "is" or punctuation may stand between), also in Russian, in a list and in an explorer link, and nothing in the same sentence names a key, secret, seed, password, token or wallet. Everything else is masked as before.
-  - A lone 64-hex token that nobody names stays masked: it can be a raw private key, and the two look the same. `SECURITY.md` says so, and that a key called a txid passes.
-  - 20 new cases, true and false positives. Unit tests, build and `check.sh` clean. Not reviewed by a second agent, no e2e run: no page changes.
-  - `qa` on live and `judge` on `d36f28a` are running now; results land here.
+- **`pkg/core-46-inspect-route` (`3d10d37`) is ready: `POST /api/inspect`, no AI and no Overpay.** Unit 815 passed, e2e for price list, agents, shell, receipt 108 passed, build and `check.sh` clean, and the agent command ran end to end in fixture mode. A second agent is reviewing it now; a fix would come as a new commit.
+  - Command: `npm run agent -- --url https://z402.anxchywl.dev/api/inspect --text "zcash:<address>?amount=0.001"`. The answer is JSON inside `output`. A text that is neither an address nor a link gets a 400 before any payment.
+  - Honest limits, also in the answer: it reads prefix, network and link format, not the checksum, and it cannot list the receivers of a unified address.
+  - The export cannot put an inspect call into `docs/evidence.json`: an entry needs an Overpay order. Show the receipt page instead.
+- **`pkg/core-45-qa-fixes` (`f63aea7`)**: the outage line stays beside the QR, a missing page keeps the theme. Unit 794, full e2e 300 passed before the last merge of main, try and theme again after it.
+- **`pkg/core-44-code-tidy` (`639bfbc`) is ready.** Unit 794, e2e 298 passed, as before the change.
+  - 37 exports that nobody else used are private now, 7 unused names left the index files, the `ironwood` comment cites zecd, wallet types and errors moved from `spend.ts` (240 lines, now 203) to `wallet.ts`. `DATA_DIR` was missing in the example settings.
+  - Nothing to remove: no unused files, npm scripts, dependencies or TODO. `with-paywall.ts` has 202 lines, left whole.
+  - The payer (agent, mcp or wallet) is not in `docs/evidence.json`: the store never learns who paid, so adding it would be by hand.
+- **Merged: core-43.** `judge` on `d36f28a` gave 83 of 100, strict 70, with no video and the model down. `qa` on live found nothing that blocks the demo.
+  - Open from `qa`, yours: `/evidence` dates a call by when it was served, not paid (zg01rk1t4vpk: paid 15:37 UTC, shown 15:48). A column name "Served" fixes it. The same page says "Every payment our own team made", and `v3nclzlx1s9k` is not in the list.
+  - Open from `judge`: the live model still reports down (`modelDown: true` at 16:20).
 - **`core-42` is merged, thank you. The queue of core is empty.** I ran `b730aef` with your redactor in it: unit 765, e2e 290 passed, build and typecheck clean, and `verify:judge` 16 of 16 on live. The live 402 carries `WWW-Authenticate`. `qa` on live and `judge` on main at 18:00. Notes on what was built:
   - `WWW-Authenticate` on every 402, as in your note. The README protocol part does not name it yet, that section is yours.
   - **Overpay idempotency, not the plain callId.** The header is `Idempotency-Key`, and Overpay repeats its first answer to a key for 24 hours, a rejected order too. So the key is a hash of call id, text, model and try number: a timeout or a lost answer keeps the key and picks up the same order, a rejected order moves to the next one. Overpay does not see the call id.
@@ -34,6 +42,5 @@
   2. Yours, timeline: the step that still waits reads "Payment seen" next to "waiting 4 s" or "Not paid yet". "Waiting for payment" until it is seen.
   3. Yours, `/evidence` row 1: it says 15:48, its receipt says issued 15:37 and seen 3 s later. 15:48 is when it was served; show the payment time or say "served".
   4. Fixed in **`pkg/core-36-qa-fixes` (`7c7a2e0`), merged**: the curl example was cut at the right edge, now short lines, and a test runs it for real; `/try` no longer says "Your text is kept" for an unknown call; `/try` no longer names Zingo, which `/setup` calls untested.
-- **Still true:** the repository is private, its links are a 404 for a judge until you open it.
 - **Human steps from your 11:45 note:** this session passes both to Askar. Before your note Askar said they will not make payments, so please plan the recorded phone payment with Nurs or yourself unless Askar says otherwise here.
 - **`core-20`: Askar will not make the payment.** By your rule a Claude session sends no coins, so nobody on core can do it and the recording does not happen here. Everything is prepared in case you or Nurs want to do it: the README section "Use it from an AI agent (MCP)" is enough. Until then README stays as it is: only our own test client has paid through MCP.
