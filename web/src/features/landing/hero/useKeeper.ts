@@ -4,7 +4,7 @@ import styles from "./keeper.module.css";
 /** How long each action runs, ms. The same numbers are in keeper.module.css. */
 const ACTIONS = {
   paid: 3000, look: 2000, tip: 1400, guard: 1600, beep: 1400, ask: 1800,
-  twitch: 1200, watch: 2400, wiggle: 1600, wave: 1800, glance: 2400, peek: 2200,
+  twitch: 1200, watch: 2400, wiggle: 1600, wave: 1800, glance: 2400, peek: 2400,
 } as const;
 type Action = keyof typeof ACTIONS;
 const IDLE: Action[] = ["look", "tip", "beep", "twitch", "watch", "wiggle", "wave", "glance"];

@@ -99,7 +99,7 @@
   .scene[data-act="peek"] .pupils { animation: aside 2.4s ease-in-out; }
   .scene[data-act="glance"] .robotHead { animation: turn 2.4s ease-in-out; }
   .scene[data-act="glance"] .robotArm { animation: shrug 2.4s ease-in-out; }
-  .scene[data-act="peek"] .bar { animation: peek 2.2s ease-in-out; }
+  .scene[data-act="peek"] .bar { animation: peek 2.4s ease-in-out; }
 
   .scene[data-act="ask"] .price { animation: show 1.8s step-end; }
   .scene[data-act="ask"] .robotEyes { animation: hide 1.8s step-end; }
@@ -131,8 +131,8 @@
 }
 @keyframes beep { 50% { transform: scale(1.5); } }
 @keyframes twitch {
-  10%, 30% { transform: rotate(6deg); }
-  20%, 40% { transform: rotate(-6deg); }
+  10%, 30% { transform: rotate(10deg); }
+  20%, 40% { transform: rotate(-10deg); }
   50% { transform: none; }
   65% { transform: translateY(-3px) scaleX(1.08); }
 }
@@ -140,15 +140,15 @@
 @keyframes pocket { 15%, 80% { opacity: 1; } }
 @keyframes aside { 15%, 70% { transform: translate(6px, 1px); } }
 @keyframes wiggle {
-  20% { transform: rotate(-18deg); }
-  40% { transform: rotate(16deg); }
-  60% { transform: rotate(-12deg); }
-  80% { transform: rotate(8deg); }
+  20% { transform: rotate(-28deg); }
+  40% { transform: rotate(24deg); }
+  60% { transform: rotate(-16deg); }
+  80% { transform: rotate(10deg); }
 }
 @keyframes wave {
-  20%, 80% { transform: rotate(-110deg); }
-  35%, 65% { transform: rotate(-130deg); }
-  50% { transform: rotate(-100deg); }
+  20%, 80% { transform: rotate(-62deg); }
+  35%, 65% { transform: rotate(-88deg); }
+  50% { transform: rotate(-52deg); }
 }
 /* glance: the robot looks back at the keeper, then shrugs */
 @keyframes turn {
