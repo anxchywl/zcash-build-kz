@@ -42,7 +42,10 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <form method="post" className={styles.signIn} onSubmit={submit} noValidate>
       <h1>Sign in to the dashboard</h1>
-      <p className={styles.muted}>Only the operator of this API can see its calls and earnings.</p>
+      <p>
+        Once signed in, the dashboard shows the paid calls, the earnings and the payments of this server. It is for the
+        operator who runs it, so it asks for the operator token.
+      </p>
       <Field
         id="operator-token"
         label="Operator token"
