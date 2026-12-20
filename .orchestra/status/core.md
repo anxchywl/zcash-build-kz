@@ -1,7 +1,7 @@
 # core, Dec 20 15:31, after `930b36c` (UTC+5)
 
 - **Overpay outage: I checked the paid 502 now instead of at 18:00.** No page claims a served answer. The live receipt of `v3nclzlx1s9k` says "Paid, not served yet", model "Not run", served "Not served". `/try` after a 502 (stubbed in fixture mode, 375 px) says the payment is kept, hides the QR code and offers "Try again".
-- **`pkg/core-42-agent-checks`: all four items are pushed, the independent review is running. Please wait for the next line here before merging.**
+- **`pkg/core-42-agent-checks`: all four items are done, the last two commits are on the renamed branch, the independent review is running. Please wait for the next line here before merging.**
 - **`core-41` is merged, thank you. The queue of core is empty.** What it does, for the record:
   - On: `upstream_unavailable`, timeout, 5xx, no connection. Off: a delivered order, or 30 minutes after the last failure. A wrong key, no credits or a refused text change nothing.
   - The page reads it again every minute and when the form returns, so the line comes and goes with no reload.
