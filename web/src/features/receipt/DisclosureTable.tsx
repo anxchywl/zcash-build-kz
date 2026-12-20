@@ -18,20 +18,21 @@ export function DisclosureTable() {
       <h2 id="disclosure" className={styles.heading}>
         What Zcash hides and what still leaks
       </h2>
-      <table className={table.table}>
-        <thead>
-          <tr>
-            <th scope="col">Detail</th>
-            <th scope="col">On the public chain</th>
-            <th scope="col">Who can still see it</th>
+      {/* explicit roles: the stacked phone layout drops the native table semantics */}
+      <table className={table.table} role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Detail</th>
+            <th scope="col" role="columnheader">On the public chain</th>
+            <th scope="col" role="columnheader">Who can still see it</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {ROWS.map(({ what, chain, seenBy }) => (
-            <tr key={what}>
-              <th scope="row">{what}</th>
-              <td data-column="On the public chain">{chain}</td>
-              <td data-column="Who can still see it">{seenBy}</td>
+            <tr key={what} role="row">
+              <th scope="row" role="rowheader">{what}</th>
+              <td role="cell" data-column="On the public chain">{chain}</td>
+              <td role="cell" data-column="Who can still see it">{seenBy}</td>
             </tr>
           ))}
         </tbody>

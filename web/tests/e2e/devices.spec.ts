@@ -50,7 +50,7 @@ async function measure(page: Page): Promise<{ scroll: number; problems: Problem[
     const skipped = (el: Element) => el.closest('[aria-hidden="true"]') !== null;
     const inScroller = (el: Element) => {
       for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-        if (["auto", "scroll", "hidden"].includes(getComputedStyle(p).overflowX)) return true;
+        if (["auto", "scroll"].includes(getComputedStyle(p).overflowX)) return true;
       }
       return false;
     };
