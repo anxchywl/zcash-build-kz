@@ -17,7 +17,8 @@ const BLOCK_WAIT = { totalMs: 9_000, pollMs: 1_000 };
 // listtransactions sets no maximum of its own. A small count would hide an older payment behind
 // newer ones, and a hidden payment looks like one that never arrived.
 const LIST_COUNT = 1_000_000;
-// Payments to an Orchard receiver are reported as "ironwood" since NU6.3.
+// On testnet zecd reports our payments to Orchard-only addresses in a pool named "ironwood". No zecd
+// documentation defines the name, so it counts as a shielded pool next to Orchard.
 const SHIELDED_POOLS = ["orchard", "ironwood"];
 
 const ReadyzSchema = z.object({
