@@ -1,7 +1,4 @@
 .scene {
-  --ink: var(--color-text);
-  --coat: color-mix(in srgb, var(--color-primary) 45%, var(--color-surface));
-  --uniform: color-mix(in srgb, var(--color-primary) 80%, var(--color-surface));
   width: 100%;
   max-width: 420px;
   margin-inline: auto;
@@ -22,12 +19,13 @@
 .robotHappy {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 3.5;
+  stroke-width: var(--stroke);
 }
 
 .coat,
 .belt,
 .paper,
+.band,
 .hat,
 .badge,
 .shieldFace,
@@ -36,26 +34,30 @@
 .coinFace,
 .stripe {
   stroke: var(--ink);
-  stroke-width: 3.5;
+  stroke-width: var(--stroke);
 }
 
 .coat { fill: var(--coat); }
 .hat,
 .belt { fill: var(--uniform); }
-.paper { fill: var(--color-surface); }
+.paper { fill: var(--paper); }
+.band { fill: var(--band); }
 .badge,
 .antenna,
 .coinFace,
-.stripe { fill: var(--color-accent); }
-.shieldFace { fill: var(--color-primary); }
-.shieldRim { fill: none; stroke: var(--color-accent); stroke-width: 3.5; }
-.robotBody { fill: var(--color-border); }
+.stripe { fill: var(--gold); }
+.shieldFace { fill: var(--shield); }
+.shieldRim { fill: none; stroke: var(--gold); stroke-width: var(--stroke); }
+.robotBody { fill: var(--robot); }
 .screen,
 .pupils,
 .moustache { fill: var(--ink); }
 
+.chain { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.watch { opacity: 0; }
+
 .keyhole { fill: var(--color-on-primary); }
-.keyslot { stroke: var(--color-on-primary); stroke-width: 3.5; }
+.keyslot { stroke: var(--color-on-primary); stroke-width: var(--stroke); }
 .coinMark { fill: none; stroke: var(--color-on-accent); stroke-width: 2.5; }
 .robotEyes { stroke: var(--color-bg); stroke-width: 5; }
 .robotHappy { stroke: var(--color-bg); }
@@ -72,6 +74,9 @@
 .robot { transform-origin: 327px 262px; }
 .antenna { transform-origin: 327px 109px; }
 .robotHead { transform-origin: 327px 186px; }
+.moustache { transform-origin: 113px 170px; }
+.mast { transform-origin: 327px 128px; }
+.robotArm { transform-origin: 360px 204px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .gaze { transition: transform 120ms ease-out; }
@@ -82,6 +87,18 @@
   .scene[data-act="guard"] .shield { animation: guard 1.6s ease-in-out; }
   .scene[data-act="beep"] .robotHead { animation: nod 1.4s ease-in-out; }
   .scene[data-act="beep"] .antenna { animation: beep 0.7s ease-in-out 2; }
+
+  .scene[data-act="twitch"] .moustache { animation: twitch 1.2s ease-in-out; }
+  .scene[data-act="watch"] .hand { animation: check 2.4s ease-in-out; }
+  .scene[data-act="watch"] .watch { animation: pocket 2.4s ease-in-out; }
+  .scene[data-act="watch"] .pupils { animation: aside 2.4s ease-in-out; }
+  .scene[data-act="wiggle"] .mast { animation: wiggle 1.6s ease-in-out; }
+  .scene[data-act="wave"] .robotArm { animation: wave 1.8s ease-in-out; }
+  .scene[data-act="glance"] .pupils,
+  .scene[data-act="peek"] .pupils { animation: aside 2.4s ease-in-out; }
+  .scene[data-act="glance"] .robotHead { animation: turn 2.4s ease-in-out; }
+  .scene[data-act="glance"] .robotArm { animation: shrug 2.4s ease-in-out; }
+  .scene[data-act="peek"] .bar { animation: peek 2.4s ease-in-out; }
 
   .scene[data-act="ask"] .price { animation: show 1.8s step-end; }
   .scene[data-act="ask"] .robotEyes { animation: hide 1.8s step-end; }
@@ -112,6 +129,34 @@
   45% { transform: rotate(5deg); }
 }
 @keyframes beep { 50% { transform: scale(1.5); } }
+@keyframes twitch {
+  10%, 30% { transform: rotate(10deg); }
+  20%, 40% { transform: rotate(-10deg); }
+  50% { transform: none; }
+  65% { transform: translateY(-3px) scaleX(1.08); }
+}
+@keyframes check { 20%, 80% { transform: rotate(-24deg); } }
+@keyframes pocket { 15%, 80% { opacity: 1; } }
+@keyframes aside { 15%, 70% { transform: translate(6px, 1px); } }
+@keyframes wiggle {
+  20% { transform: rotate(-28deg); }
+  40% { transform: rotate(24deg); }
+  60% { transform: rotate(-16deg); }
+  80% { transform: rotate(10deg); }
+}
+@keyframes wave {
+  20%, 80% { transform: rotate(-62deg); }
+  35%, 65% { transform: rotate(-88deg); }
+  50% { transform: rotate(-52deg); }
+}
+/* glance: the robot looks back at the keeper, then shrugs */
+@keyframes turn {
+  20%, 45% { transform: rotate(-6deg); }
+  55%, 75% { transform: translateY(4px); }
+}
+@keyframes shrug { 55%, 75% { transform: rotate(-35deg); } }
+/* peek: the bar lifts a little with no coin and comes down, so it never reads as a payment */
+@keyframes peek { 25%, 60% { transform: rotate(-12deg); } }
 
 /* paid: the coin flies to the hand (0 to 25%) and behind the shield (to 40%), the bar goes up, the agent hops, the bar comes down */
 @keyframes toss {

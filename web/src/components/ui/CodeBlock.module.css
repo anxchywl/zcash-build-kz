@@ -1,12 +1,12 @@
 /* code colors live only here; each is at least 4.5:1 on --code-bg */
 .block {
   --code-bg: light-dark(#f0f4fa, var(--color-surface));
-  --code-bar: light-dark(#e5ebf4, #1a2439);
-  --code-comment: light-dark(#566174, #9ca8ba);
-  --code-string: light-dark(#1c6b4a, #5cc596);
-  --code-key: light-dark(#2459a8, #9db7e0);
+  --code-bar: light-dark(#e5ebf4, #242219);
+  --code-comment: light-dark(#566174, #a39d92);
+  --code-string: light-dark(#1c6b4a, #86b89c);
+  --code-key: light-dark(#2459a8, #d8d1c4);
   --code-number: light-dark(#8a4b08, #e8b65a);
-  --code-keyword: light-dark(#6b3fa0, #c3a6f0);
+  --code-keyword: light-dark(#6b3fa0, #d9a98f);
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);

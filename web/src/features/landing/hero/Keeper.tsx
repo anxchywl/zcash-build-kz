@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { Robot } from "./Robot";
 import { useKeeper } from "./useKeeper";
 import styles from "./keeper.module.css";
+import palette from "./palette.module.css";
 
 const STRIPES = [0, 1, 2, 3, 4];
 
@@ -13,7 +14,7 @@ export function Keeper() {
   useKeeper(scene);
 
   return (
-    <div className={styles.scene} ref={scene} aria-hidden="true" data-testid="keeper">
+    <div className={`${styles.scene} ${palette.scene}`} ref={scene} aria-hidden="true" data-testid="keeper">
       <svg viewBox="0 0 420 290" className={styles.svg}>
         <path d="M6 262H414" className={styles.line} />
         <Robot />
@@ -68,13 +69,19 @@ export function Keeper() {
           <g className={styles.hand}>
             <path d="M162 184C176 186 186 180 192 168" className={styles.limb} />
             <path d="M186 168C188 174 196 174 200 167" className={styles.line} />
+            {/* a pocket watch, paper and ink so it never reads as the coin */}
+            <g className={styles.watch}>
+              <path d="M193 167L188 186" className={styles.chain} />
+              <circle cx="193" cy="157" r="10" className={styles.paper} />
+              <path d="M193 151V157L197 159" className={styles.chain} />
+            </g>
           </g>
         </g>
 
         <rect x="206" y="206" width="18" height="56" rx="3" className={styles.coat} />
         <g className={styles.bar} data-bar>
           {STRIPES.map((i) => (
-            <path key={i} d={`M${222 + i * 36} 212h36v14h-36Z`} className={i % 2 ? styles.paper : styles.stripe} />
+            <path key={i} d={`M${222 + i * 36} 212h36v14h-36Z`} className={i % 2 ? styles.band : styles.stripe} />
           ))}
           <circle cx="215" cy="219" r="13" className={styles.belt} />
         </g>

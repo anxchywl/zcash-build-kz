@@ -2,9 +2,14 @@ import { useEffect, type RefObject } from "react";
 import styles from "./keeper.module.css";
 
 /** How long each action runs, ms. The same numbers are in keeper.module.css. */
-const ACTIONS = { paid: 3000, look: 2000, tip: 1400, guard: 1600, beep: 1400, ask: 1800 } as const;
+const ACTIONS = {
+  paid: 3000, look: 2000, tip: 1400, guard: 1600, beep: 1400, ask: 1800,
+  twitch: 1200, watch: 2400, wiggle: 1600, wave: 1800, glance: 2400, peek: 2400,
+} as const;
 type Action = keyof typeof ACTIONS;
-const IDLE: Action[] = ["look", "tip", "beep"];
+const IDLE: Action[] = ["look", "tip", "beep", "twitch", "watch", "wiggle", "wave", "glance"];
+/** The keeper lifts the bar a little, sees no coin and lowers it: about one idle action in ten. */
+const RARE: Action = "peek";
 const BLINK = 200;
 /** An idle action that a payment interrupts runs to its end this many times faster. */
 const HURRY = 4;
@@ -70,7 +75,8 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
     const scheduleNext = () => {
       timers.next = window.setTimeout(() => {
         const choices = IDLE.filter((action) => action !== last);
-        if (!node.dataset.act) play(choices[Math.floor(Math.random() * choices.length)]);
+        const rare = last !== RARE && Math.random() < 0.1;
+        if (!node.dataset.act) play(rare ? RARE : choices[Math.floor(Math.random() * choices.length)]);
         scheduleNext();
       }, between(9000, 15000));
     };

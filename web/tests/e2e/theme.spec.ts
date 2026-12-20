@@ -4,7 +4,7 @@ const theme = (page: Page) => page.locator("html").getAttribute("data-theme");
 const stored = (page: Page) => page.evaluate(() => localStorage.getItem("zatoll-theme"));
 const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const LIGHT = "rgb(245, 247, 250)";
-const DARK = "rgb(11, 18, 32)";
+const DARK = "rgb(20, 19, 17)";
 
 // The paywall allows 10 new calls a minute per address, so every test calls from its own.
 test.beforeEach(async ({ page }) => {
