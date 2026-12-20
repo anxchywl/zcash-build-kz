@@ -25,6 +25,10 @@ export function Evidence() {
           Every payment our own team made to test and run Zatoll, with its transaction on a public explorer. Payments by
           anyone else are never listed.
         </p>
+        <p>
+          These are our own payments, published on purpose so anyone can check them on the chain. A normal receipt
+          never shows the txid.
+        </p>
       </div>
       {rows.length === 0 ? (
         <p>No payments are published yet.</p>
