@@ -567,7 +567,10 @@ test("the outage line follows the service with no reload, for a second call and 
   await page.goBack();
   await expect(line).toBeVisible();
 
-  modelDown = false;
+  // a node that went down hides neither the news about the model nor the known source
+  await page.unroute("**/api/health");
+  await page.route("**/api/health", (route) => route.fulfill({ status: 503, json: { ok: false, error: "down", modelDown: false } }));
   await page.clock.fastForward(61_000);
   await expect(line).toHaveCount(0);
+  await expect(main(page).getByText("Fixture data")).toBeVisible();
 });

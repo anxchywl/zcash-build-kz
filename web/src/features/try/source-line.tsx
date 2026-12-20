@@ -12,23 +12,27 @@ export type ChainSource = ChainStatus | "unavailable" | null;
 
 export type Health = { source: ChainSource; modelDown: boolean };
 
-async function readHealth(): Promise<Health> {
+/** modelDown is undefined when the server did not say. */
+async function readHealth(): Promise<Partial<Health> & Pick<Health, "source">> {
   try {
     const res = await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
     const body = (await res.json()) as { chain?: ChainStatus; modelDown?: boolean };
-    return { source: body.chain ?? "unavailable", modelDown: body.modelDown === true };
+    return { source: body.chain ?? "unavailable", modelDown: body.modelDown };
   } catch {
-    return { source: "unavailable", modelDown: false };
+    return { source: "unavailable" };
   }
 }
 
-/** Keeps reading while the page is open, so an outage line comes and goes by itself. A failed read keeps a known source. */
-export function useHealth(): Health & { refresh: () => Promise<Health> } {
+/** Keeps reading while the page is open, so an outage line comes and goes by itself. What a read does not say stays as it was. */
+export function useHealth(): Health & { refresh: () => Promise<unknown> } {
   const [health, setHealth] = useState<Health>({ source: null, modelDown: false });
 
   const refresh = useCallback(async () => {
     const next = await readHealth();
-    setHealth((old) => (next.source === "unavailable" && old.source !== null ? old : next));
+    setHealth((old) => ({
+      source: next.source === "unavailable" ? (old.source ?? next.source) : next.source,
+      modelDown: next.modelDown ?? old.modelDown,
+    }));
     return next;
   }, []);
 
