@@ -1,13 +1,13 @@
 /* The mascots' colours. Light mixes the site tokens; dark has its own warm set from the same palette,
-   so the scene does not glare on graphite: a softer outline, stone keeper, lifted graphite robot, muted gold. */
+   so the scene does not glare on graphite: a softer outline, dark fills under a light line, like ink on graphite, muted gold. */
 .scene {
-  --ink: light-dark(var(--color-text), #b3ac9f);
-  --coat: light-dark(color-mix(in srgb, var(--color-primary) 45%, var(--color-surface)), #8a8377);
-  --uniform: light-dark(color-mix(in srgb, var(--color-primary) 80%, var(--color-surface)), #6b655b);
+  --ink: light-dark(var(--color-text), #c9c2b5);
+  --coat: light-dark(color-mix(in srgb, var(--color-primary) 45%, var(--color-surface)), #3b372f);
+  --uniform: light-dark(color-mix(in srgb, var(--color-primary) 80%, var(--color-surface)), #2e2b25);
   --shield: var(--color-primary);
-  --paper: light-dark(var(--color-surface), #26241f);
-  --band: light-dark(var(--color-surface), #a39d92);
-  --robot: light-dark(var(--color-border), #3d3a34);
+  --paper: light-dark(var(--color-surface), #1d1b17);
+  --band: light-dark(var(--color-surface), #5a554b);
+  --robot: light-dark(var(--color-border), #34312b);
   --gold: light-dark(var(--color-accent), #c9a24a);
   --stroke: 3.5;
 }
