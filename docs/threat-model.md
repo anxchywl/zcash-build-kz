@@ -80,7 +80,7 @@ When a paid call fails, the server log names its call id and a short reason, nev
 
 ## The text and the output
 
-- The server does not store the text. It stores a SHA-256 hash of the request. The hash has no salt, so someone who steals the store could test guesses of a short text against it.
+- The server does not store the text. It stores an HMAC-SHA256 of the request, keyed with `REQUEST_HASH_KEY`, so someone who steals the store cannot test guesses of a text against it without the key too. With no key set, each server process makes a random one; a paid retry after a restart then answers `409`.
 - The output is stored so that a retry gets the same answer. It is deleted 24 hours after serving (`PURGE_AFTER_HOURS`). The deletion happens the next time the store is read or written, not on a timer.
 - Overpay and the model provider receive the text and produce the output. Their own retention rules apply, and we do not control them.
 - The text goes to the model between markers, with an instruction to treat it as content. This lowers the risk of prompt injection and does not remove it. We give the model no tools and no keys.

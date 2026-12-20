@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Call, CallResult, CreateCallInput } from "@/features/payments";
 import { ChainUnavailableError } from "@/lib/zcash";
@@ -228,6 +229,15 @@ describe("withPaywall", () => {
 
   it("404: unknown call id", async () => {
     expect((await POST(request({ text: "hi" }, { payment: header("zzzzzzzzzzzz") }))).status).toBe(404);
+  });
+
+  it("stores a keyed hash: the same body maps to one call, a plain SHA-256 of the text does not match", async () => {
+    const a = await issue("known text");
+    const b = await issue("known text");
+    const stored = store.calls.get(a)!.requestHash;
+    expect(store.calls.get(b)!.requestHash).toBe(stored);
+    expect(stored).toMatch(/^[0-9a-f]{64}$/);
+    expect(stored).not.toBe(createHash("sha256").update('{"text":"known text"}').digest("hex"));
   });
 
   it("409: body differs from the one the call was issued for", async () => {
