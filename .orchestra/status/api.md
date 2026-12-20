@@ -1,5 +1,16 @@
 # api lane status
 
+Dec 20, 16:40 (UTC+5). Package `api-24-qa-fixes`, branch `pkg/api-24-qa-fixes`, head b515ae9. All four items pushed, one commit each, ready to merge.
+
+- **1. Wallet server line** (219042b), `/try`: now "If your wallet asks for a server, testnet.zec.rocks:443 is the one this site reads." No wallet is named.
+- **2. Pricing** (c42b19b): cents show at most 2 decimals ("66.56 cents"), a cost under that shows as "under 0.01 cents", and integers stay in code. Under the table: "Confirmations is how many blocks a payment needs before the call is served. 0 means it is served as soon as the payment is seen, before it is in a block. Testnet coins have no value, so this server does not wait for a block." The last sentence appears only on testnet.
+- **3. Footer and skip link** (6b531ca): the footer links were already 44 px tall at 375 px, measured on live and locally, so no CSS changed. A new e2e test keeps them at that height. A "Skip to content" link is the first Tab stop on every page. It moves focus to a wrapper around the page content in `app/layout.tsx`, so no page owned by api-21 changed.
+- **4. Dashboard sign-in** (b515ae9): "Once signed in, the dashboard shows the paid calls, the earnings and the payments of this server. It is for the operator who runs it, so it asks for the operator token."
+
+Checks: `check.sh` exit 0, typecheck clean, `npm test` 36 files 770 passed, `npm run test:e2e` 304 passed 16 skipped (run before item 4; then dashboard and devices specs 31 passed), `npm run build` ends with the route table. UI checked: /pricing at 375 px dark with no sideways scroll; the skip link with the keyboard at 375 px.
+
+## Earlier
+
 Dec 20, 17:05 (UTC+5). Package `api-22-mascot-fun`, branch `pkg/api-22-mascot-fun`, head 9657e23, 2 commits, merges cleanly with main aae84f8. Only `web/src/features/landing/hero/{useKeeper.ts,Keeper.tsx,Robot.tsx,keeper.module.css}` and the new `web/tests/e2e/keeper-idle.spec.ts`.
 
 - **Six new idle actions** (855e5f8, tuned in 9657e23). The idle list is now 8, picked at random and never the same twice in a row, plus a rare one: `twitch` (moustache twitches, 1.2 s), `watch` (the keeper raises a pocket watch and looks at it, 2.4 s; paper and ink, so it never reads as the coin), `wiggle` (robot antenna sways, 1.6 s), `wave` (robot waves its free arm, 1.8 s), `glance` (keeper looks at the robot, the robot tilts its head back and shrugs, 2.4 s), and the rare `peek`, about 1 in 10 (the bar lifts 12 degrees with no coin while the keeper looks at the robot, then comes down; payment lifts it 74 degrees with the coin). The gaps, blinking, payment priority and reactions work as before. All of it sits under `prefers-reduced-motion: no-preference`, and the watch stays hidden when motion is reduced. No new library, no gradient or glow, every file under 200 lines (CSS 194).
