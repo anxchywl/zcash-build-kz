@@ -16,7 +16,7 @@ The pictures show the live site on December 20, 2026, on testnet.
 
 **Why it matters.** Paid APIs are built for people: sign up, add a card, copy a key. An AI agent cannot do that. Payment schemes made for agents, such as x402, fix the sign-up but put every payment on a public chain, so anyone can see which services a company's agents buy and for how much. Zatoll keeps the same simple flow and hides the payment. It is for developers who want agents to pay per call for their API, and for people who build those agents.
 
-**It pays for itself.** The answers come from an AI model bought through Overpay, and Overpay credits can be bought with ZEC. On December 19, 2026 one real mainnet call earned 0.003 ZEC and `npm run topup` sent 0.0029 ZEC of it, all but the network fee, on to Overpay: the call paid for its own AI. See [The real sale](#the-real-sale).
+**One sale paid for its own AI.** The answers come from an AI model bought through Overpay, and Overpay credits can be bought with ZEC. On December 19, 2026 one real mainnet call earned 0.003 ZEC and `npm run topup` sent 0.0029 ZEC of it, all but the network fee, on to Overpay: the call paid for its own AI. See [The real sale](#the-real-sale).
 
 Working name z402; the memo prefix `z402:` keeps it. Not related to [oynozan/z402](https://github.com/oynozan/z402).
 
@@ -168,6 +168,8 @@ Other ways to charge per call, from each project's own documentation, read on De
 | [x402 `exact` on EVM chains](https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_evm.md) | yes | yes | none for the payer | a facilitator or the API server |
 | [CipherPay x402](https://github.com/atmospherelabs-dev/cipherpay-x402) | no, shielded ZEC | no | the seller has a CipherPay API key | CipherPay, with the seller's viewing key |
 | [Kage](https://github.com/nickthelegend/zec-shielded-x402) | no, shielded ZEC | no | none for the payer | a facilitator, with the seller's incoming viewing key |
+
+"Payer visible on chain: no" holds when the payer sends from a shielded balance. A payment from a transparent address shows that address on chain.
 | [oynozan/z402](https://github.com/oynozan/z402), a separate project that uses our working name | no, shielded deposits | deposits hidden; calls are not on chain | the seller registers with the facilitator | a facilitator, by signed vouchers |
 
 In the three Zcash projects above, a facilitator or a payment service holds the seller's viewing key or checks the vouchers. With Zatoll the seller's own server does that. It still trusts a light server for chain data, which never gets the key. The cost of that choice is an on-chain payment for every call, which voucher designs such as oynozan/z402 avoid.
@@ -346,7 +348,7 @@ We do not publish a viewing key, in this repository or outside it. It would reve
 - **Records are kept.** The store holds each call's address, memo, txids and amount with no end date, because the receipt and the audit read it. Only the model output is deleted.
 - **The rate limit needs one proxy in front.** It reads the address that the proxy adds last to `x-forwarded-for`, so the app port must not be public. A caller with many IPv6 addresses can still get around it.
 - **Every 402 leaves a trace.** An unpaid call also uses up a new address and a row in the store, and both stay. Each status check reads the wallet's whole payment list. This is fine for a demo, not for heavy traffic.
-- **It depends on Overpay and the model seller.** On December 20, 2026 Overpay rejected every order for the OpenAI model we used, and paid calls answered 502 until we set `OVERPAY_MODEL` to a DeepSeek model. The payments were kept and the calls were served on a retry. There is no automatic switch to another model.
+- **It depends on Overpay and the model seller.** On December 20, 2026 Overpay rejected every order for the OpenAI model we used, and paid calls answered 502 until we set `OVERPAY_MODEL` to a DeepSeek model. The payments were kept and the calls were served on a retry. Later the same day orders failed again, so a paid summary or translation may answer 502 until Overpay recovers; the payment is kept, and the inspect route, which uses no model, still answers. There is no automatic switch to another model.
 - **Text answers only.** A paid route returns one text output with a model name and a cost.
 - **Early software.** zecd is a release candidate. Zatoll has had no outside security audit.
 - **Simulated parts.** In fixture mode the payments, the summaries, the five dashboard calls and the Overpay balance are not real.
