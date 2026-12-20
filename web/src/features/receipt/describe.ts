@@ -81,11 +81,17 @@ const utc = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
-  second: "2-digit",
+  hourCycle: "h23",
   timeZone: "UTC",
 });
 
-export const formatTime = (unixSeconds: number) => `${utc.format(unixSeconds * 1000)} UTC`;
+/** "19 Dec 2026, 16:48 UTC". The timeline carries the seconds between steps. */
+export function formatTime(unixSeconds: number): string {
+  const part = Object.fromEntries(utc.formatToParts(unixSeconds * 1000).map(({ type, value }) => [type, value]));
+  return `${part.day} ${part.month} ${part.year}, ${part.hour}:${part.minute} UTC`;
+}
+
+export const networkName = (network: CallPublic["network"]) => (network === "test" ? "Zcash testnet" : "Zcash mainnet");
 
 /** Cents to dollars. A call costs a fraction of a cent, so two decimals would round it to zero. */
 export const formatCost = (cents: number) =>
