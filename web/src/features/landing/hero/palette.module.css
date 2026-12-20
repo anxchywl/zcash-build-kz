@@ -1,0 +1,18 @@
+/* The mascots' colours. Light mixes the site tokens; dark has its own warm set from the same palette,
+   so the scene does not glare on graphite: a softer outline, stone keeper, lifted graphite robot, muted gold. */
+.scene {
+  --ink: light-dark(var(--color-text), #b3ac9f);
+  --coat: light-dark(color-mix(in srgb, var(--color-primary) 45%, var(--color-surface)), #8a8377);
+  --uniform: light-dark(color-mix(in srgb, var(--color-primary) 80%, var(--color-surface)), #6b655b);
+  --shield: var(--color-primary);
+  --paper: light-dark(var(--color-surface), #26241f);
+  --band: light-dark(var(--color-surface), #a39d92);
+  --robot: light-dark(var(--color-border), #3d3a34);
+  --gold: light-dark(var(--color-accent), #c9a24a);
+  --stroke: 3.5;
+}
+
+:global(:root[data-theme="dark"]) .scene { --stroke: 2.75; }
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .scene { --stroke: 2.75; }
+}

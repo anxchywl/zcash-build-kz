@@ -1,18 +1,18 @@
 /* Tokens from .orchestra/DESIGN.md. Components use tokens only. light-dark() holds the value of each theme. */
 :root {
   color-scheme: light dark;
-  --color-bg: light-dark(#f5f7fa, #0b1220);
-  --color-surface: light-dark(#ffffff, #131c2e);
-  --color-text: light-dark(#0e1726, #e7ecf3);
-  --color-text-muted: light-dark(#4b5668, #9ca8ba);
-  --color-border: light-dark(#d8dee7, #25324a);
-  --color-primary: light-dark(#1e3a5f, #9db7e0);
-  --color-on-primary: light-dark(#ffffff, #0b1220);
+  --color-bg: light-dark(#f5f7fa, #141311);
+  --color-surface: light-dark(#ffffff, #1c1b18);
+  --color-text: light-dark(#0e1726, #e6e1d8);
+  --color-text-muted: light-dark(#4b5668, #a39d92);
+  --color-border: light-dark(#d8dee7, #2e2b26);
+  --color-primary: light-dark(#1e3a5f, #d8d1c4);
+  --color-on-primary: light-dark(#ffffff, #141311);
   /* gold is a fill only: as text or a focus ring it is 1.7:1 on bg */
   --color-accent: #f4b728;
   --color-on-accent: #1a1405;
-  --color-ok: light-dark(#1c6b4a, #5cc596);
-  --color-danger: light-dark(#b0281f, #f28b82);
+  --color-ok: light-dark(#1c6b4a, #86b89c);
+  --color-danger: light-dark(#b0281f, #e0958c);
   --color-link: var(--color-primary);
   --color-focus: var(--color-primary);
 

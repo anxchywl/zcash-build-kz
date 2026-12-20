@@ -26,3 +26,9 @@
 .accent { color: var(--color-accent); }
 .ink { color: var(--color-text); }
 .primary { color: var(--color-primary); }
+
+/* on graphite the outlines read as stray marks at 20 percent */
+:global(:root[data-theme="dark"]) .shape { opacity: 0.12; }
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .shape { opacity: 0.12; }
+}
