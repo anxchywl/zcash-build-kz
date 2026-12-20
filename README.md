@@ -199,4 +199,5 @@ We also use services we did not build: Overpay for the model, a public light ser
 ## Submitted version and demo
 
 - Application: [z402.anxchywl.dev](https://z402.anxchywl.dev), on testnet
-- **TODO(submission):** the submitted commit and the video link
+- Demo video (2:54): [youtu.be/JOnZuIR3_sk](https://youtu.be/JOnZuIR3_sk)
+- Submitted commit: the one named in the submission form. The live site runs `2bb2856`; the only change after it is this section of the README.
