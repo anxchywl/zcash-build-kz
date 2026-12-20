@@ -61,6 +61,7 @@ function Steps({ source, modelDown, refresh }: ReturnType<typeof useHealth>) {
       <ActiveCall
         key={callId}
         callId={callId}
+        modelDown={modelDown}
         text={text}
         onText={setText}
         onNew={startNew}

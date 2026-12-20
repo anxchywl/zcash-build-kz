@@ -13,13 +13,14 @@ import styles from "./try.module.css";
 
 type ActiveCallProps = {
   callId: string;
+  modelDown: boolean;
   text: string;
   onText: (text: string) => void;
   onNew: () => void;
   request: { pending: boolean; problem: Problem | null; send: (text: string) => void };
 };
 
-export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallProps) {
+export function ActiveCall({ callId, modelDown, text, onText, onNew, request }: ActiveCallProps) {
   const state = useCall(callId);
   const { saved, call, paid, problem, claiming, claim } = state;
   const [renewAsked, setRenewAsked] = useState(false);
@@ -115,6 +116,7 @@ export function ActiveCall({ callId, text, onText, onNew, request }: ActiveCallP
       {saved && !purged && shown?.status !== 404 && (
         <PaymentPanel
           state={state}
+          modelDown={modelDown}
           terms={saved.terms}
           onCheck={() => void claim(saved.text)}
           onRenew={() => request.send(saved.text)}

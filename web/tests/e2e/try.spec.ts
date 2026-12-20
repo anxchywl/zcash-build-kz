@@ -544,6 +544,13 @@ for (const width of [375, 1280]) {
     await expectNoSidewaysScroll(page);
     await getSummary(page).click();
     await expect(qr(page)).toBeVisible();
+    await expect(line).toBeVisible();
+    // compared in the page itself, because it is still scrolling
+    const code = await qr(page).elementHandle();
+    expect(await line.evaluate((el, other) => Boolean(el.compareDocumentPosition(other!) & Node.DOCUMENT_POSITION_FOLLOWING), code)).toBe(true);
+    // once the payment is seen there is nothing left to warn about
+    await expect(page.getByText("Payment seen, do not pay again").or(receipt(page))).toBeVisible(PAID);
+    await expect(line).toHaveCount(0);
   });
 }
 

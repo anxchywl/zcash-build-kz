@@ -52,6 +52,8 @@ export function watchTheme(onChange: () => void): () => void {
   observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
   system.addEventListener("change", onSystem);
   window.addEventListener("storage", onStorage);
+  // Next renders a "not found" answer in the browser, where the inline script does not run
+  if (!document.documentElement.dataset.theme) sync();
   return () => {
     observer.disconnect();
     system.removeEventListener("change", onSystem);

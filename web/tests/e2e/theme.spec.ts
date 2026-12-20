@@ -185,3 +185,15 @@ test("the header does not cover the payment step the page scrolls to", async ({ 
   expect(last).toBeGreaterThanOrEqual(0);
   expect(last).toBeLessThan(40);
 });
+
+test("a page that does not exist keeps the picked theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  for (const path of ["/calls/aaaaaaaaaaaa", "/nope"]) {
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
+  }
+});
