@@ -66,7 +66,7 @@ test("evidence gives the one command a judge runs, a real sample and the securit
   await page.goto("/evidence");
   const section = page.getByRole("region", { name: "Check it yourself" });
   await expect(section).toContainText("npm run verify:judge");
-  await expect(section.getByRole("group", { name: "Sample output of verify:judge" })).toContainText("16 of 16 checks passed");
+  await expect(section.getByRole("group", { name: "Sample output of verify:judge" })).toContainText("18 of 18 checks passed");
   await expect(section.getByRole("link", { name: "SECURITY.md" })).toHaveAttribute("href", /\/blob\/main\/SECURITY\.md$/);
   await expect(section.getByRole("link", { name: "83 official Zcash test vectors" })).toHaveAttribute("href", /web\/fixtures\/vectors\/README\.md$/);
 });
