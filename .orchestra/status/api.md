@@ -1,5 +1,19 @@
 # api lane status
 
+Dec 20, 17:35 (UTC+5). **Dark palette** for `api-22-mascot-fun`: commit b3aa84f on `pkg/api-22-mascot-fun`, on top of the two mascot commits; merges cleanly with main aae84f8. Light theme unchanged (checked: hero fills, stroke and page bg read the old values).
+
+- **Site tokens** (`src/app/globals.css`, dark side of each `light-dark()` only): exactly the DESIGN.md dark column, no value had to move. Contrast on bg / surface: text 14.3 / 13.2, muted 6.9 / 6.4, primary (links) 12.2 / 11.4, on-primary on stone 12.2, ok 8.3 / 7.7, danger 7.8 / 7.3, on-accent on gold 10.2. DESIGN.md says text 15.8:1; the real figure for #e6e1d8 on #141311 is 14.3:1, please correct the table.
+- **Code blocks** (`components/ui/CodeBlock.module.css`, dark only, outside my brief as you asked): bar #242219, comment #a39d92, string #86b89c, key stone #d8d1c4, keyword #d9a98f; number #e8b65a kept. All 5.9:1 or more.
+- **Mascots** (new `features/landing/hero/palette.module.css`): in dark the outline is #b3ac9f and 2.75 wide (3.5 in light); keeper coat #8a8377, cap and belt #6b655b, shield stone; robot #3d3a34; eyes and bar segments graphite #26241f and stone #a39d92; gold muted to #c9a24a. No white in the scene.
+- **Drifting shapes**: 12 percent opacity in dark (20 in light), so the shield top right no longer reads as a stray mark. Focus ring is `--color-primary`, so it is stone now.
+- **Audit in the browser, dark, 375 and 1280 px**, on `/`, `/try`, `/evidence`, `/pricing`, `/agents`, `/setup`, `/calls/fx0000000001`, `/dashboard`: no text under 4.5:1, no sideways scroll, and no blue or navy colour left in any computed color, background, border, fill, stroke or outline (the one blue-leaning hit is the sage `ok` green). The QR keeps its fixed navy on a light tile, as DESIGN.md says.
+- Before and after (landing and `/try`), outside the repo: `/Users/anx/Library/Application Support/Claude/side-session-notes/local_2558047b-0388-493a-af88-f1d1268c2f40/api-22-dark/` (`landing-before.jpg`, `landing-after.jpg`, `try-before.jpg`, `try-after.jpg`).
+- DESIGN.md "Landing hero" still says "colors mixed from the tokens, so dark mode needs nothing extra"; that is no longer true, please update it.
+
+Checks: typecheck clean, `npm test` 770 passed, `npm run test:e2e` 296 passed and 16 skipped, then the 4 theme tests fixed by one line (`DARK` in `theme.spec.ts` was the old navy, now `rgb(20, 19, 17)`) and theme, shell and keeper-idle rerun: 78 passed. `npm run build` ends with the route table, `.orchestra/check.sh` exit 0.
+
+## Earlier
+
 Dec 20, 17:40 (UTC+5). Package `api-21-site-proof`, branch `pkg/api-21-site-proof`, head 434a504, 4 commits on main ce33975, one per item, all pushed. Ready to merge.
 
 - **1. `/agents` "What the agent will not pay"** (0149f04): the five rows of the README table, the "Nothing was paid." line, the one limit (a new address per call, so it cannot tell an allowed API changed address), link to `mcp-safety.test.ts`.
