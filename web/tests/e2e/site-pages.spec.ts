@@ -98,3 +98,12 @@ test("evidence rows run in time order under a column that says what the time is"
   const links = table.locator('a[href*="/v1/transactions/"]');
   for (const [i, entry] of sorted.entries()) await expect(links.nth(i)).toHaveAttribute("href", new RegExp(`${entry.txid}$`));
 });
+
+test("the landing says any API route works, the AI routes are demos, and links the README section", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Works with any API route");
+  await expect(main).toContainText("Summaries and translations are the live demos.");
+  await expect(main.getByRole("link", { name: "Use it in your own API" })).toHaveAttribute("href", /#use-it-in-your-own-api$/);
+  await expect(main).toContainText("the price of the demo summary route");
+});

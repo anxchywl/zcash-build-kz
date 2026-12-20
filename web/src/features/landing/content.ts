@@ -2,6 +2,12 @@
 
 import { groupDigits as grouped } from "@/components/ui/format";
 
+/** Zatoll is a paywall for any route; the two AI routes on the live site are only its demos. */
+export const ANY_ROUTE =
+  "Works with any API route, for example a search, a data feed, a file conversion, a scraper, or an image or model endpoint. Summaries and translations are the live demos.";
+
+export const OWN_API_URL = "https://github.com/anxchywl/zcash-build-kz#use-it-in-your-own-api";
+
 export const ROUTE_FILE = "app/api/count/route.ts";
 
 export const ROUTE_CODE = `import { z } from "zod";
@@ -99,7 +105,7 @@ export const COMPARISON_SOURCE =
   "From each project's own documentation, read on December 19, 2026. We have not run them. oynozan/z402 is a separate project, not related to Zatoll.";
 
 export const COST = [
-  { figure: `${grouped(100_000)} zat`, label: "the price of the demo summary route on this testnet site, 0.001 TAZ. Each route sets its own price: our mainnet sale ran at 300 000 zat, 0.003 ZEC, to cover its Overpay top-up" },
+  { figure: `${grouped(100_000)} zat`, label: `the price of the demo summary route on this testnet site, 0.001 TAZ. Each route sets its own price: our mainnet sale ran at ${grouped(300_000)} zat, 0.003 ZEC, to cover its Overpay top-up` },
   { figure: `${grouped(10_000)} zat`, label: "the network fee the payer adds; visible on chain, the amount is not" },
   { figure: "12 calls", label: "about what one wallet split into 12 notes pays every 2 minutes, while its change confirms" },
 ];
