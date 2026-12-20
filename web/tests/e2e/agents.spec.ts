@@ -37,3 +37,8 @@ test("for agents lists what the agent will not pay and its one limit", async ({ 
   await expect(main).toContainText("it cannot tell that an allowed API has changed its own address");
   await expect(main.getByRole("link", { name: "mcp-safety.test.ts" })).toHaveAttribute("href", /tests\/unit\/mcp-safety\.test\.ts$/);
 });
+
+test("for agents links the setup page next to the README", async ({ page }) => {
+  await page.goto("/agents");
+  await expect(page.getByRole("main").getByRole("link", { name: "Run it or pay it" })).toHaveAttribute("href", "/setup");
+});
