@@ -41,7 +41,7 @@ export const CAPS = [
   { flag: "--session-zat", text: "The most all calls of one server process may spend until it stops, counting a payment with an unknown outcome as spent." },
 ];
 
-export const TESTNET_SETUP_URL = "https://github.com/anxchywl/zcash-build-kz#try-it";
+export const TESTNET_SETUP_URL = "https://github.com/anxchywl/zcash-build-kz/blob/main/docs/testnet.md";
 
 /** The README table "What the agent will not pay"; each refusal ends with "Nothing was paid." and never calls the wallet. */
 export const REFUSALS = [

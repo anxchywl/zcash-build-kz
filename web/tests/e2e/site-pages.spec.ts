@@ -59,7 +59,7 @@ test("setup shows the fixture commands and the live steps", async ({ page }) => 
   await page.goto("/setup");
   await expect(page.getByText("npm ci")).toBeVisible();
   await expect(page.getByRole("link", { name: "Try a paid call" }).last()).toHaveAttribute("href", "/try");
-  await expect(page.getByRole("link", { name: "Try it, on your own machine, on testnet (opens GitHub)" })).toHaveAttribute("href", /#try-it$/);
+  await expect(page.getByRole("link", { name: "Run Zatoll on testnet (opens GitHub)" })).toHaveAttribute("href", /\/docs\/testnet\.md$/);
 });
 
 test("evidence gives the one command a judge runs, a real sample and the security links", async ({ page }) => {

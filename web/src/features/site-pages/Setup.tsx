@@ -41,10 +41,10 @@ export function Setup() {
       <section className={styles.section} aria-labelledby="testnet">
         <h2 id="testnet">Run your own testnet server</h2>
         <p>
-          This needs Docker, two zecd daemons, test coins and, for real summaries, an Overpay key. The steps are in the
-          README under{" "}
-          <a href={`${REPO_URL}#try-it`} target="_blank" rel="noopener">
-            Try it, on your own machine, on testnet (opens GitHub)
+          This needs Docker, two zecd daemons, test coins and, for real summaries, an Overpay key. The steps are
+          in{" "}
+          <a href={`${REPO_URL}/blob/main/docs/testnet.md`} target="_blank" rel="noopener">
+            Run Zatoll on testnet (opens GitHub)
           </a>
           .
         </p>
