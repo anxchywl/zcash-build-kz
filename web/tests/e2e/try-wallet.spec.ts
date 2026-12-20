@@ -20,10 +20,19 @@ async function openPanel(browser: Browser, width: number, height: number, touch:
   return { context, page };
 }
 
+/** Both in one go: the page still scrolls to the panel, so two reads one after the other would not match. */
+async function places(page: Page) {
+  const code = await qr(page).elementHandle();
+  return wallet(page).evaluate((el, qrEl) => {
+    const at = ({ top, bottom }: DOMRect) => ({ top, bottom });
+    return { link: at(el.getBoundingClientRect()), code: at(qrEl!.getBoundingClientRect()) };
+  }, code);
+}
+
 test("a phone gets the gold wallet link above the code", async ({ browser }) => {
   const { context, page } = await openPanel(browser, 375, 812, true);
-  const [link, code] = [(await wallet(page).boundingBox())!, (await qr(page).boundingBox())!];
-  expect(link.y + link.height).toBeLessThanOrEqual(code.y);
+  const { link, code } = await places(page);
+  expect(link.bottom).toBeLessThanOrEqual(code.top);
   await expect(page.getByText(HINT)).toBeHidden();
   expect(await wallet(page).evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   await context.close();
@@ -32,8 +41,8 @@ test("a phone gets the gold wallet link above the code", async ({ browser }) => 
 for (const [width, height] of [[1280, 800], [375, 812]] as const) {
   test(`a computer at ${width} px gets the code first and the link says when no wallet opened`, async ({ browser }) => {
     const { context, page } = await openPanel(browser, width, height, false);
-    const [link, code] = [(await wallet(page).boundingBox())!, (await qr(page).boundingBox())!];
-    expect(link.y).toBeGreaterThanOrEqual(code.y + code.height);
+    const { link, code } = await places(page);
+    expect(link.top).toBeGreaterThanOrEqual(code.bottom);
     await expect(page.getByText(HINT)).toBeVisible();
     expect(await wallet(page).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
     const size = async (el: ReturnType<typeof wallet>) => el.evaluate((node) => [node.clientWidth, node.clientHeight]);
