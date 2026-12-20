@@ -14,6 +14,7 @@ export {
 export { createLiveClient } from "./live";
 export { createFixtureClient } from "./fixture";
 export { isModelDown, watchOutages } from "./outage";
+export { redact } from "./redact";
 export type { InferInput, InferResult, OverpayClient } from "./schema";
 
 let client: OverpayClient | undefined;
