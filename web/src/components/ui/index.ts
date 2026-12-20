@@ -1,5 +1,7 @@
 export { Amount } from "./Amount";
 export { Button, type ButtonProps } from "./Button";
+export { CodeBlock } from "./CodeBlock";
+export { CopyButton } from "./CopyButton";
 export { ErrorNote, type ErrorNoteProps } from "./ErrorNote";
 export { Field, type FieldProps } from "./Field";
 export { FixtureBanner } from "./FixtureBanner";

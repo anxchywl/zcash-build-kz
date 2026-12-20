@@ -1,0 +1,82 @@
+/* code colors live only here; each is at least 4.5:1 on --code-bg */
+.block {
+  --code-bg: #f0f4fa;
+  --code-bar: #e5ebf4;
+  --code-comment: #566174;
+  --code-string: #1c6b4a;
+  --code-key: #2459a8;
+  --code-number: #8a4b08;
+  --code-keyword: #6b3fa0;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+  .block {
+    --code-bg: var(--color-surface);
+    --code-bar: #1a2439;
+    --code-comment: #9ca8ba;
+    --code-string: #5cc596;
+    --code-key: #9db7e0;
+    --code-number: #e8b65a;
+    --code-keyword: #c3a6f0;
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-left: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--code-bar);
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pre {
+  margin: 0;
+  padding: var(--space-4);
+  overflow-x: auto;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  line-height: 1.7;
+}
+
+/* inside, because the block cuts off what goes over its edge */
+.pre:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+  border-radius: 0 0 11px 11px;
+}
+
+.pre code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  font-family: inherit;
+}
+
+.line {
+  display: block;
+  white-space: pre;
+}
+
+.comment { color: var(--code-comment); }
+.string { color: var(--code-string); }
+.key { color: var(--code-key); }
+.number { color: var(--code-number); }
+.keyword { color: var(--code-keyword); }

@@ -1,11 +1,12 @@
 // The comparison and the cost say the same as the README: when one changes, change the other.
 
-import { groupDigits as grouped } from "@/components/ui";
+import { groupDigits as grouped } from "@/components/ui/format";
 
 export const REPO_URL = "https://github.com/anxchywl/zcash-build-kz";
 
-export const ROUTE_CODE = `// app/api/count/route.ts
-import { z } from "zod";
+export const ROUTE_FILE = "app/api/count/route.ts";
+
+export const ROUTE_CODE = `import { z } from "zod";
 import { withPaywall } from "@/features/paywall";
 
 const Body = z.object({ text: z.string().min(1).max(8000) });

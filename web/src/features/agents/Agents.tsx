@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { groupDigits, Mono } from "@/components/ui";
+import { CodeBlock, groupDigits } from "@/components/ui";
 import { PRICE_LIST_PATH, type PriceList } from "@/features/paywall";
 import { CAPS, curlExample, mcpConfig, TESTNET_SETUP_URL } from "./content";
-import { CopyConfig } from "./CopyConfig";
 import { PriceTable } from "./PriceTable";
 import { priceRows } from "./price-rows";
 import styles from "./Agents.module.css";
@@ -26,10 +25,7 @@ export function Agents({ origin, list }: { origin: string; list: PriceList }) {
             Add this to the MCP configuration of a client such as Claude Code or Claude Desktop, with your own path to
             the repository. Keep the <code>-s</code>: without it npm prints into the protocol stream.
           </p>
-          <div className={styles.code}>
-            <Mono value={mcpConfig(origin)} block scroll />
-          </div>
-          <CopyConfig value={mcpConfig(origin)} />
+          <CodeBlock code={mcpConfig(origin)} lang="json" title="JSON" copyLabel="Copy MCP config" />
           <p>It gives the agent two tools: one reads the price list and never pays, one calls a paid route and pays.</p>
           <p>
             The agent pays from its own zecd wallet, funded with TAZ on testnet; <a href={TESTNET_SETUP_URL} className={styles.link}>Testnet setup</a> in
@@ -67,9 +63,7 @@ export function Agents({ origin, list }: { origin: string; list: PriceList }) {
       <section className={styles.section} aria-labelledby="curl">
         <h2 id="curl">The same call with curl</h2>
         <div className={styles.body}>
-          <div className={styles.code}>
-            <Mono value={curlExample(origin, list)} block scroll copy copyLabel="Copy curl example" />
-          </div>
+          <CodeBlock code={curlExample(origin, list)} lang="bash" title="Bash" copyLabel="Copy curl example" />
           <p>
             A person can pay the same call by scanning a QR code: <Link href="/try" className={styles.link}>try a paid call</Link>.
           </p>
