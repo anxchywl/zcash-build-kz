@@ -10,7 +10,7 @@ Dark (Dec 20, Max: the navy dark looked generic): warm graphite instead of navy,
 |---|---|---|---|
 | `--color-bg` | `#f5f7fa` | `#141311` | page (the 60) |
 | `--color-surface` | `#ffffff` | `#1c1b18` | raised panels (one level only) |
-| `--color-text` | `#0e1726` | `#e6e1d8` | body, 16.7:1 and 15.8:1 |
+| `--color-text` | `#0e1726` | `#e6e1d8` | body, 16.7:1 and 14.3:1 |
 | `--color-text-muted` | `#4b5668` | `#a39d92` | secondary text, 6.9:1 and 7.8:1 |
 | `--color-border` | `#d8dee7` | `#2e2b26` | hairlines, 1 px |
 | `--color-primary` | `#1e3a5f` | `#d8d1c4` | the 30: primary buttons, links, focus ring, section headings, the keeper's coat |
@@ -45,7 +45,7 @@ Steps: `402 issued`, `seen` (mempool), `confirmed` (block N), `served`. Future s
 
 ## Landing hero
 The one place with an illustration and free motion; every other screen stays calm.
-- **The toll keeper** (`features/landing/hero/Keeper.tsx`): a keeper with a shield takes a coin from a small agent robot and lifts the bar. Flat inline SVG, one outline width, colors mixed from the tokens, so dark mode needs nothing extra. It is still most of the time: a blink every 6 to 10 seconds, a small action every 9 to 15, nothing off screen. Everything else answers the visitor: the eyes follow the mouse, "paid" plays when the main button is pointed at or focused (once by itself on a phone), a click on the keeper tips his cap, a click on the robot shows 402 on its screen, and the keeper guards the bar when the mouse comes near, at most every 10 seconds. The paid coin goes behind the shield. Coat and shield are `--color-primary`, coins, shield rim and bar `--color-accent`.
+- **The toll keeper** (`features/landing/hero/Keeper.tsx`): a keeper with a shield takes a coin from a small agent robot and lifts the bar. Flat inline SVG, one outline width, colors mixed from the tokens in light; dark has its own warm palette in `hero/palette.module.css` (stone coat and shield, graphite robot, muted gold and stone bar, no white). It is still most of the time: a blink every 6 to 10 seconds, a small action every 9 to 15, nothing off screen. Everything else answers the visitor: the eyes follow the mouse, "paid" plays when the main button is pointed at or focused (once by itself on a phone), a click on the keeper tips his cap, a click on the robot shows 402 on its screen, and the keeper guards the bar when the mouse comes near, at most every 10 seconds. The paid coin goes behind the shield. Coat and shield are `--color-primary`, coins, shield rim and bar `--color-accent`.
 - **Drifting shapes** (`Drifters.tsx`): coins, QR tiles, "402" tiles and shields at 20 percent opacity beside the text, never over it. They rest until the cursor or a finger pushes them, come back, and never take a click or a touch. Below 1024 px only those beside the text stay.
 - Both are hidden from screen readers and stand still with `prefers-reduced-motion`, in a hidden tab, and (the shapes) off screen.
 
