@@ -1,5 +1,19 @@
 # api lane status
 
+Dec 20, 18:00 (UTC+5). `api-21-site-proof` follow-ups, branch `pkg/api-21-site-proof`, head 8e90657, 7 more commits after 434a504, all pushed, merges cleanly with main 8cd153c.
+
+- **QA 1** (in the first fix commit): `/evidence` intro: "These are our own payments, published on purpose so anyone can check them on the chain. A normal receipt never shows the txid."
+- **QA 2**: the "other network" answer now ends "It runs on zcash-testnet." (read from the price list, so a mainnet copy says mainnet). `refusals.spec.ts` updated.
+- **QA 3**: column "Served or recorded" (the `at` field: served for calls, recorded for top-ups, per the schema), rows sorted by it, one line saying so. New e2e checks the order.
+- **QA 4**: landing cost line: "the price of the demo summary route on this testnet site, 0.001 TAZ. Each route sets its own price: our mainnet sale ran at 300 000 zat, 0.003 ZEC, to cover its Overpay top-up".
+- **QA 5**: `/agents` links "Run it or pay it" (`/setup`) beside the README.
+- **Any API route**: under the hero, "Works with any API route, for example a search, a data feed, a file conversion, a scraper, or an image or model endpoint. Summaries and translations are the live demos. Use it in your own API." (README `#use-it-in-your-own-api`). Wrapper caption: "The wrapped handler can be anything your API does; this one counts words, with no AI." Headline and lead unchanged; `hero/*` untouched.
+- **Found on the way**: main's README no longer has `#testnet-setup`, so `/agents` and `/setup` linked to nothing. Both now point to `#try-it`, where the testnet steps are.
+
+Checks: `check.sh` exit 0, typecheck clean, `npm test` 770 passed, `E2E_PORT=3121 npm run test:e2e` 312 passed 16 skipped. UI: landing at 375 dark and 1280 light, `/evidence` at 375 dark, no sideways scroll; table order Testnet x5, Mainnet sale, Overpay top-up, Testnet.
+
+## Earlier
+
 Dec 20, 17:35 (UTC+5). **Dark palette** for `api-22-mascot-fun`: commit b3aa84f on `pkg/api-22-mascot-fun`, on top of the two mascot commits; merges cleanly with main aae84f8. Light theme unchanged (checked: hero fills, stroke and page bg read the old values).
 
 - **Site tokens** (`src/app/globals.css`, dark side of each `light-dark()` only): exactly the DESIGN.md dark column, no value had to move. Contrast on bg / surface: text 14.3 / 13.2, muted 6.9 / 6.4, primary (links) 12.2 / 11.4, on-primary on stone 12.2, ok 8.3 / 7.7, danger 7.8 / 7.3, on-accent on gold 10.2. DESIGN.md says text 15.8:1; the real figure for #e6e1d8 on #141311 is 14.3:1, please correct the table.
