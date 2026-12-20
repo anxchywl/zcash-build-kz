@@ -1,19 +1,25 @@
 import { z } from "zod";
-import { addressKind, addressNetwork, checkAddress, formatZec, parsePaymentUri, type Network } from "@/lib/zcash";
+import { addressKind, addressNetwork, checkAddress, formatZec, parsePaymentParams, type Network } from "@/lib/zcash";
 
-/** Anything else is refused before the 402, so nobody pays to learn that a text is not Zcash. */
+// Only addresses we can read. Keys are left out on purpose: a viewing or private key pasted here must not be stored.
+const ADDRESS = "(?:utest1|u1|ztestsapling1|zs1|tm|t1|t2|t3)[A-Za-z0-9]{25,}";
+
+/** Anything else is refused before the 402, so nobody pays to learn that a text cannot be read. */
 export const InspectRequestSchema = z.object({
   text: z
     .string()
     .trim()
     .max(4000)
-    .regex(/^(?:zcash:\S+|[A-Za-z0-9]{30,})$/, "is not a Zcash address or a zcash: payment link"),
+    .regex(
+      new RegExp(`^(?:${ADDRESS}|zcash:${ADDRESS}(?:\\?\\S*)?)$`),
+      "must be a unified, Sapling or transparent Zcash address in its usual case, or a zcash: link to one",
+    ),
 });
 
 const REFUSALS = {
   "wrong-network": "the address is for the other network",
   "not-unified": "only unified addresses are paid here: paying this one would show the amount in public",
-  malformed: "this is not a complete Zcash address",
+  malformed: "the address has characters that its kind does not use",
 };
 
 const RECEIVERS = {
@@ -31,11 +37,11 @@ type Payment = {
   message: string | null;
 };
 
-function readLink(link: string, network: Network): { payment: Payment | null; problem: string | null } {
+function readParams(query: string): { payment: Payment | null; problem: string | null } {
   try {
-    const { amountZat, memo = null, label = null, message = null } = parsePaymentUri(link, network);
-    const amount = amountZat > 0 ? { amountZat, amountZec: formatZec(amountZat) } : { amountZat: null, amountZec: null };
-    return { payment: { ...amount, memo, label, message }, problem: null };
+    const { amountZat = null, memo = null, label = null, message = null } = parsePaymentParams(query);
+    const amountZec = amountZat === null ? null : formatZec(amountZat);
+    return { payment: { amountZat, amountZec, memo, label, message }, problem: null };
   } catch (err) {
     const problem = err instanceof URIError ? "the label or message is not valid percent encoding" : (err as Error).message;
     return { payment: null, problem };
@@ -45,11 +51,10 @@ function readLink(link: string, network: Network): { payment: Payment | null; pr
 /** What an address or a ZIP-321 link says, and whether our agent, which pays unified addresses only, would take it. */
 export function inspect(text: string, serverNetwork: Network) {
   const isLink = text.startsWith("zcash:");
-  const address = isLink ? text.slice("zcash:".length).split("?", 1)[0] : text;
+  const [address, ...query] = (isLink ? text.slice("zcash:".length) : text).split("?");
   const network = addressNetwork(address);
   const kind = addressKind(address, network ?? serverNetwork);
-  // a link is read on its own network, so one for the other network still shows its amount and memo
-  const { payment, problem } = isLink ? readLink(text, network ?? serverNetwork) : { payment: null, problem: null };
+  const { payment, problem } = isLink ? readParams(query.join("?")) : { payment: null, problem: null };
   const check = checkAddress(address, serverNetwork);
   // transparent addresses have capitals, which the check for unified addresses calls malformed
   const reason = check.ok ? null : kind === "transparent" || kind === "sapling" ? "not-unified" : check.reason;

@@ -26,7 +26,8 @@ function callEntry(call: Call): EvidenceEntry | string {
   if (txids.length !== 1) return `paid by ${txids.length} transactions, an entry describes exactly one`;
   // the live Overpay client always returns an order id; the fixture client returns the sample's
   const orderId = call.result?.overpayOrderId;
-  if (!orderId || orderId === sampleOrder.data.id) return "answered by Overpay fixture data, not by a real order";
+  if (!orderId) return "no Overpay order answered it, and an entry names one";
+  if (orderId === sampleOrder.data.id) return "answered by Overpay fixture data, not by a real order";
   return {
     kind: "call",
     network: call.network,

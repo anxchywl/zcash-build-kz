@@ -34,7 +34,7 @@ export function ReceiptView({ call }: { call: CallPublic }) {
         transaction id. Showing them would republish what the viewing key protects.
         {call.payment.seenAt !== null && " The payer has the transaction id in their own wallet."}
       </p>
-      <DisclosureTable />
+      <DisclosureTable route={call.route} />
       <Footer />
     </article>
   );

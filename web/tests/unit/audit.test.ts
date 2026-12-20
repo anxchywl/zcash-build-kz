@@ -98,11 +98,14 @@ describe("buildEvidence", () => {
     expect(JSON.stringify(evidence)).not.toMatch(/utest1|secret model output|aaaa/);
   });
 
-  it.each([["the fixture order", sampleOrder.data.id], ["no order", undefined]])("refuses a call answered by %s", (_, overpayOrderId) => {
+  it.each([
+    ["the fixture order", sampleOrder.data.id, "answered by Overpay fixture data, not by a real order"],
+    ["no order", undefined, "no Overpay order answered it, and an entry names one"],
+  ])("refuses a call answered by %s", (_, overpayOrderId, reason) => {
     const result = { model: "m", costCents: 0.1, output: "", overpayOrderId };
     const { evidence, skipped } = buildEvidence([call(ID, { result })], [], 5000);
     expect(evidence.entries).toEqual([]);
-    expect(skipped).toEqual([{ kind: "call", id: ID, reason: "answered by Overpay fixture data, not by a real order" }]);
+    expect(skipped).toEqual([{ kind: "call", id: ID, reason }]);
   });
 
   it("skips unserved, unconfirmed and split payments with a reason", () => {

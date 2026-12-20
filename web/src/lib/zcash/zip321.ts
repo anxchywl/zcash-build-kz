@@ -33,10 +33,16 @@ export function parsePaymentUri(uri: string, network: Network): PaymentRequest {
   const [, address, query = ""] = m;
   const check = checkAddress(address, network);
   if (!check.ok) throw new PaymentRequestError(`address rejected: ${check.reason}`);
-  const req: PaymentRequest = { address, amountZat: 0 };
+  return { address, amountZat: 0, ...parsePaymentParams(query) };
+}
+
+/** The part after "?", for any address. amountZat is missing when the link names no amount. */
+export function parsePaymentParams(query: string): Partial<Omit<PaymentRequest, "address">> {
+  const req: Partial<Omit<PaymentRequest, "address">> = {};
   const seen = new Set<string>();
   for (const part of query.split("&").filter(Boolean)) {
-    const [key, value = ""] = part.split("=");
+    const key = part.split("=", 1)[0];
+    const value = part.slice(key.length + 1);
     if (seen.has(key)) throw new PaymentRequestError(`duplicate parameter ${key}`);
     seen.add(key);
     if (key === "amount") req.amountZat = parseZec(value);
