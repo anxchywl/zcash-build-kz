@@ -27,7 +27,7 @@
   --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
   --text-body: 1rem;
   --text-small: 0.875rem;
-  --text-mono: clamp(0.8125rem, 0.8rem + 0.1vw, 0.875rem);
+  --text-mono: 0.875rem;
   /* older names, still used by features/try and the hero */
   --text-13: var(--text-mono);
   --text-15: var(--text-body);

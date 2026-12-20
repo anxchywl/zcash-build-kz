@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SourceLabel } from "./SourceLabel";
 import styles from "./SiteHeader.module.css";
 
 const LINKS = [
@@ -22,9 +21,6 @@ export function SiteHeader() {
           <Link key={href} href={href} className={styles.link} aria-current={current(href)}>{label}</Link>
         ))}
       </nav>
-      <span className={styles.source}>
-        <SourceLabel />
-      </span>
     </header>
   );
 }

@@ -1,0 +1,84 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  /* the page breaks long ids anywhere; words in this table only break when nothing else fits */
+  overflow-wrap: break-word;
+}
+
+.table th,
+.table td {
+  padding: 8px 16px 8px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 400;
+  vertical-align: top;
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.table tbody th {
+  width: 30%;
+  font-weight: 600;
+}
+
+.table td:nth-child(2) {
+  width: 24%;
+}
+
+/* narrow phones show each detail as a block of label and value pairs */
+@media (max-width: 479px) {
+  .table,
+  .table tbody,
+  .table tbody th {
+    display: block;
+    width: auto;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tr {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .table tbody th,
+  .table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .table td {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: var(--space-3);
+    width: auto;
+  }
+
+  .table td:nth-child(2) {
+    width: auto;
+  }
+
+  .table td::before {
+    content: attr(data-column);
+    color: var(--color-text-muted);
+  }
+}
+
+@media print {
+  .table th,
+  .table td {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+}
