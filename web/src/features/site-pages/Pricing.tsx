@@ -2,11 +2,13 @@ import Link from "next/link";
 import { groupDigits } from "@/components/ui";
 import { PriceTable, priceRows } from "@/features/agents";
 import { PRICE_LIST_PATH, type PriceList } from "@/features/paywall";
+import { CostLine } from "./cost-line";
 import styles from "./pages.module.css";
 
 /** The same list the server publishes at /.well-known/zatoll.json, as a table for people. */
 export function Pricing({ list }: { list: PriceList }) {
   const network = list.network === "zcash-testnet" ? "testnet" : "mainnet";
+  const summary = list.paid.find((offer) => offer.path === "/api/summarize");
   return (
     <main className={styles.main}>
       <div className={styles.intro}>
@@ -16,6 +18,7 @@ export function Pricing({ list }: { list: PriceList }) {
         </p>
       </div>
       <PriceTable rows={priceRows(list)} />
+      {summary && <CostLine priceZat={summary.priceZat} />}
       <section className={styles.section} aria-label="For agents">
         <p>
           Add {groupDigits(list.feeHintZat)} zat of network fee to each price. Agents read the same list as JSON from{" "}
