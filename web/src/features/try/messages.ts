@@ -7,7 +7,7 @@ const MESSAGES: Record<number, Message> = {
   404: { title: "No call with this id.", help: "Start a new one. Your text is kept." },
   409: {
     title: "This text differs from the one the call was issued for.",
-    help: "The payment is kept. Send the exact original text to get the summary.",
+    help: "Send the exact original text to go on with this call.",
   },
   410: {
     title: "This request expired.",
@@ -30,6 +30,12 @@ export function messageFor({ status, detail }: Problem): Message {
     }
   );
 }
+
+/** The same refusal once money has arrived for the call. */
+export const DIFFERS_PAID: Message = {
+  title: MESSAGES[409].title,
+  help: "The payment is kept. Send the exact original text to get the summary.",
+};
 
 export const PURGED: Message = {
   title: "This summary was deleted.",

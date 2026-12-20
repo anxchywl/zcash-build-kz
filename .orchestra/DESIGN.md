@@ -25,6 +25,7 @@ A developer tool that reads like a well made terminal and a clean bank statement
 - **Scale** (desktop / 375 px, fluid with `clamp()`): `--text-display` 52/34, `--text-h2` 28/22, `--text-h3` 18/17, `--text-lead` 19/17, `--text-body` 16, `--text-small` 14, `--text-mono` 14/13. Sentence-case labels, never uppercase. The older `--text-13` to `--text-32` names alias these until `features/try` and the hero move over.
 - **Spacing.** 4 px grid: 4, 8, 12, 16, 24, 32, 48, 64, 96 (`--space-9`, between landing sections, each with a top border). Content max width 1120 px; reading measure 68ch.
 - **Radii.** 6 px controls, 10 px panels. No third radius.
+- **Payment QR** (`features/try/qr.tsx`). Error correction H, connected modules with round corners, finder squares as round frames, the keeper's shield in at most 20 percent of the width, always dark on a light tile. Once the payment is seen it fades and loses its finder squares, so it cannot be scanned and paid again.
 - **Icons.** Lucide, stroke 1.5, sizes 16 and 20, `currentColor`. Used only for copy, external link, back, check and alert.
 - **Motion.** 180 ms ease-out on state changes in the call timeline; none with `prefers-reduced-motion`.
 - **Breakpoints.** 375 one column; 768 two columns where a screen has a side panel; 1280 and 1600 the same layout with the max width, never stretched.

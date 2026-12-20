@@ -2,13 +2,13 @@
 .mono,
 .skeleton {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   min-width: 0;
 }
 
 .muted {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -17,16 +17,17 @@
 }
 
 .primary,
+.pay,
 .secondary,
 .text {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 16px;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -34,8 +35,14 @@
 }
 
 .primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* the one gold control on a screen: the pay action */
+.pay {
   background: var(--color-accent);
-  color: var(--on-accent);
+  color: var(--color-on-accent);
 }
 
 .secondary {
@@ -46,12 +53,13 @@
 
 .text {
   background: transparent;
-  color: var(--color-accent);
-  padding: 8px 0;
+  color: var(--color-link);
+  padding: var(--space-2) 0;
   justify-self: start;
 }
 
 .primary:active,
+.pay:active,
 .secondary:active,
 .text:active {
   opacity: 0.8;
@@ -66,24 +74,24 @@
 
 .amount {
   font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: var(--text-h2);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .mono code {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-mono);
   overflow-wrap: anywhere;
   user-select: all;
 }
 
 .error {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   border: 1px solid var(--color-danger);
-  border-radius: 6px;
-  padding: 12px;
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
 }
 
 .error > svg {
@@ -99,14 +107,14 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .banner {
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
   font-weight: 600;
 }
 
@@ -117,7 +125,7 @@
 .bone,
 .boneBlock {
   height: 16px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: var(--color-border);
 }
 

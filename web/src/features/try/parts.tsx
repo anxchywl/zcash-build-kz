@@ -29,6 +29,10 @@ export function Amount({ zat, network }: { zat: number; network: Network }) {
   );
 }
 
+/** Enough of both ends to compare with what the wallet shows. */
+const shorten = (value: string) => (value.length > 36 ? `${value.slice(0, 22)}...${value.slice(-10)}` : value);
+
+/** Shows the value shortened and copies it whole. */
 export function Mono({ value, copyLabel }: { value: string; copyLabel: string }) {
   const [result, setResult] = useState<"idle" | "copied" | "failed">("idle");
   async function copy() {
@@ -42,7 +46,14 @@ export function Mono({ value, copyLabel }: { value: string; copyLabel: string })
   }
   return (
     <div className={styles.mono}>
-      <code>{value}</code>
+      <code
+        onCopy={(event) => {
+          event.preventDefault();
+          event.clipboardData.setData("text/plain", value);
+        }}
+      >
+        {result === "failed" ? value : shorten(value)}
+      </code>
       <Button variant="secondary" onClick={copy}>
         {result === "copied" ? <Check size={16} strokeWidth={1.5} aria-hidden /> : <Copy size={16} strokeWidth={1.5} aria-hidden />}
         {copyLabel}
