@@ -99,7 +99,7 @@ export const COMPARISON_SOURCE =
   "From each project's own documentation, read on December 19, 2026. We have not run them. oynozan/z402 is a separate project, not related to Zatoll.";
 
 export const COST = [
-  { figure: `${grouped(100_000)} zat`, label: "the price of one summary: 0.001 TAZ on testnet, 0.001 ZEC on mainnet" },
+  { figure: `${grouped(100_000)} zat`, label: "the price of the demo summary route on this testnet site, 0.001 TAZ. Each route sets its own price: our mainnet sale ran at 300 000 zat, 0.003 ZEC, to cover its Overpay top-up" },
   { figure: `${grouped(10_000)} zat`, label: "the network fee the payer adds; visible on chain, the amount is not" },
   { figure: "12 calls", label: "about what one wallet split into 12 notes pays every 2 minutes, while its change confirms" },
 ];
