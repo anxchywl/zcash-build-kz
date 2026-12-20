@@ -119,27 +119,25 @@ zecd reports some shielded notes in a pool named `ironwood`, next to `orchard`; 
 ### Protocol
 
 1. **Prices, before any payment.** `GET /.well-known/zatoll.json` lists the paid routes of the running server. At the top it has `x402Version`, `scheme`, `network` and `feeHintZat`, the network fee that the payer adds. Each entry of `paid` has `method` (always `POST`), `path`, `description`, `priceZat`, `minConfirmations` and `body`, a JSON Schema of the request. Prices are whole zatoshi. The list is built from the route handlers, so it shows the price that the route asks.
-2. **The first request** is a `POST` with a JSON body and no payment header. The answer is `402` with this body:
-
-   <details>
-   <summary>The 402 body, field by field</summary>
-
-   | Field | Meaning |
-   |---|---|
-   | `x402Version`, `error` | `1`, and the price in words |
-   | `accepts[0].scheme`, `.network` | `zcash-shielded`, and `zcash-testnet` or `zcash-mainnet` |
-   | `accepts[0].maxAmountRequired`, `.asset` | the price in zatoshi, as a string, and `ZEC` |
-   | `accepts[0].resource`, `.description`, `.mimeType` | the paid path, what it sells, `application/json` |
-   | `accepts[0].payTo`, `.maxTimeoutSeconds` | the shielded address of this one call, and how long the call is open |
-   | `accepts[0].extra.callId`, `.network`, `.source`, `.memo`, `.uri` | the call id, `test` or `main`, `zecd` for a live server or `fixture` for a demo that simulates payments (a server may leave it out; our agent with a real wallet refuses to pay a `fixture` one), the memo `z402:<callId>`, and a ZIP-321 link with address, amount and memo |
-   | `accepts[0].extra.feeHintZat`, `.minConfirmations`, `.expiresAt` | the network fee to add, the confirmations needed before the answer, and the end of the call in unix seconds |
-   | `accepts[0].extra.status`, `.missingZat`, `.statusUrl` | what the server has seen so far, what is missing after an underpayment, and a path to poll without paying |
-
-   </details>
-
-   The same 402 also carries the header `WWW-Authenticate: Zcash-ZIP321 uri="<payment link>", call="<callId>"`, so a client that reads only headers still gets the link.
+2. **The first request** is a `POST` with a JSON body and no payment header. The answer is `402`, with the body below and the header `WWW-Authenticate: Zcash-ZIP321 uri="<payment link>", call="<callId>"`, so a client that reads only headers still gets the link.
 3. **The request after the payment** has the same body and one more header, `X-PAYMENT`. It is base64url of this JSON: `{"x402Version":1,"scheme":"zcash-shielded","network":"zcash-testnet","payload":{"callId":"..."}}`.
 4. **The answer** is `200` with `output`, `model`, `call` and `receiptUrl`, and the header `Zatoll-Receipt` with the same path, `/calls/<callId>`, on the API's own origin. Every repeat that still gets the answer carries it too.
+
+<details>
+<summary>The 402 body, field by field</summary>
+
+| Field | Meaning |
+|---|---|
+| `x402Version`, `error` | `1`, and the price in words |
+| `accepts[0].scheme`, `.network` | `zcash-shielded`, and `zcash-testnet` or `zcash-mainnet` |
+| `accepts[0].maxAmountRequired`, `.asset` | the price in zatoshi, as a string, and `ZEC` |
+| `accepts[0].resource`, `.description`, `.mimeType` | the paid path, what it sells, `application/json` |
+| `accepts[0].payTo`, `.maxTimeoutSeconds` | the shielded address of this one call, and how long the call is open |
+| `accepts[0].extra.callId`, `.network`, `.source`, `.memo`, `.uri` | the call id, `test` or `main`, `zecd` for a live server or `fixture` for a demo that simulates payments (a server may leave it out; our agent with a real wallet refuses to pay a `fixture` one), the memo `z402:<callId>`, and a ZIP-321 link with address, amount and memo |
+| `accepts[0].extra.feeHintZat`, `.minConfirmations`, `.expiresAt` | the network fee to add, the confirmations needed before the answer, and the end of the call in unix seconds |
+| `accepts[0].extra.status`, `.missingZat`, `.statusUrl` | what the server has seen so far, what is missing after an underpayment, and a path to poll without paying |
+
+</details>
 
 What a paid route answers:
 
