@@ -41,4 +41,15 @@ export const CAPS = [
   { flag: "--session-zat", text: "The most all calls of one server process may spend until it stops, counting a payment with an unknown outcome as spent." },
 ];
 
-export const TESTNET_SETUP_URL = "https://github.com/anxchywl/zcash-build-kz#testnet-setup";
+export const TESTNET_SETUP_URL = "https://github.com/anxchywl/zcash-build-kz#try-it";
+
+/** The README table "What the agent will not pay"; each refusal ends with "Nothing was paid." and never calls the wallet. */
+export const REFUSALS = [
+  { attempt: "An answer sends the model to a paid url on another origin", response: "Refuses the url and sends it no request, if the operator did not allow that origin." },
+  { attempt: "An allowed API redirects to another origin", response: "Does not follow it." },
+  { attempt: "A price above --max-zat, even if the model raises max_zat", response: "Refuses; only the operator can raise the limit." },
+  { attempt: "A 402 that names one address or amount, and another in its payment link", response: "Refuses." },
+  { attempt: "A second request for money for a call that was already paid, to another address", response: "Refuses; one call is paid once." },
+];
+
+export const REFUSAL_TESTS_URL = "https://github.com/anxchywl/zcash-build-kz/blob/main/web/tests/unit/mcp-safety.test.ts";

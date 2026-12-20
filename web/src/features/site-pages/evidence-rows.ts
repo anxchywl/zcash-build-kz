@@ -26,7 +26,7 @@ function formatUtc(seconds: number): string {
 }
 
 export function evidenceRows(entries: EvidenceEntry[]): EvidenceRow[] {
-  return entries.map((e) => ({
+  return [...entries].sort((a, b) => a.at - b.at).map((e) => ({
     kind: KINDS[`${e.kind} ${e.network}`],
     date: formatUtc(e.at),
     height: e.height,

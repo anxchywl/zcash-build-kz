@@ -6,7 +6,7 @@ import type { Probe, ProbeSetup } from "./refusal-probes";
 import styles from "./refusals.module.css";
 
 type Network = keyof Probe["headers"];
-type Answer = { status: number; error: string; hint?: string } | { failed: string };
+type Answer = { status: number; error: string; hint?: string; sent?: string } | { failed: string };
 
 async function serverNetwork(priceListPath: string): Promise<Network> {
   const res = await fetch(priceListPath, { cache: "no-store" });
@@ -29,13 +29,14 @@ async function send(setup: ProbeSetup, probe: Probe): Promise<Answer> {
     status: res.status,
     error: typeof body?.error === "string" ? body.error : "The answer had no error text",
     hint: typeof body?.hint === "string" ? body.hint : undefined,
+    sent: probe.send === "other" ? `It runs on ${own}.` : undefined,
   };
 }
 
 function describe(answer: Answer | undefined): string {
   if (answer === undefined) return "Not sent yet.";
   if ("failed" in answer) return `The request failed before the server answered: ${answer.failed}.`;
-  return `HTTP ${answer.status}: ${answer.error}.${answer.hint ? ` ${answer.hint}` : ""}`;
+  return `HTTP ${answer.status}: ${answer.error}.${answer.hint ? ` ${answer.hint}` : ""}${answer.sent ? ` ${answer.sent}` : ""}`;
 }
 
 /** Each button sends one real request to this server. None of them creates a call or pays. */

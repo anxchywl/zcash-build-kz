@@ -3,11 +3,13 @@ import { parseEvidence } from "@/features/audit";
 // read at build time: the page shows the published evidence, never live operator data
 import evidence from "../../../../docs/evidence.json";
 import { evidenceRows } from "./evidence-rows";
+import { JudgeCheck } from "./judge-check";
+import { PrivacyTrust } from "./privacy-trust";
 import { RefusalChecks } from "./refusal-checks";
 import { refusalProbes } from "./refusal-probes";
 import styles from "./pages.module.css";
 
-const COLUMNS = ["Payment", "Date", "Amount", "Block", "Transaction", "Receipt"];
+const COLUMNS = ["Payment", "Served or recorded", "Amount", "Block", "Transaction", "Receipt"];
 
 // Phones show each row as a block, and display: block drops table semantics, so roles are explicit.
 export function Evidence() {
@@ -22,6 +24,10 @@ export function Evidence() {
         <p className={styles.lead}>
           Every payment our own team made to test and run Zatoll, with its transaction on a public explorer. Payments by
           anyone else are never listed.
+        </p>
+        <p>
+          These are our own payments, published on purpose so anyone can check them on the chain. A normal receipt
+          never shows the txid. Rows are in time order: when the call was served, or when the top-up was recorded.
         </p>
       </div>
       {rows.length === 0 ? (
@@ -53,8 +59,9 @@ export function Evidence() {
           </tbody>
         </table>
       )}
+      <JudgeCheck />
       <section className={styles.section} aria-labelledby="check">
-        <h2 id="check">Check them yourself</h2>
+        <h2 id="check">Check only the transactions</h2>
         <p>
           From <code>web/</code>, with no key and no daemon, run <code>npm run audit:payments</code>. It asks the public
           explorer zecblock.com whether each transaction is mined at the stated block, and counts its transparent inputs
@@ -72,6 +79,7 @@ export function Evidence() {
         </p>
         <RefusalChecks setup={refusalProbes(paidCallId)} />
       </section>
+      <PrivacyTrust />
     </main>
   );
 }

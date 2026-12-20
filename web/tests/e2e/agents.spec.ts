@@ -27,3 +27,18 @@ test("the header and the landing page link to for agents", async ({ page }) => {
   await expect(page.getByRole("main").getByRole("link", { name: "For agents" })).toHaveAttribute("href", "/agents");
   await expect(page.getByRole("main")).toContainText(/\d+ real payments: .* All fully shielded\./);
 });
+
+test("for agents lists what the agent will not pay and its one limit", async ({ page }) => {
+  await page.goto("/agents");
+  const main = page.getByRole("main");
+  const rows = main.getByRole("table", { name: "What the agent will not pay" }).getByRole("row");
+  await expect(rows).toHaveCount(6);
+  await expect(rows.nth(2)).toContainText("redirects to another origin");
+  await expect(main).toContainText("it cannot tell that an allowed API has changed its own address");
+  await expect(main.getByRole("link", { name: "mcp-safety.test.ts" })).toHaveAttribute("href", /tests\/unit\/mcp-safety\.test\.ts$/);
+});
+
+test("for agents links the setup page next to the README", async ({ page }) => {
+  await page.goto("/agents");
+  await expect(page.getByRole("main").getByRole("link", { name: "Run it or pay it" })).toHaveAttribute("href", "/setup");
+});

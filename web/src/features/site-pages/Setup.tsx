@@ -43,8 +43,8 @@ export function Setup() {
         <p>
           This needs Docker, two zecd daemons, test coins and, for real summaries, an Overpay key. The steps are in the
           README under{" "}
-          <a href={`${REPO_URL}#testnet-setup`} target="_blank" rel="noopener">
-            Testnet setup (opens GitHub)
+          <a href={`${REPO_URL}#try-it`} target="_blank" rel="noopener">
+            Try it, on your own machine, on testnet (opens GitHub)
           </a>
           .
         </p>

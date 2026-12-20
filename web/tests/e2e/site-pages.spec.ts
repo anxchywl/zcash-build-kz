@@ -44,7 +44,7 @@ test("evidence lists every published payment with an explorer link, and receipts
   }
   const testCalls = evidence.entries.filter((e) => e.kind === "call" && e.network === "test");
   await expect(page.getByRole("link", { name: "Open receipt" })).toHaveCount(testCalls.length);
-  await expect(page.getByText("npm run audit:payments")).toBeVisible();
+  await expect(page.getByText("npm run audit:payments", { exact: true })).toBeVisible();
 });
 
 test("pricing shows the same list as the JSON and links to it", async ({ page, request }) => {
@@ -59,5 +59,51 @@ test("setup shows the fixture commands and the live steps", async ({ page }) => 
   await page.goto("/setup");
   await expect(page.getByText("npm ci")).toBeVisible();
   await expect(page.getByRole("link", { name: "Try a paid call" }).last()).toHaveAttribute("href", "/try");
-  await expect(page.getByRole("link", { name: "Testnet setup (opens GitHub)" })).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("link", { name: "Try it, on your own machine, on testnet (opens GitHub)" })).toHaveAttribute("href", /#try-it$/);
+});
+
+test("evidence gives the one command a judge runs, a real sample and the security links", async ({ page }) => {
+  await page.goto("/evidence");
+  const section = page.getByRole("region", { name: "Check it yourself" });
+  await expect(section).toContainText("npm run verify:judge");
+  await expect(section.getByRole("group", { name: "Sample output of verify:judge" })).toContainText("16 of 16 checks passed");
+  await expect(section.getByRole("link", { name: "SECURITY.md" })).toHaveAttribute("href", /\/blob\/main\/SECURITY\.md$/);
+  await expect(section.getByRole("link", { name: "83 official Zcash test vectors" })).toHaveAttribute("href", /web\/fixtures\/vectors\/README\.md$/);
+});
+
+test("evidence shows privacy and trust: what leaks, who is trusted, masking and the auditor's viewing key", async ({ page }) => {
+  await page.goto("/evidence");
+  const section = page.getByRole("region", { name: "Privacy and trust" });
+  await expect(section.getByRole("table", { name: "What stays private and what still leaks" }).getByRole("row")).toHaveCount(7);
+  await expect(section.getByRole("table", { name: "Who must be trusted, and for what" }).getByRole("row")).toHaveCount(6);
+  await expect(section).toContainText("seed phrases");
+  await expect(section).toContainText("the answer says how many were masked");
+  await expect(section).toContainText("npm run audit:payments -- --decrypt");
+});
+
+test("the landing proof line points to the judge command and to privacy and trust", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Check it all with one command" })).toHaveAttribute("href", "/evidence#verify");
+  await main.getByRole("link", { name: "what stays private and who is trusted" }).click();
+  await expect(page).toHaveURL("/evidence#privacy");
+  await expect(page.getByRole("heading", { level: 2, name: "Privacy and trust" })).toBeInViewport();
+});
+
+test("evidence rows run in time order under a column that says what the time is", async ({ page }) => {
+  await page.goto("/evidence");
+  const table = page.getByRole("table", { name: "Published payments" });
+  await expect(table.getByRole("columnheader", { name: "Served or recorded" })).toBeAttached();
+  const sorted = [...evidence.entries].sort((a, b) => a.at - b.at);
+  const links = table.locator('a[href*="/v1/transactions/"]');
+  for (const [i, entry] of sorted.entries()) await expect(links.nth(i)).toHaveAttribute("href", new RegExp(`${entry.txid}$`));
+});
+
+test("the landing says any API route works, the AI routes are demos, and links the README section", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Works with any API route");
+  await expect(main).toContainText("Summaries and translations are the live demos.");
+  await expect(main.getByRole("link", { name: "Use it in your own API" })).toHaveAttribute("href", /#use-it-in-your-own-api$/);
+  await expect(main).toContainText("the price of the demo summary route");
 });

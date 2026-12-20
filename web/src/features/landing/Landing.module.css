@@ -123,6 +123,16 @@
   padding-block: 14px;
 }
 
+.anyRoute {
+  max-width: var(--width-measure);
+  margin: 0;
+  font-size: var(--text-lead);
+}
+
+.anyRoute a {
+  padding-block: 14px;
+}
+
 .next {
   max-width: var(--width-measure);
   margin: var(--space-4) 0 0;
