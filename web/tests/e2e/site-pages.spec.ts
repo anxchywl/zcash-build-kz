@@ -80,3 +80,12 @@ test("evidence shows privacy and trust: what leaks, who is trusted, masking and 
   await expect(section).toContainText("the answer says how many were masked");
   await expect(section).toContainText("npm run audit:payments -- --decrypt");
 });
+
+test("the landing proof line points to the judge command and to privacy and trust", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Check it all with one command" })).toHaveAttribute("href", "/evidence#verify");
+  await main.getByRole("link", { name: "what stays private and who is trusted" }).click();
+  await expect(page).toHaveURL("/evidence#privacy");
+  await expect(page.getByRole("heading", { level: 2, name: "Privacy and trust" })).toBeInViewport();
+});

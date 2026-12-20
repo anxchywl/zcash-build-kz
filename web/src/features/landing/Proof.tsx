@@ -11,7 +11,8 @@ export function Proof() {
   return (
     <p className={styles.proof}>
       {proofLine(countPayments(entries))} All fully shielded. <Link href="/evidence">See each transaction</Link>, or
-      check them from web/ with <code>npm run audit:payments</code>.
+      check them from web/ with <code>npm run audit:payments</code>. <Link href="/evidence#verify">Check it all with one
+      command</Link>, and see <Link href="/evidence#privacy">what stays private and who is trusted</Link>.
     </p>
   );
 }
