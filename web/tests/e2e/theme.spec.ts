@@ -57,6 +57,20 @@ test("works when the browser blocks storage", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  // a change of the system does not undo the pick
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.getByRole("button", { name: "Switch to light theme" })).toBeVisible();
+  expect(await theme(page)).toBe("dark");
+});
+
+test("another tab follows a pick", async ({ page, context }) => {
+  await page.goto("/");
+  const other = await context.newPage();
+  await other.goto("/agents");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(other.getByRole("button", { name: "Switch to light theme" })).toHaveCount(1);
 });
 
 test("no fade with reduced motion", async ({ page }) => {
@@ -127,7 +141,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("the header stays in sight and covers nothing the page scrolls to", async ({ page }) => {
+test("the header stays in sight, and the focus in it leaves the page where it is", async ({ page }) => {
   await page.goto("/");
   const header = page.getByRole("banner");
   await page.mouse.wheel(0, 900);
@@ -136,9 +150,24 @@ test("the header stays in sight and covers nothing the page scrolls to", async (
   const box = (await header.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(66);
   // a keyboard user gets the hidden row back
-  await header.getByRole("link", { name: "For agents" }).focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Shift+Tab");
+  const before = await page.evaluate(() => window.scrollY);
+  await header.getByRole("link", { name: "Try a paid call" }).focus();
   await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(header.getByRole("link", { name: "Zatoll" })).toBeFocused();
   await expect(header.getByRole("link", { name: "Zatoll" })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
+test("the header does not cover the payment step the page scrolls to", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 600 });
+  await page.route("**/api/calls/*", () => new Promise(() => {}));
+  await page.goto("/try");
+  await page.getByRole("button", { name: "Get a summary" }).click();
+  const heading = page.getByRole("heading", { name: "Pay for this summary" });
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect.poll(async () => (await heading.boundingBox())!.y).toBeLessThan(90);
+  const header = (await page.getByRole("banner").boundingBox())!;
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
 });

@@ -48,6 +48,12 @@
   color: var(--color-text);
 }
 
+/* inside, because the header touches the edge of the window */
+.name:focus-visible,
+.link:focus-visible {
+  outline-offset: -2px;
+}
+
 /* the line lies on the lower edge of the header */
 .link[aria-current="page"] {
   color: var(--color-text);
