@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Fixture mode only: CI has no wallet, no keys and no network access to the chain.
 test("landing explains Zatoll and links to the try page and the dashboard", async ({ page }) => {
@@ -34,7 +34,8 @@ test("the toll keeper takes a coin when the hero button is pointed at, then rest
 test("a payment waits for the running action to end", async ({ page }) => {
   await page.goto("/");
   const keeper = page.getByTestId("keeper");
-  await expect(keeper).toHaveAttribute("data-act", /look|tip|guard|beep/, { timeout: 9000 });
+  await keeper.click({ position: { x: 100, y: 100 } });
+  await expect(keeper).toHaveAttribute("data-act", "tip");
   await page.getByRole("main").getByRole("link", { name: "Try a paid call" }).first().hover();
   expect(await keeper.getAttribute("data-act")).not.toBe("paid");
   await expect(keeper).toHaveAttribute("data-act", "paid", { timeout: 1000 });
@@ -47,17 +48,113 @@ test("nothing moves in the hero with reduced motion", async ({ page }) => {
   await expect(page.getByTestId("keeper")).not.toHaveAttribute("data-act");
   const moving = () => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length);
   expect(await moving()).toBe(0);
-  expect(await page.locator("main svg[style*=translate]").count()).toBe(0);
+  const before = await places(page);
+  await page.mouse.move(600, 160, { steps: 5 });
+  expect(await places(page)).toEqual(before);
 });
 
-test("shapes hidden on a phone drift after the window grows", async ({ page }) => {
+test("a touch screen plays the payment once by itself when the scene is in view", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } });
+  const page = await context.newPage();
+  await page.goto("/");
+  const keeper = page.getByTestId("keeper");
+  await keeper.scrollIntoViewIfNeeded();
+  await expect(keeper).toHaveAttribute("data-act", "paid");
+  await expect(keeper).not.toHaveAttribute("data-act", { timeout: 6000 });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await keeper.scrollIntoViewIfNeeded();
+  await expect(keeper).not.toHaveAttribute("data-act", "paid");
+  await context.close();
+});
+
+const places = (page: Page) =>
+  page.getByTestId("drifters").locator("svg").evaluateAll((all) => all.map((el) => (el as SVGElement).style.translate));
+
+test("shapes rest until the pointer pushes them, also after the window grows", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(page.getByTestId("drifters").locator("svg:not([style*=translate])")).toHaveCount(0);
-  const places = () => page.getByTestId("drifters").locator("svg").evaluateAll((all) => all.map((el) => (el as SVGElement).style.translate));
-  const before = await places();
-  await expect.poll(async () => (await places()).every((place, i) => place !== before[i])).toBe(true);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(200);
+  const before = await places(page);
+  await page.waitForTimeout(500);
+  expect(await places(page)).toEqual(before);
+  const shape = page.getByTestId("drifters").locator("svg:not([style*='opacity: 0'])").first();
+  const box = (await shape.boundingBox())!;
+  await page.mouse.move(box.x - 40, box.y + box.height / 2);
+  await page.mouse.move(box.x - 5, box.y + box.height / 2, { steps: 5 });
+  await expect.poll(() => places(page)).not.toEqual(before);
+});
+
+for (const width of [375, 1024, 1280]) {
+  test(`shapes stop asking for frames after a push at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(() => {
+      const ask = window.requestAnimationFrame.bind(window);
+      Object.assign(window, { asked: 0 });
+      window.requestAnimationFrame = (callback) => {
+        (window as unknown as { asked: number }).asked++;
+        return ask(callback);
+      };
+    });
+    await page.goto("/");
+    await page.mouse.move(10, 120);
+    await page.mouse.move(width - 20, 320, { steps: 20 });
+    const asked = () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+    expect(await asked()).toBeGreaterThan(0);
+    await page.waitForTimeout(9000);
+    const before = await asked();
+    await page.waitForTimeout(1000);
+    expect((await asked()) - before).toBe(0);
+  });
+}
+
+for (const width of [375, 768, 1024, 1280, 1600]) {
+  test(`no shape covers the hero text at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await page.mouse.move(width / 2, 140, { steps: 4 });
+    await page.mouse.move(width / 4, 300, { steps: 12 });
+    const covered = await page.evaluate(() => {
+      const texts = Array.from(document.querySelector("h1")!.parentElement!.children, (el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      });
+      return Array.from(document.querySelectorAll("[data-testid=drifters] > svg")).filter((svg) => {
+        const { opacity, visibility, width: size, left: home, top } = getComputedStyle(svg);
+        if (opacity === "0" || visibility === "hidden") return false;
+        const layer = svg.parentElement!.getBoundingClientRect();
+        const [dx, dy] = (svg as SVGElement).style.translate.split(" ").map(parseFloat);
+        const x = layer.left + parseFloat(home) + dx;
+        const y = layer.top + parseFloat(top) + (dy || 0);
+        const side = parseFloat(size);
+        return texts.some((t) => x + side > t.left && x < t.right && y + side > t.top && y < t.bottom);
+      }).length;
+    });
+    expect(covered).toBe(0);
+  });
+}
+
+test("a click on the robot shows 402, and the keeper guards the bar at most once in 10 seconds", async ({ page }) => {
+  await page.goto("/");
+  const keeper = page.getByTestId("keeper");
+  await keeper.scrollIntoViewIfNeeded();
+  await expect(keeper).not.toHaveAttribute("data-act", { timeout: 6000 });
+  await keeper.locator("[data-robot]").dispatchEvent("click");
+  await expect(keeper).toHaveAttribute("data-act", "ask");
+  await expect(keeper).not.toHaveAttribute("data-act", { timeout: 6000 });
+  const bar = (await keeper.locator("[data-bar]").boundingBox())!;
+  const reach = async () => {
+    await page.mouse.move(bar.x + bar.width / 2, bar.y - 60);
+    await page.mouse.move(bar.x + bar.width / 2, bar.y + 4);
+  };
+  await reach();
+  await expect(keeper).toHaveAttribute("data-act", "guard");
+  await expect(keeper).not.toHaveAttribute("data-act", { timeout: 6000 });
+  await reach();
+  await expect(keeper).not.toHaveAttribute("data-act", "guard");
 });
 
 test("long code scrolls inside its panel on a phone", async ({ page }) => {

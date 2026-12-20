@@ -2,28 +2,38 @@ import { useEffect, type RefObject } from "react";
 import styles from "./keeper.module.css";
 
 /** How long each action runs, ms. The same numbers are in keeper.module.css. */
-const ACTIONS = { paid: 3000, look: 2000, tip: 1400, guard: 1600, beep: 1400 } as const;
+const ACTIONS = { paid: 3000, look: 2000, tip: 1400, guard: 1600, beep: 1400, ask: 1800 } as const;
 type Action = keyof typeof ACTIONS;
-const IDLE: Action[] = ["look", "tip", "guard", "beep"];
+const IDLE: Action[] = ["look", "tip", "beep"];
 const BLINK = 200;
 /** An idle action that a payment interrupts runs to its end this many times faster. */
 const HURRY = 4;
+/** The keeper guards the bar when the mouse comes this close to it, px, and not more often than this, ms. */
+const GUARD_REACH = 24;
+const GUARD_PAUSE = 10_000;
+/** How much of the scene a phone shows before the one payment it plays by itself. */
+const SHOWN = 0.6;
 
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 
-/** Adapted from site/mascot.js in anxchywl/Shumy, see README. Idle actions, blinking, a gaze that follows the mouse, and "paid" when the hero button is pointed at. */
+/** Adapted from site/mascot.js in anxchywl/Shumy, see README. Rare idle actions, blinking, a gaze that follows the mouse,
+ *  and an answer to what the visitor does: the hero button, the keeper, the robot, the bar. Nothing runs off screen. */
 export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const node = scene.current;
     if (!node) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const gaze = node.querySelector<SVGGElement>(`.${styles.gaze}`);
+    const bar = node.querySelector("[data-bar]");
     const payLink = node.closest("[data-hero]")?.querySelector("[data-pay]");
     const timers = { act: 0, next: 0, blink: 0, open: 0 };
     let last: Action | null = null;
     let until = 0;
     let paying = false;
-    const canMove = () => !reduced.matches && !document.hidden;
+    let visible = false;
+    let shownOnTouch = !window.matchMedia("(hover: none)").matches;
+    let guardedAt = -GUARD_PAUSE;
+    const canMove = () => visible && !reduced.matches && !document.hidden;
 
     const play = (action: Action) => {
       node.dataset.act = last = action;
@@ -50,14 +60,14 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
         const choices = IDLE.filter((action) => action !== last);
         if (!node.dataset.act) play(choices[Math.floor(Math.random() * choices.length)]);
         scheduleNext();
-      }, between(4000, 7000));
+      }, between(9000, 15000));
     };
     const scheduleBlink = () => {
       timers.blink = window.setTimeout(() => {
         node.dataset.blink = "";
         timers.open = window.setTimeout(() => delete node.dataset.blink, BLINK);
         scheduleBlink();
-      }, between(1800, 4800));
+      }, between(6000, 10000));
     };
     const stop = () => {
       Object.values(timers).forEach(clearTimeout);
@@ -72,8 +82,22 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
       scheduleNext();
       scheduleBlink();
     };
+    const answer = (event: MouseEvent) => {
+      if (!canMove() || node.dataset.act) return;
+      play((event.target as Element).closest("[data-robot]") ? "ask" : "tip");
+    };
+    const guard = (event: PointerEvent) => {
+      if (!bar || node.dataset.act || performance.now() - guardedAt < GUARD_PAUSE) return;
+      const box = bar.getBoundingClientRect();
+      const dx = Math.max(box.left - event.clientX, event.clientX - box.right, 0);
+      const dy = Math.max(box.top - event.clientY, event.clientY - box.bottom, 0);
+      if (Math.hypot(dx, dy) > GUARD_REACH) return;
+      guardedAt = performance.now();
+      play("guard");
+    };
     const follow = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || !gaze || !canMove()) return;
+      guard(event);
       const box = node.getBoundingClientRect();
       const dx = event.clientX - (box.left + box.width * 0.27);
       const dy = event.clientY - (box.top + box.height * 0.48);
@@ -82,18 +106,32 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
       gaze.style.transform = `translate(${(dx / distance) * reach}px, ${(dy / distance) * reach}px)`;
     };
 
-    sync();
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (visible !== entry.isIntersecting) {
+          visible = entry.isIntersecting;
+          sync();
+        }
+        if (shownOnTouch || entry.intersectionRatio < SHOWN) return;
+        shownOnTouch = true;
+        pay();
+      },
+      { threshold: [0, SHOWN] },
+    );
+
+    observer.observe(node);
     payLink?.addEventListener("pointerenter", pay);
     payLink?.addEventListener("focusin", pay);
-    node.addEventListener("click", pay);
+    node.addEventListener("click", answer);
     window.addEventListener("pointermove", follow, { passive: true });
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);
     return () => {
       stop();
+      observer.disconnect();
       payLink?.removeEventListener("pointerenter", pay);
       payLink?.removeEventListener("focusin", pay);
-      node.removeEventListener("click", pay);
+      node.removeEventListener("click", answer);
       window.removeEventListener("pointermove", follow);
       document.removeEventListener("visibilitychange", sync);
       reduced.removeEventListener("change", sync);

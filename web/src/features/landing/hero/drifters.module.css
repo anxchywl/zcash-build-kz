@@ -25,7 +25,7 @@
 
 .accent { color: var(--color-accent); }
 .ink { color: var(--color-text); }
-.ok { color: var(--color-ok); }
+.primary { color: var(--color-primary); }
 
 /* one column: the shapes would sit under the text */
 @media (max-width: 1023px) {

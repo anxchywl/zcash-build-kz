@@ -1,6 +1,7 @@
 .scene {
   --ink: var(--color-text);
-  --coat: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface));
+  --coat: color-mix(in srgb, var(--color-primary) 45%, var(--color-surface));
+  --uniform: color-mix(in srgb, var(--color-primary) 80%, var(--color-surface));
   width: 100%;
   max-width: 420px;
   margin-inline: auto;
@@ -21,7 +22,7 @@
 .robotHappy {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 4;
+  stroke-width: 3.5;
 }
 
 .coat,
@@ -40,25 +41,28 @@
 
 .coat { fill: var(--coat); }
 .hat,
-.belt { fill: color-mix(in srgb, var(--color-ok) 70%, var(--color-surface)); }
+.belt { fill: var(--uniform); }
 .paper { fill: var(--color-surface); }
 .badge,
 .antenna,
-.coinFace { fill: color-mix(in srgb, var(--color-accent) 25%, var(--color-surface)); }
-.shieldFace,
+.coinFace,
 .stripe { fill: var(--color-accent); }
+.shieldFace { fill: var(--color-primary); }
+.shieldRim { fill: none; stroke: var(--color-accent); stroke-width: 3.5; }
 .robotBody { fill: var(--color-border); }
 .screen,
 .pupils,
 .moustache { fill: var(--ink); }
 
-.keyhole { fill: var(--color-on-accent); }
-.keyslot { stroke: var(--color-on-accent); stroke-width: 5; }
-.coinMark { fill: none; stroke: var(--ink); stroke-width: 3; }
-.robotEyes { stroke: var(--color-bg); stroke-width: 6; }
+.keyhole { fill: var(--color-on-primary); }
+.keyslot { stroke: var(--color-on-primary); stroke-width: 3.5; }
+.coinMark { fill: none; stroke: var(--color-on-accent); stroke-width: 2.5; }
+.robotEyes { stroke: var(--color-bg); stroke-width: 5; }
 .robotHappy { stroke: var(--color-bg); }
+.price { fill: var(--color-bg); font: 600 19px var(--font-mono); }
 .happy,
-.robotHappy { opacity: 0; }
+.robotHappy,
+.price { opacity: 0; }
 
 .eyes { transform-origin: 113px 139px; }
 .cap { transform-origin: 70px 104px; }
@@ -68,12 +72,9 @@
 .robot { transform-origin: 327px 262px; }
 .antenna { transform-origin: 327px 109px; }
 .robotHead { transform-origin: 327px 186px; }
-.breath { transform-origin: 111px 262px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .gaze { transition: transform 120ms ease-out; }
-  .breath { animation: breathe 2.6s ease-in-out infinite; }
-  .robot { animation: breathe 2.2s ease-in-out 0.4s infinite; }
   .scene[data-blink] .eyes { animation: blink 0.2s ease-in-out; }
 
   .scene[data-act="look"] .pupils { animation: look 2s ease-in-out; }
@@ -81,6 +82,9 @@
   .scene[data-act="guard"] .shield { animation: guard 1.6s ease-in-out; }
   .scene[data-act="beep"] .robotHead { animation: nod 1.4s ease-in-out; }
   .scene[data-act="beep"] .antenna { animation: beep 0.7s ease-in-out 2; }
+
+  .scene[data-act="ask"] .price { animation: show 1.8s step-end; }
+  .scene[data-act="ask"] .robotEyes { animation: hide 1.8s step-end; }
 
   .scene[data-act="paid"] .coin { animation: toss 3s ease-in-out; }
   .scene[data-act="paid"] .hand { animation: catch 3s ease-in-out; }
@@ -92,7 +96,6 @@
   .scene[data-act="paid"] .robotHappy { animation: show 3s step-end; }
 }
 
-@keyframes breathe { 50% { transform: scale(1.012, 0.982); } }
 @keyframes blink { 50% { transform: scaleY(0.08); } }
 @keyframes look {
   15%, 40% { transform: translate(-6px, 1px); }
@@ -110,14 +113,15 @@
 }
 @keyframes beep { 50% { transform: scale(1.5); } }
 
-/* paid: the coin flies (0 to 25%), the bar goes up (30 to 42%), the agent hops, the bar comes down */
+/* paid: the coin flies to the hand (0 to 25%) and behind the shield (to 40%), the bar goes up, the agent hops, the bar comes down */
 @keyframes toss {
   0% { transform: none; opacity: 1; }
   12% { transform: translate(-36px, -44px); }
-  25% { transform: translate(-72px, 2px); opacity: 1; }
-  30% { transform: translate(-72px, 8px); opacity: 0; }
-  88% { transform: none; opacity: 0; }
-  100% { opacity: 1; }
+  25%, 29% { transform: translate(-72px, -3px); }
+  40% { transform: translate(-228px, 45px); opacity: 1; }
+  41%, 90% { transform: translate(-228px, 45px); opacity: 0; }
+  91% { transform: none; opacity: 0; }
+  100% { transform: none; opacity: 1; }
 }
 @keyframes catch {
   12% { transform: rotate(-8deg); }
@@ -125,14 +129,14 @@
   36%, 80% { transform: rotate(-12deg); }
 }
 @keyframes lift {
-  0%, 30% { transform: none; }
-  42% { transform: rotate(-74deg); }
-  47%, 80% { transform: rotate(-70deg); }
+  0%, 38% { transform: none; }
+  45% { transform: rotate(-74deg); }
+  49%, 80% { transform: rotate(-70deg); }
   94% { transform: none; }
 }
 @keyframes hop {
-  0%, 44%, 60%, 76% { transform: none; }
-  52%, 68% { transform: translateY(-12px); }
+  0%, 50%, 62%, 76% { transform: none; }
+  56%, 69% { transform: translateY(-10px); }
 }
 @keyframes hide {
   0%, 85% { opacity: 1; }
