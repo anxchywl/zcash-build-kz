@@ -1,4 +1,6 @@
 .main {
+  /* no line on this page is under 14px, the shared timeline included */
+  --text-mono: var(--text-small);
   max-width: var(--width-content);
   margin: 0 auto;
   padding: var(--space-5) var(--space-4) var(--space-8);
@@ -153,18 +155,49 @@
     padding: var(--space-7) var(--space-5) var(--space-8);
   }
 
-  .grid {
+  .panel {
+    padding: var(--space-5);
+  }
+}
+
+/* a tablet has no room for two balanced columns, so the code stands beside the payment text inside the panel */
+@media (min-width: 768px) and (max-width: 1119px) {
+  .panel:has(.pay) {
     grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: repeat(5, auto) 1fr;
+    column-gap: var(--space-6);
+  }
+
+  .panel:has(.pay) > * {
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .pay {
+    display: contents;
+  }
+
+  .pay > a {
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .pay > figure {
+    grid-area: 1 / 2 / span 6;
+    align-self: start;
+  }
+}
+
+@media (min-width: 1120px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-rows: auto 1fr;
+    gap: var(--space-7);
   }
 
   .panel {
-    padding: var(--space-5);
     grid-column: 2;
     grid-row: 1 / span 2;
-  }
-
-  .grid {
-    grid-template-rows: auto 1fr;
   }
 
   .timeline {
@@ -173,13 +206,6 @@
 
   .pay > a {
     order: 1;
-  }
-}
-
-@media (min-width: 1120px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr) 400px;
-    gap: var(--space-7);
   }
 }
 
