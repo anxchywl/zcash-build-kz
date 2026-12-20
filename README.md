@@ -235,6 +235,7 @@ This path needs Docker, test coins and, for real summaries, an Overpay key.
    | `ZECD_RPC_URL`, `ZECD_HEALTH_URL`, `ZECD_WALLET`, `ZECD_RPC_USER`, `ZECD_RPC_PASSWORD` | the watch-only daemon, as printed by the script |
    | `ZECD_AGENT_RPC_URL`, `ZECD_AGENT_WALLET`, `ZECD_AGENT_RPC_USER`, `ZECD_AGENT_RPC_PASSWORD` | the agent's daemon, used only by `npm run agent` |
    | `OPERATOR_TOKEN` | at least 24 characters, protects the dashboard. `openssl rand -hex 24` makes one |
+   | `REQUEST_HASH_KEY` | at least 32 characters, keys the stored hash of each request. `openssl rand -hex 32` makes one. Without it every restart makes a new key, and a paid retry after the restart gets a 409 |
    | `OVERPAY_SOURCE`, `OVERPAY_API_KEY` | `live` and your key. Without them the summary is a fixture text, even when the payment is real |
 
 3. Send test coins to the agent's address from the [testnet faucet](https://faucet.testnet.valargroup.dev). Wait for 10 confirmations, about 4 minutes.
@@ -360,14 +361,7 @@ The command ends with `result: every check that ran passed`. It exits with 1 whe
 
 **AI assistance.** This project was built with AI coding agents, and they wrote most of the code and documents, this README included. All three of us used Claude Code, OpenAI Codex and Antigravity. The main one was Claude Code with Claude Opus 5.5. Claude subagents also did research, code review and scoring of the plan. People chose the idea and the scope, and they handle the wallets and real payments. Changes were checked with type checks, unit and browser tests, a secret scan and a review before merging.
 
-### How we built it
-
-- **One moderator, three lanes.** Claude Code sessions worked in parallel git worktrees, in an API, a Zcash and an interface lane. The moderator session planned the work and was the only one that merged.
-- **Briefs.** Most packages started from a written brief in [.orchestra/briefs/](.orchestra/briefs/) and had their own branches.
-- **A board instead of chat.** Tasks and decisions are in [.orchestra/BOARD.md](.orchestra/BOARD.md). Lanes reported on `status/<lane>` branches.
-- **Review.** A reviewer subagent that had not written the code checked packages. Two early packages were merged before that review ended, and the fixes followed. After that the review came before the push.
-- **Scoring.** A `judge` subagent scored the plan and the repository against the rubric, and we worked on its list. Both are in [.claude/agents/](.claude/agents/).
-- **Side work.** Codex and Antigravity did smaller tasks.
+How the agents and people split the work, with briefs, a board and review, is in [docs/how-we-built-it.md](docs/how-we-built-it.md).
 
 ### Libraries and tools
 
