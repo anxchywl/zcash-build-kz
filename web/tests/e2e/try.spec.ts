@@ -303,7 +303,6 @@ test("marks a mainnet call as real ZEC and live", async ({ page }) => {
   );
   await page.route("**/api/summarize", (route) => route.fulfill({ status: 402, json: mainnet }));
   await openRequest(page);
-  await expect(page.getByRole("banner").getByText("Live, mainnet")).toBeVisible();
   await expect(page.getByText("mainnet, real ZEC")).toBeVisible();
   await expect(page.getByText("0.001 ZEC")).toBeVisible();
   await expect(main(page).getByText("Fixture data")).toHaveCount(0);

@@ -197,3 +197,8 @@
     gap: var(--space-7);
   }
 }
+
+/* short landscape screens: the first button stays clear of the bottom edge */
+@media (max-height: 449px) {
+  .main { padding-top: var(--space-4); }
+}

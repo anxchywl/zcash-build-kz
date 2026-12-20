@@ -11,7 +11,7 @@ function SourceNote({ source }: { source: ChainSource }) {
   if (source === "unavailable") {
     return <p className={styles.source}>Data source unavailable, the health check did not answer</p>;
   }
-  // the header names a live source
+  // live data needs no label; fixture data always has one
   return source.source === "fixture" ? <FixtureBanner /> : null;
 }
 

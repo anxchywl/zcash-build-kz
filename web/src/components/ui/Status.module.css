@@ -18,8 +18,7 @@
 }
 
 .confirmed .dot,
-.served .dot,
-.live .dot {
+.served .dot {
   background: var(--color-ok);
 }
 

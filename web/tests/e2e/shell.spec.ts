@@ -184,40 +184,16 @@ test("long code scrolls inside its panel on a phone", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
-test("header never claims live data in fixture mode", async ({ page }) => {
-  const health = page.waitForResponse("**/api/health");
-  await page.goto("/");
-  await (await health).finished();
-  await expect(page.getByRole("banner")).toContainText("Zatoll");
-  await expect(page.getByRole("banner")).not.toContainText("Live");
-});
-
-test("header names the network when zecd answers", async ({ page }) => {
-  await page.route("**/api/health", (route) =>
-    route.fulfill({ json: { ok: true, chain: { source: "zecd", network: "test" } } }),
-  );
-  await page.goto("/");
-  await expect(page.getByRole("banner")).toContainText("Live, testnet");
-  // the same place on every page, and only there
-  for (const path of ["/try", "/agents", "/dashboard", "/calls/fx0000000001"]) {
-    await page.goto(path);
-    await expect(page.getByRole("banner")).toContainText("Live, testnet");
-    await expect(page.getByText("Live, testnet", { exact: true })).toHaveCount(1);
+test("the header shows no data source label, live or down, so it never claims live data", async ({ page }) => {
+  for (const json of [{ ok: true, chain: { source: "zecd", network: "test" } }, { ok: false, error: "zecd is down" }]) {
+    await page.route("**/api/health", (route) => route.fulfill({ status: json.ok ? 200 : 503, json }));
+    for (const path of ["/", "/try", "/agents", "/dashboard", "/calls/fx0000000001"]) {
+      await page.goto(path);
+      await expect(page.getByRole("banner").getByRole("link", { name: "Zatoll" })).toBeVisible();
+      await expect(page.getByRole("banner")).not.toContainText(/Live, |Syncing, |Chain unavailable/);
+    }
+    await page.unroute("**/api/health");
   }
-});
-
-test("header says when the node is not ready, and recovers", async ({ page }) => {
-  let answer: { status: number; json: object } = { status: 503, json: { ok: false, error: "zecd is down" } };
-  await page.route("**/api/health", (route) => route.fulfill(answer));
-  const banner = page.getByRole("banner");
-  for (const path of ["/dashboard", "/calls/fx0000000001"]) {
-    await page.goto(path);
-    await expect(banner).toContainText("Chain unavailable");
-  }
-  answer = { status: 503, json: { ok: false, chain: { source: "zecd", network: "test", ready: false } } };
-  await expect(banner).toContainText("Syncing, testnet", { timeout: 10_000 });
-  answer = { status: 200, json: { ok: true, chain: { source: "zecd", network: "test", ready: true } } };
-  await expect(banner).toContainText("Live, testnet", { timeout: 10_000 });
 });
 
 for (const width of [375, 768, 1280, 1600]) {

@@ -24,20 +24,20 @@ const TILE = (
   </>
 );
 
-/** Home places in percent of the free room in the layer: from 0 to 100 a shape fits inside, a little outside is fine. */
+/** Wished places in percent of the room in the layer. The script moves each to the nearest place clear of the text. */
 const SHAPES: { art: ReactNode; size: number; x: number; y: number; turn: number; tone: string; wide?: boolean }[] = [
-  { art: COIN, size: 46, x: 30, y: -4, turn: -12, tone: styles.accent, wide: true },
-  { art: TILE, size: 64, x: 44, y: 4, turn: 10, tone: styles.ink, wide: true },
-  { art: SHIELD, size: 52, x: 90, y: 8, turn: 12, tone: styles.primary },
-  { art: QR, size: 48, x: 12, y: 107, turn: -14, tone: styles.ink, wide: true },
-  { art: COIN, size: 32, x: 51, y: 52, turn: 16, tone: styles.accent, wide: true },
-  { art: COIN, size: 40, x: 97, y: 30, turn: 8, tone: styles.accent },
-  { art: TILE, size: 56, x: 30, y: 106, turn: -8, tone: styles.accent, wide: true },
-  { art: SHIELD, size: 36, x: 48, y: 105, turn: -10, tone: styles.primary, wide: true },
-  { art: QR, size: 40, x: 62, y: -2, turn: 14, tone: styles.ink, wide: true },
+  { art: SHIELD, size: 52, x: 90, y: 6, turn: 12, tone: styles.primary },
+  { art: COIN, size: 40, x: 98, y: 40, turn: 8, tone: styles.accent },
+  { art: TILE, size: 64, x: 62, y: 4, turn: 10, tone: styles.ink, wide: true },
+  { art: QR, size: 40, x: 76, y: 2, turn: 14, tone: styles.ink, wide: true },
+  { art: COIN, size: 46, x: 60, y: 50, turn: -12, tone: styles.accent, wide: true },
+  { art: QR, size: 48, x: 64, y: 96, turn: -14, tone: styles.ink, wide: true },
+  { art: TILE, size: 56, x: 82, y: 98, turn: -8, tone: styles.accent, wide: true },
+  { art: SHIELD, size: 36, x: 98, y: 88, turn: -10, tone: styles.primary, wide: true },
+  { art: COIN, size: 32, x: 56, y: 88, turn: 16, tone: styles.accent, wide: true },
 ];
 
-/** Shapes behind the hero that rest and move out of the way of the cursor. Decoration only. */
+/** Shapes behind the hero that rest beside the text and give way a little to the cursor. Decoration only. */
 export function Drifters() {
   const layer = useRef<HTMLDivElement>(null);
   useDrift(layer);
