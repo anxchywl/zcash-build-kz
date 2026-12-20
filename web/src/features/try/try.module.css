@@ -33,6 +33,11 @@
   max-width: var(--width-measure);
 }
 
+/* inline with padding: a 44 px target that keeps the line spacing */
+.inlineLink {
+  padding-block: 14px;
+}
+
 .grid,
 .column,
 .panel,

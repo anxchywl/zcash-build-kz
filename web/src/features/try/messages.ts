@@ -44,6 +44,9 @@ export const KEEP_MEMO = "Leave the memo as it is. It lets you find this call in
 /** Wallet help on testnet: a wallet on another server can see the payment later than this site. */
 export const WALLET_SERVER = "If your wallet asks for a server, testnet.zec.rocks:443 is the one this site reads.";
 
+/** Near the top of /try: the two routes are examples, the paywall wraps any route. */
+export const DEMO_ROUTES = "Summarize and translate are demo routes. Zatoll puts the same paywall in front of any API route.";
+
 /** Shown before paying, so nobody expects an answer at once. */
 export const MODEL_DOWN =
   "The model service is failing right now. If you pay, your payment is kept and you can get the answer later with no second payment.";
