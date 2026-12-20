@@ -47,8 +47,17 @@
   min-height: var(--target);
 }
 
-.hint {
-  color: var(--color-text-muted);
+.icon {
+  flex: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 @media (min-width: 768px) {
