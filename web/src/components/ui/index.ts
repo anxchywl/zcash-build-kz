@@ -11,4 +11,5 @@ export { REPO_URL, SiteFooter } from "./SiteFooter";
 export { SiteHeader } from "./SiteHeader";
 export { Skeleton } from "./Skeleton";
 export { Status, type CallState } from "./Status";
+export { THEME_SCRIPT } from "./theme";
 export { Timeline, type TimelineProps } from "./Timeline";

@@ -1,18 +1,18 @@
-/* Tokens from .orchestra/DESIGN.md. Components use tokens only. */
+/* Tokens from .orchestra/DESIGN.md. Components use tokens only. light-dark() holds the value of each theme. */
 :root {
   color-scheme: light dark;
-  --color-bg: #f5f7fa;
-  --color-surface: #ffffff;
-  --color-text: #0e1726;
-  --color-text-muted: #4b5668;
-  --color-border: #d8dee7;
-  --color-primary: #1e3a5f;
-  --color-on-primary: #ffffff;
+  --color-bg: light-dark(#f5f7fa, #0b1220);
+  --color-surface: light-dark(#ffffff, #131c2e);
+  --color-text: light-dark(#0e1726, #e7ecf3);
+  --color-text-muted: light-dark(#4b5668, #9ca8ba);
+  --color-border: light-dark(#d8dee7, #25324a);
+  --color-primary: light-dark(#1e3a5f, #9db7e0);
+  --color-on-primary: light-dark(#ffffff, #0b1220);
   /* gold is a fill only: as text or a focus ring it is 1.7:1 on bg */
   --color-accent: #f4b728;
   --color-on-accent: #1a1405;
-  --color-ok: #1c6b4a;
-  --color-danger: #b0281f;
+  --color-ok: light-dark(#1c6b4a, #5cc596);
+  --color-danger: light-dark(#b0281f, #f28b82);
   --color-link: var(--color-primary);
   --color-focus: var(--color-primary);
 
@@ -53,20 +53,26 @@
   --motion: 180ms ease-out;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #0b1220;
-    --color-surface: #131c2e;
-    --color-text: #e7ecf3;
-    --color-text-muted: #9ca8ba;
-    --color-border: #25324a;
-    --color-primary: #9db7e0;
-    --color-on-primary: #0b1220;
-    --color-accent: #f4b728;
-    --color-on-accent: #1a1405;
-    --color-ok: #5cc596;
-    --color-danger: #f28b82;
+/* the switch in the header sets data-theme; without JavaScript the system decides */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
   }
+}
+
+/* the fade of the theme switch */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
 }
 
 * {
@@ -86,6 +92,8 @@ body {
 
 /* no-contextual turns off JetBrains Mono's code ligatures, so => and != read as typed */
 html {
+  /* what a link or the payment step scrolls to stays clear of the header */
+  scroll-padding-top: 80px;
   font-size: 100%;
   font-variant-ligatures: no-contextual;
 }
