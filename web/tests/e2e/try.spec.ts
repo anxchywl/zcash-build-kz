@@ -282,6 +282,7 @@ test("live testnet offers the faucet and a paid receipt", async ({ page }) => {
 test("says when there is no such call", async ({ page }) => {
   await page.goto("/try?call=aaaaaaaaaaaa");
   await expect(page.getByText("No call with this id.")).toBeVisible();
+  await expect(page.getByText("Your text is kept")).toHaveCount(0);
   await expect(page.getByText("This tab does not have the text")).toHaveCount(0);
   await page.getByRole("button", { name: "Start a new call" }).click();
   await expect(getSummary(page)).toBeVisible();
