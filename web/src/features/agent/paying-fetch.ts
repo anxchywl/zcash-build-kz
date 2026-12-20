@@ -13,6 +13,7 @@ import {
   checkAddress,
   MEMO_MAX_BYTES,
   memoByteLength,
+  parsePaymentUri,
   type Network,
 } from "@/lib/zcash";
 import type { SpendClient } from "./spend";
@@ -92,6 +93,16 @@ export async function readCapped(res: Response): Promise<string> {
   return text;
 }
 
+/** True when the payment link asks for the address and amount the challenge itself names. */
+function linkMatches({ payTo, maxAmountRequired, extra }: PaymentRequirements, network: Network): boolean {
+  try {
+    const link = parsePaymentUri(extra.uri, network);
+    return link.address === payTo && link.amountZat === Number(maxAmountRequired);
+  } catch {
+    return false;
+  }
+}
+
 /** Reads a 402 answer and applies every rule that must hold before we pay it. */
 export async function readChallenge(res: Response, maxZat: number, network: Network): Promise<PaymentRequirements> {
   const parsed = PaymentChallengeSchema.safeParse(await readCapped(res).then(JSON.parse).catch(() => null));
@@ -108,6 +119,9 @@ export async function readChallenge(res: Response, maxZat: number, network: Netw
   }
   const address = checkAddress(challenge.payTo, network);
   if (!address.ok) throw new PaymentRefusedError(`the challenge address was refused: ${address.reason}`);
+  if (!linkMatches(challenge, network)) {
+    throw new PaymentRefusedError("the payment link names another address or amount than the challenge");
+  }
   if (memoByteLength(extra.memo) > MEMO_MAX_BYTES) throw new PaymentRefusedError("the challenge memo is over 512 bytes");
   const costZat = Number(challenge.maxAmountRequired) + extra.feeHintZat;
   // written so that a NaN limit refuses too

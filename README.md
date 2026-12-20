@@ -314,6 +314,20 @@ Keep the `-s`. Without it npm prints to the same stream as the protocol. Passwor
 - **An answer can be late.** The tool then says not to pay again and gives a `call_id`. The same request with that `call_id` fetches the answer and never pays. The server also remembers it, so the same request without a `call_id` is not paid twice until its answer was returned, or a restart. After that, the same request is a new call and is paid again.
 - **The answer is untrusted text.** It comes back as data, cut at 20000 characters, but the model still reads it.
 
+#### What the agent will not pay
+
+Each refusal below comes back to the model as a tool error with a plain reason that ends with "Nothing was paid.", and the wallet is not called. The tests are in [mcp-safety.test.ts](web/tests/unit/mcp-safety.test.ts).
+
+| What a page or an API tries | What the tool does |
+|---|---|
+| An answer sends the model to a paid url on another origin | refuses the url and sends it no request, if the operator did not allow that origin |
+| An allowed API redirects to another origin | does not follow it |
+| A price above `--max-zat`, even if the model raises `max_zat` | refuses; only the operator can raise the limit |
+| A 402 that names one address or amount, and another in its payment link | refuses |
+| A second request for money for a call that was already paid, to another address | refuses; one call is paid once |
+
+It cannot tell that an allowed API has changed its own address. Zatoll makes a new address for every call, so that payments cannot be linked, and a new address is normal. An API you allow can therefore be paid up to your limits, so allow only those you trust.
+
 Each payment is written to the server's error output, with the call id and the txid, so you can check what the model did.
 
 ## 6. Testing
