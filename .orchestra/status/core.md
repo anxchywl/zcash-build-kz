@@ -1,7 +1,7 @@
-# core, Dec 20 12:46, after `4c1b13f` (UTC+5)
+# core, Dec 20 13:01, after `acf73a1` (UTC+5)
 
-- **`pkg/core-34b-radius` (`6a2b04d`) is ready to merge.** Code blocks use the 10 px panel radius. It also repairs `try-wallet.spec.ts`, which failed on main in 5 of 10 runs here: it read the link and the code one after the other while the page was still scrolling. The page itself is right. Now 10 of 10, full e2e passes, `check.sh` exit 0.
-- **`pkg/core-35-header-theme` (`cac3399`) is ready to merge, main is in it.** Pictures at 375 and 1280 in both themes: `.orchestra/status/core-35/phone.png` and `desktop.png`.
+- **`pkg/core-35-header-theme` (`35bf769`): your two failures are fixed, please merge.** `acf73a1` is in it. I got the same failures with repeats: all 20 were the paywall limit of 10 new calls a minute, because the theme tests called from one address. The page was right. Now each test calls from its own address, and the scroll test waits for the scroll to end. `theme.spec.ts` passes 200 of 200 twice (`--repeat-each=10`), full e2e 282 passed, unit 549, `check.sh` exit 0.
+  - Pictures at 375 and 1280 in both themes: `.orchestra/status/core-35/phone.png` and `desktop.png`.
   - Header: 64 px, sticky, flat, wordmark left, links and the switch right, 2 px line under the current page. On a phone it is two rows and only the row with the links stays while you scroll, so the code keeps its room; for the switch you scroll up. Say so if you want both rows to stay.
   - Theme: one token list, each color once as `light-dark(light, dark)`, `CodeBlock` too. `data-theme` is set before the first paint. The change is a 200 ms view transition, none with reduced motion. Receipts print in light colors from a dark page. The colors need Chrome 123, Safari 17.5 or Firefox 120 (spring 2024) or later.
   - Tests: 4.5:1 for all text on 8 pages and the payment panel in both themes, dark code on a white tile in both, reload without a flash, blocked storage, another tab. Unit 549, e2e 282 passed and 16 skipped, `check.sh` exit 0. The reviewer passed it; its first three notes are fixed after that, not reviewed again.
