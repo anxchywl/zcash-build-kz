@@ -1,7 +1,6 @@
 // The comparison and the cost say the same as the README: when one changes, change the other.
 
-/** Groups the thousands with a no-break space, as in 100 000. */
-export const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+import { groupDigits as grouped } from "@/components/ui";
 
 export const REPO_URL = "https://github.com/anxchywl/zcash-build-kz";
 
@@ -17,7 +16,12 @@ export const POST = withPaywall(
     model: "word-count",
     costCents: 0,
   }),
-  { route: "count", priceZat: 100_000, schema: Body, description: "One word count" },
+  {
+    route: "count",
+    priceZat: 100_000,
+    schema: Body,
+    description: "One word count",
+  },
 );`;
 
 /**
@@ -96,7 +100,7 @@ export const COMPARISON_SOURCE =
   "From each project's own documentation, read on December 19, 2026. We have not run them. oynozan/z402 is a separate project, not related to Zatoll.";
 
 export const COST = [
-  { figure: `${grouped(100_000)} zat`, label: "the price of one summary, 0.001 ZEC" },
+  { figure: `${grouped(100_000)} zat`, label: "the price of one summary: 0.001 TAZ on testnet, 0.001 ZEC on mainnet" },
   { figure: `${grouped(10_000)} zat`, label: "the network fee the payer adds; visible on chain, the amount is not" },
   { figure: "12 calls", label: "about what one wallet split into 12 notes pays every 2 minutes, while its change confirms" },
 ];

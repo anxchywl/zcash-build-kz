@@ -41,7 +41,7 @@ export function Landing() {
         </section>
 
         <section className={styles.section} aria-labelledby="how">
-          <h2 id="how">Four requests, one shielded payment</h2>
+          <h2 id="how">Four steps, one shielded payment</h2>
           <div>
             <ol className={styles.steps}>
               {STEPS.map((step) => (
@@ -106,7 +106,7 @@ export function Landing() {
           <a href={EVIDENCE_URL}>Payment evidence</a>
           <a href={PRICE_LIST_PATH}>Price list</a>
         </nav>
-        <p>Zatoll was called z402 while we built it, so the address and the repository keep that name.</p>
+        <p>Zatoll was called z402 while we built it, so the web address keeps that name. The repository is zcash-build-kz.</p>
       </footer>
     </>
   );

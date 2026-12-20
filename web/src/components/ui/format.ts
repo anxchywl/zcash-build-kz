@@ -1,3 +1,6 @@
+/** Groups the thousands with a no-break space, as in 100 000. */
+export const groupDigits = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+
 const HEAD = 10;
 const TAIL = 8;
 const GAP = "...";

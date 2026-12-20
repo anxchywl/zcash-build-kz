@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mono } from "@/components/ui";
+import { groupDigits, Mono } from "@/components/ui";
 import { PRICE_LIST_PATH, type PriceList } from "@/features/paywall";
 import { CAPS, curlExample, mcpConfig, TESTNET_SETUP_URL } from "./content";
 import { CopyConfig } from "./CopyConfig";
@@ -58,7 +58,7 @@ export function Agents({ origin, list }: { origin: string; list: PriceList }) {
         <div className={styles.body}>
           <PriceTable rows={priceRows(list)} />
           <p className={styles.caption}>
-            Read live from <a href={PRICE_LIST_PATH}>{PRICE_LIST_PATH}</a>. Add {list.feeHintZat} zat of network fee to
+            Read live from <a href={PRICE_LIST_PATH}>{PRICE_LIST_PATH}</a>. Add {groupDigits(list.feeHintZat)} zat of network fee to
             each price.
           </p>
         </div>
