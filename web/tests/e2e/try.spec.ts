@@ -215,6 +215,20 @@ test("never asks for money next to a kept payment, whatever the last status said
   await expect(qr(page)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Copy payment link" })).toHaveCount(0);
+
+  // a retry can take minutes, and the code must stay away for all of it
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/summarize", async (route) => {
+    await held;
+    await route.fulfill({ status: 502, json: { error: "model failed" } });
+  });
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Asking the server for the summary.")).toBeVisible();
+  await expect(qr(page)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveCount(0);
+  answer();
+  await expect(page.getByText("Your payment is kept and you will not pay again.")).toBeVisible();
 });
 
 test("hides the code when its time is over and the status is unknown", async ({ page }) => {

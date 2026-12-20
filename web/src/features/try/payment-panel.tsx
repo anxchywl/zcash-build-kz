@@ -66,14 +66,15 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
   const passed = usePassed(extra.expiresAt);
   const status = known === "requested" && pollFailed && passed ? "expired" : known;
   const missingZat = call ? missingFrom(call) : extra.missingZat;
-  // after a failed claim the money may already be there, so nothing here may ask for it again
-  const payable = current && !paid && !problem && (status === "requested" || status === "underpaid");
+  const asking = claiming && !outdated;
+  // during a claim and after a failed one the money may already be there, so nothing here may ask for it again
+  const payable = current && !paid && !problem && !asking && (status === "requested" || status === "underpaid");
   const expired = messageFor({ status: 410 });
   const arrived = current && !paid && (status === "seen" || status === "confirmed");
   const seenAt = call?.payment.seenAt ?? null;
 
   function progress(): string | false {
-    if (claiming && !outdated) return "Asking the server for the summary.";
+    if (asking) return "Asking the server for the summary.";
     if (checkedUnpaid && status === "requested") return "No payment seen yet. It can take a few seconds after you send it.";
     return !problem && waitingText(call, extra.minConfirmations);
   }
