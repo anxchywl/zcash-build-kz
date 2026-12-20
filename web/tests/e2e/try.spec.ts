@@ -403,7 +403,8 @@ test("works with the keyboard only", async ({ page }) => {
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press("Tab");
       const focused = page.locator(":focus");
-      if ((await focused.textContent())?.trim() !== name) continue;
+      // innerText leaves out the labels a button keeps hidden for its other states
+      if ((await focused.innerText()).trim() !== name) continue;
       await expect(focused).toHaveCSS("outline-style", "solid");
       return;
     }

@@ -1,6 +1,5 @@
 import { Timeline } from "@/components/ui";
 import { formatElapsed } from "@/components/ui/format";
-import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { CallPublic } from "@/features/payments";
@@ -10,6 +9,7 @@ import { messageFor } from "./messages";
 import { Amount, Button, ErrorNote, Mono, PanelSkeleton } from "./parts";
 import { NoCoins } from "./no-coins";
 import { Qr } from "./qr";
+import { WalletLink } from "./wallet-link";
 import { missingZat as missingFrom, type CallState, type PollFailure } from "./use-call";
 import parts from "./parts.module.css";
 import styles from "./try.module.css";
@@ -129,12 +129,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
         {payable && outdated && !problem && <p role="status">Getting a new payment code for the amount still due.</p>}
         {((payable && !outdated) || arrived) && (
           <div className={styles.pay}>
-            {payable && (
-              <a className={parts.pay} href={extra.uri}>
-                Open in wallet
-                <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-              </a>
-            )}
+            {payable && <WalletLink uri={extra.uri} />}
             <Qr value={extra.uri} label={`QR code to pay ${formatZec(missingZat || priceZat)} ${unit}`} used={arrived} />
           </div>
         )}

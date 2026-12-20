@@ -12,12 +12,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mono p:empty {
-  display: none;
-}
-
 .primary,
-.pay,
 .secondary,
 .text {
   display: inline-flex;
@@ -39,12 +34,6 @@
   color: var(--color-on-primary);
 }
 
-/* the one gold control on a screen: the pay action */
-.pay {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
 .secondary {
   background: transparent;
   border-color: var(--color-text-muted);
@@ -59,7 +48,6 @@
 }
 
 .primary:active,
-.pay:active,
 .secondary:active,
 .text:active {
   opacity: 0.8;

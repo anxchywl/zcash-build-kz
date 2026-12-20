@@ -1,0 +1,25 @@
+/* A computer is anything without touch or at least 1024 px wide: there the code is the main action. */
+.hint {
+  grid-column: 1;
+}
+
+/* one column on a computer: the code first, then the link with its hint (768 to 1119 px puts the code beside) */
+@media (max-width: 767.98px) and (pointer: fine), (max-width: 767.98px) and (pointer: none), (min-width: 1120px) {
+  .link,
+  .hint {
+    order: 1;
+  }
+}
+
+/* a phone cannot scan its own screen, so the link comes first and is the one gold control */
+@media (pointer: coarse) and (max-width: 1023.98px) {
+  a.link {
+    background: var(--color-accent);
+    border-color: transparent;
+    color: var(--color-on-accent);
+  }
+
+  .hint {
+    display: none;
+  }
+}

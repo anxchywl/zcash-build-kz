@@ -52,11 +52,11 @@ test("the payment page fits phones, tablets and desktops", async ({ page }, info
       return new Set(Array.from(range.getClientRects(), (line) => Math.round(line.top))).size;
     });
     expect(lines, `address lines, ${at}`).toBe(1);
-    // beside the payment text on a tablet, under the wallet link on a phone
+    // beside the payment text on a tablet; this browser has no touch, so above the wallet link elsewhere
     const link = (await page.getByRole("link", { name: "Open in wallet" }).boundingBox())!;
     const qr = (await code.boundingBox())!;
     if (width >= 768 && width < 1120) expect(qr.x, at).toBeGreaterThan(link.x + link.width);
-    if (width < 768) expect(qr.y, at).toBeGreaterThan(link.y + link.height);
+    else expect(link.y, at).toBeGreaterThan(qr.y + qr.height);
   }
 });
 
