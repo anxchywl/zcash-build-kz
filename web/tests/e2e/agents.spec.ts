@@ -10,7 +10,7 @@ test("for agents shows the live prices and copies the MCP configuration with thi
   const rows = main.getByRole("table", { name: "What each route costs" }).getByRole("row");
   await expect(rows).toHaveCount(list.paid.length + 1);
   await expect(rows.nth(1)).toContainText("/api/summarize");
-  await expect(rows.nth(1)).toContainText(String(list.paid[0].priceZat));
+  await expect(rows.nth(1)).toContainText(String(list.paid[0].priceZat).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0"));
   await expect(rows.nth(1)).toContainText("TAZ");
 
   await main.getByRole("button", { name: "Copy MCP config" }).click();
