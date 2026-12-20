@@ -4,7 +4,7 @@ import { env, requestHashKey } from "@/lib/env";
 import { createRateLimiter, clientIp } from "@/lib/rate-limit";
 import { ChainUnavailableError } from "@/lib/zcash";
 import { createCall, getCall, isPaid, isPurged, markServed, refreshCall, toPublic, type Call, type CallResult } from "@/features/payments";
-import { toChallenge, toZcashNetwork } from "./challenge";
+import { authenticateHeader, toChallenge, toZcashNetwork } from "./challenge";
 import type { Offer } from "./price-list";
 import { PAYMENT_HEADER, PaymentPayloadSchema, RECEIPT_HEADER, type ApiError, type PaidResponse } from "./schema";
 
@@ -139,12 +139,17 @@ export function withPaywall<T>(handler: PaywallHandler<T>, options: PaywallOptio
   // read per call: the route module also loads at build time, when the network is not set
   const confirmations = () => options.minConfirmations ?? (env().ZCASH_NETWORK === "main" ? 1 : 0);
 
+  function paymentRequired(call: Call): Response {
+    const body = toChallenge(call, description);
+    return Response.json(body, { status: 402, headers: { "WWW-Authenticate": authenticateHeader(body) } });
+  }
+
   async function challenge(req: Request, body: T): Promise<Response> {
     if (!challengeLimiter.hit(clientIp(req))) {
       return errorResponse(429, "Too many payment challenges from this address", "Wait a minute, then retry.");
     }
     const call = await createCall({ route, amountZat: priceZat, requestHash: hashBody(body), minConfirmations: confirmations(), ttlSeconds });
-    return json(402, toChallenge(call, description));
+    return paymentRequired(call);
   }
 
   async function serve(req: Request, body: T, callId: string): Promise<Response> {
@@ -158,7 +163,7 @@ export function withPaywall<T>(handler: PaywallHandler<T>, options: PaywallOptio
     if (call.servedAt !== null) return paid(call);
     if (!isPaid(call)) {
       if (nothingSeenAndExpired(call)) return errorResponse(410, "This call expired with no payment", "Send the request without X-PAYMENT to get a new call.");
-      return json(402, toChallenge(call, description));
+      return paymentRequired(call);
     }
     return withLock(call.id, async () => {
       const current = (await getCall(call.id)) ?? call;
