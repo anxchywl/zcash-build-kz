@@ -29,18 +29,22 @@ const ibanOk = (raw: string) => {
 
 const mixed = (s: string) => /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s);
 
-// A txid and a raw private key are both 64 hex digits, so only the words right before one can tell them apart.
-const HASH_NAME = /(?:\b(?:tx|txids?|txns?|hash(?:es)?|blocks?|blockhash)\b|transactions?|транзакци|хеш|хэш|блок)[^.!?\n]{0,20}$/i;
-const SECRET_NAME = /key|secret|seed|password|private|token|ключ|парол|секрет|сид|кілт|құпия/i;
+// A txid and a raw private key are both 64 hex digits, so only the words around one can tell them apart.
+// The name has to stand right before it, with nothing but a few link words, a height or punctuation between.
+const HASH_NAME =
+  /(?<![\p{L}\p{N}])(?:tx|txids?|txns?|transactions?|blocks?|blockhash|hash(?:es)?|транзакци\p{L}{0,2}|блок|хеш|хэш)(?:[\s:=#,/\d]|(?:id|hash|is|хеш|хэш)(?!\p{L}))*$/iu;
+const SECRET_NAME = /key|secret|seed|password|private|token|wallet|ключ|парол|секрет|сид|кошел|кілт|құпия|әмиян/i;
+const SENTENCE_END = /[.!?]\s|\n/;
 
 /** True for a transaction or block hash the text names as one, alone or in a list. Anything unclear is a secret. */
-const isNamedHash = (hex: string, before: string) => {
+const isNamedHash = (hex: string, before: string, after: string) => {
   if (!/^(?:[0-9a-f]{64}|[0-9A-F]{64})$/.test(hex)) return false;
-  const near = before.slice(-400).replace(/\b[0-9a-fA-F]{64}\b[\s,;]*(?:and\s+|и\s+)?/g, "").slice(-40);
-  return HASH_NAME.test(near) && !SECRET_NAME.test(near);
+  const start = before.split(SENTENCE_END).pop() ?? "";
+  if (SECRET_NAME.test(start) || SECRET_NAME.test(after.split(SENTENCE_END, 1)[0])) return false;
+  return HASH_NAME.test(start.replace(/\b[0-9a-fA-F]{64}\b[\s,;]*(?:(?:and|и)\s+)?/g, ""));
 };
 
-type Rule = { tag: string; pattern: RegExp; keep?: (match: string, before: string) => boolean };
+type Rule = { tag: string; pattern: RegExp; keep?: (match: string, before: string, after: string) => boolean };
 
 const RULES: Rule[] = [
   { tag: "[private-key]", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g },
@@ -65,7 +69,7 @@ export function redact(input: string): Redaction {
   let text = input;
   for (const { tag, pattern, keep } of RULES) {
     text = text.replace(pattern, (match: string, offset: number, whole: string) => {
-      if (keep?.(match, whole.slice(0, offset))) return match;
+      if (keep?.(match, whole.slice(0, offset), whole.slice(offset + match.length))) return match;
       redacted++;
       return tag;
     });

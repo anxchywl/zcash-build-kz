@@ -34,6 +34,10 @@ describe("redact masks secrets", () => {
     ["a shorter hex run named as a txid", `txid ${"9f".repeat(20)}`, "[secret]"],
     ["a mixed case run named as a txid", `txid ${"9F".repeat(16)}${"9f".repeat(16)}`, "[secret]"],
     ["a Russian secret", `мой ключ от блокнота ${HEX}`, "[secret]"],
+    ["a word that only starts like block", `мой блокнот ${HEX}`, "[secret]"],
+    ["a secret named early in the sentence", `My private key, which I used last week to sign that old transaction: ${HEX}`, "[secret]"],
+    ["a secret named after it", `hash ${HEX} is my password`, "[secret]"],
+    ["other words between the name and the digits", `hash of my code ${HEX}`, "[secret]"],
     ["a long base64 secret", `blob ${"Zm9vYmFy".repeat(4)}QmF6MTIz== end`, "[secret]"],
   ])("masks %s", (_name, input, tag) => {
     const out = redact(input);
