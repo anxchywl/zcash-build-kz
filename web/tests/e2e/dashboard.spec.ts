@@ -37,10 +37,10 @@ test("fixtures show totals and five rows, one per status", async ({ page }) => {
   }
   await expect(rows(page).first()).toContainText("testnet, nominal");
   await expect(rows(page).first().getByRole("listitem")).toHaveText([
-    "402 issued",
-    "seen 4 s",
-    "served 6 s",
-    "confirmed 52 s, block 4760290",
+    "402 issued, done",
+    /^Payment seen, done in 4 seconds4 s$/,
+    /^Answer served, done in 6 seconds6 s$/,
+    /^Confirmed on chain, done in 52 seconds52 s, block 4760290$/,
   ]);
   await expect(rows(page).nth(2)).toContainText("paid 0.0004 TAZ");
   await expect(rows(page).first().getByRole("link")).toHaveAttribute("href", "/calls/fx0000000001");
@@ -69,7 +69,7 @@ test("a late call does not push the table off a tablet", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 900 });
   await stub(page, { calls: () => ({ json: { calls: [late] } }) });
   await page.goto("/dashboard");
-  await expect(page.getByText(/confirmed 11 min 40 s/)).toBeVisible();
+  await expect(page.getByText("Confirmed on chain, done in 11 minutes 40 seconds")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(768);
 });
 

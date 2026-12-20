@@ -59,7 +59,10 @@ test("shows the QR and amount of a real 402, then the paid summary", async ({ pa
   await expect(page.getByText(/in shielded TAZ, testnet coins with no value/)).toBeVisible();
   const until = new Date(accepts[0].extra.expiresAt * 1000).toISOString();
   await expect(page.getByText(/^Pay by \d\d:\d\d your time\.$/).locator("time")).toHaveAttribute("datetime", until);
-  await expect(page.getByLabel("Call timeline").getByRole("listitem").first()).toHaveText(/^402 issued, waiting [1-9] s$/);
+  const timeline = page.getByLabel("Call timeline");
+  await expect(timeline.getByRole("listitem").first()).toHaveText("402 issued, done");
+  await expect(timeline.locator('[aria-current="step"]')).toContainText(/^Payment seen, in progress, waiting [1-9] seconds?waiting [1-9] s/);
+  await expect(timeline.locator('[aria-current="step"]')).toContainText("Waiting for your wallet to send the payment");
   await expect(page.getByRole("button", { name: "Check payment now" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open in wallet" })).toHaveAttribute("href", accepts[0].extra.uri);
   await expectNoSidewaysScroll(page);
@@ -67,7 +70,7 @@ test("shows the QR and amount of a real 402, then the paid summary", async ({ pa
   await expect(receipt(page)).toBeVisible(PAID);
   await expect(receipt(page)).toHaveAttribute("href", `/calls/${accepts[0].extra.callId}`);
   await expect(page.getByRole("heading", { name: "Summary", exact: true })).toBeFocused();
-  await expect(page.getByLabel("Call timeline")).toContainText("seen 4 s");
+  await expect(page.getByLabel("Call timeline")).toContainText("Payment seen, done in 4 seconds");
   await expect(page.getByText(/^Payment seen 4 s after the request, at \d\d:\d\d your time\. Receipt /)).toBeVisible();
   await expect(main(page).getByText("Fixture data, no payment was made")).toBeVisible();
   await expect(qr(page)).toHaveCount(0);
