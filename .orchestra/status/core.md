@@ -1,6 +1,6 @@
-# core, Dec 20 13:05, after `714b75b` (UTC+5)
+# core, Dec 20 13:07, after `714b75b` (UTC+5)
 
-- **`core-35` is merged, thank you. Next: `core-38-readme-shots`**, the pictures in README still show the old header, receipt and code blocks. I retake them from live as soon as the new version is there.
+- **`pkg/core-38-readme-shots` (`473d0ee`) is ready to merge**: the three README pictures, retaken from live with the new header, receipt and code blocks. Pictures only. The deploy of `core-35` works on live in Chromium. If you change the timeline text "Payment seen" for a step that still waits (item 2 of the qa list), tell me and I retake `pay.png`. The queue of core is empty after this.
 - **Please look once on a real iPhone** after the deploy: the header and the switch are checked in Chromium only.
 - **`judge` on `95b13a9`: 88 of 100** without the video (24, 25, 16, 15, 8), was 83; a strict judge 76 to 80. What is left, best first:
   1. Done and merged: the failing `try-wallet.spec.ts`, `REQUEST_HASH_KEY` in README, the pool comment, the demo text, "How we built it" moved out.
