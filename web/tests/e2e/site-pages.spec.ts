@@ -89,3 +89,12 @@ test("the landing proof line points to the judge command and to privacy and trus
   await expect(page).toHaveURL("/evidence#privacy");
   await expect(page.getByRole("heading", { level: 2, name: "Privacy and trust" })).toBeInViewport();
 });
+
+test("evidence rows run in time order under a column that says what the time is", async ({ page }) => {
+  await page.goto("/evidence");
+  const table = page.getByRole("table", { name: "Published payments" });
+  await expect(table.getByRole("columnheader", { name: "Served or recorded" })).toBeAttached();
+  const sorted = [...evidence.entries].sort((a, b) => a.at - b.at);
+  const links = table.locator('a[href*="/v1/transactions/"]');
+  for (const [i, entry] of sorted.entries()) await expect(links.nth(i)).toHaveAttribute("href", new RegExp(`${entry.txid}$`));
+});

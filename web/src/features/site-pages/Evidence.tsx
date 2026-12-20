@@ -9,7 +9,7 @@ import { RefusalChecks } from "./refusal-checks";
 import { refusalProbes } from "./refusal-probes";
 import styles from "./pages.module.css";
 
-const COLUMNS = ["Payment", "Date", "Amount", "Block", "Transaction", "Receipt"];
+const COLUMNS = ["Payment", "Served or recorded", "Amount", "Block", "Transaction", "Receipt"];
 
 // Phones show each row as a block, and display: block drops table semantics, so roles are explicit.
 export function Evidence() {
@@ -27,7 +27,7 @@ export function Evidence() {
         </p>
         <p>
           These are our own payments, published on purpose so anyone can check them on the chain. A normal receipt
-          never shows the txid.
+          never shows the txid. Rows are in time order: when the call was served, or when the top-up was recorded.
         </p>
       </div>
       {rows.length === 0 ? (
