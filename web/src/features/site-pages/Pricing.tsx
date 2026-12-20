@@ -9,6 +9,7 @@ import styles from "./pages.module.css";
 export function Pricing({ list }: { list: PriceList }) {
   const network = list.network === "zcash-testnet" ? "testnet" : "mainnet";
   const summary = list.paid.find((offer) => offer.path === "/api/summarize");
+  const confirmations = list.paid.map((offer) => offer.minConfirmations);
   return (
     <main className={styles.main}>
       <div className={styles.intro}>
@@ -18,6 +19,13 @@ export function Pricing({ list }: { list: PriceList }) {
         </p>
       </div>
       <PriceTable rows={priceRows(list)} />
+      {confirmations.length > 0 && (
+        <p className={styles.section}>
+          Confirmations is how many blocks a payment needs before the call is served.{" "}
+          {confirmations.includes(0) && "0 means it is served as soon as the payment is seen, before it is in a block. "}
+          {network === "testnet" && "Testnet coins have no value, so this server does not wait for a block."}
+        </p>
+      )}
       {summary && <CostLine priceZat={summary.priceZat} />}
       <section className={styles.section} aria-label="For agents">
         <p>
