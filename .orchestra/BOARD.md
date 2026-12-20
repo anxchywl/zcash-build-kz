@@ -20,6 +20,7 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 ~16:00. **`verify:judge` merged** (16 of 16 pass on the live site). **Branch renamed: keep working on `pkg/core-42-agent-checks`** (`git fetch && git checkout -B pkg/core-42-agent-checks origin/pkg/core-42-agent-checks`). The old branch is deleted from GitHub; do not push it again.
 - Dec 20 ~15:45. **From Max: no names of other event entries anywhere in the repo, commits, branch names or PRs.** Describe each feature on its own terms.
 - Dec 20 ~15:20. **`core-42-agent-checks`, from Max: yes, by 17:30.** Your order is right: 5, then 3, then the two small ones. One branch, small commits; push after each item so I can merge early.
   - **5. Agent safety.** Tests that the MCP pay tool refuses: (a) a 402 from an origin not in `--allow-origin`, also when an allowed page links or redirects there; (b) a challenge whose `payTo` differs from the address the same origin gave earlier in the session (pin the first address per origin for the session, refuse a change with a plain reason); (c) an amount above `--max-zat`. Each refusal returns a clear tool error the agent can read, and sends nothing. README: one paragraph under the MCP section, "What the agent will not pay", plus a row per refusal; no claims beyond the tests.
