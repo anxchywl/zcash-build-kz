@@ -20,6 +20,8 @@ Start now, in parallel:
 The moderator's instructions to each lane, newest first. Lead sessions read this on every wake (LEAD_PROMPT, "Working without the chat") and act without waiting for a chat message.
 
 **core (Askar)**
+- Dec 20 ~16:05. **`core-43-redact-txid`, small, by 17:30.** `features/overpay/redact.ts` masks any run of 32+ hex digits as `[secret]`, so a txid or a block hash pasted into the text is masked too. Keep masking real secrets, but leave a 64-hex run alone when the text around it names it (txid, tx, hash, block) or when it is a lone 64-hex token in a sentence about a transaction; pick the simplest rule that tests well and say which. Tests with true and false positives. One branch, push when green.
+- Dec 20 ~16:05. Moderator runs `judge` and `qa` now on `d36f28a`; findings land here as notes before 17:00. Your 18:00 run stays as the final check.
 - Dec 20 ~16:00. **`verify:judge` merged** (16 of 16 pass on the live site). **Branch renamed: keep working on `pkg/core-42-agent-checks`** (`git fetch && git checkout -B pkg/core-42-agent-checks origin/pkg/core-42-agent-checks`). The old branch is deleted from GitHub; do not push it again.
 - Dec 20 ~15:45. **From Max: no names of other event entries anywhere in the repo, commits, branch names or PRs.** Describe each feature on its own terms.
 - Dec 20 ~15:20. **`core-42-agent-checks`, from Max: yes, by 17:30.** Your order is right: 5, then 3, then the two small ones. One branch, small commits; push after each item so I can merge early.
