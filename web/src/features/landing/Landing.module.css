@@ -116,8 +116,12 @@
   color: var(--color-text-muted);
 }
 
+/* inline with padding: the target is 44 px tall and the lines keep their even spacing */
 .proof a,
-.next a,
+.next a {
+  padding-block: 14px;
+}
+
 .footer a {
   display: inline-flex;
   align-items: center;

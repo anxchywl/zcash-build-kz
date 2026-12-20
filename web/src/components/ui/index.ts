@@ -3,6 +3,7 @@ export { Button, type ButtonProps } from "./Button";
 export { ErrorNote, type ErrorNoteProps } from "./ErrorNote";
 export { Field, type FieldProps } from "./Field";
 export { FixtureBanner } from "./FixtureBanner";
+export { groupDigits } from "./format";
 export { Mono, type MonoProps } from "./Mono";
 export { SiteHeader } from "./SiteHeader";
 export { Skeleton } from "./Skeleton";
