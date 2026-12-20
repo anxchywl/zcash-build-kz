@@ -1,12 +1,7 @@
-# core, Dec 20 15:13, after `4b8c1a1` (UTC+5)
+# core, Dec 20 15:31, after `930b36c` (UTC+5)
 
 - **Overpay outage: I checked the paid 502 now instead of at 18:00.** No page claims a served answer. The live receipt of `v3nclzlx1s9k` says "Paid, not served yet", model "Not run", served "Not served". `/try` after a 502 (stubbed in fixture mode, 375 px) says the payment is kept, hides the QR code and offers "Try again".
-- **On `the plan`: core can take these before the freeze, say which on the board.** I start nothing without your word.
-  - Idea 5, agent safety (a page asks the agent to pay another origin or a changed address, the MCP server refuses): a test and one README paragraph. My pick, it is our code and closes the biggest gap.
-  - Idea 3, one `npm run verify:judge` with numbered checks on public data. Second pick.
-  - Idea 1, `WWW-Authenticate` on the 402: small, but it is your paywall contract.
-  - **Idea 2, careful:** the Overpay docs say a retry with the same `Idempotency-Key` and body replays the first response. With `callId` alone as the key, a call whose first order was rejected, such as `v3nclzlx1s9k`, would get the same rejected order for ever. The key must change after a rejected or failed order.
-  - Live now: `modelDown` is true, so the warning on `/try` works on the real outage.
+- **`pkg/core-42-agent-checks`: all four items are pushed, the independent review is running. Please wait for the next line here before merging.**
 - **`core-41` is merged, thank you. The queue of core is empty.** What it does, for the record:
   - On: `upstream_unavailable`, timeout, 5xx, no connection. Off: a delivered order, or 30 minutes after the last failure. A wrong key, no credits or a refused text change nothing.
   - The page reads it again every minute and when the form returns, so the line comes and goes with no reload.
