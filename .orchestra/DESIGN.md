@@ -4,20 +4,21 @@ A developer tool that reads like a well made terminal and a clean bank statement
 
 ## Tokens (`web/src/app/globals.css`), palette A "shielded ink"
 60 percent the cool bg and surface, 30 percent navy primary, 10 percent Zcash gold.
+Dark (Dec 20, Max: the navy dark looked generic): warm graphite instead of navy, off-white text, a stone primary, gold kept rare. No blue in dark. Contrast of each pair still checked at 4.5:1 or more.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--color-bg` | `#f5f7fa` | `#0b1220` | page (the 60) |
-| `--color-surface` | `#ffffff` | `#131c2e` | raised panels (one level only) |
-| `--color-text` | `#0e1726` | `#e7ecf3` | body, 16.7:1 and 15.8:1 |
-| `--color-text-muted` | `#4b5668` | `#9ca8ba` | secondary text, 6.9:1 and 7.8:1 |
-| `--color-border` | `#d8dee7` | `#25324a` | hairlines, 1 px |
-| `--color-primary` | `#1e3a5f` | `#9db7e0` | the 30: primary buttons, links, focus ring, section headings, the keeper's coat |
-| `--color-on-primary` | `#ffffff` | `#0b1220` | text on primary |
+| `--color-bg` | `#f5f7fa` | `#141311` | page (the 60) |
+| `--color-surface` | `#ffffff` | `#1c1b18` | raised panels (one level only) |
+| `--color-text` | `#0e1726` | `#e6e1d8` | body, 16.7:1 and 15.8:1 |
+| `--color-text-muted` | `#4b5668` | `#a39d92` | secondary text, 6.9:1 and 7.8:1 |
+| `--color-border` | `#d8dee7` | `#2e2b26` | hairlines, 1 px |
+| `--color-primary` | `#1e3a5f` | `#d8d1c4` | the 30: primary buttons, links, focus ring, section headings, the keeper's coat |
+| `--color-on-primary` | `#ffffff` | `#141311` | text on primary |
 | `--color-accent` | `#f4b728` | `#f4b728` | the 10, a fill only: the pay button, the coin, the current timeline step. Never text or a focus ring (1.7:1 on bg) |
 | `--color-on-accent` | `#1a1405` | `#1a1405` | text on accent, 10.2:1 |
-| `--color-ok` | `#1c6b4a` | `#5cc596` | served, confirmed |
-| `--color-danger` | `#b0281f` | `#f28b82` | expired, underpaid, errors |
+| `--color-ok` | `#1c6b4a` | `#86b89c` | served, confirmed |
+| `--color-danger` | `#b0281f` | `#e0958c` | expired, underpaid, errors |
 
 `--color-link` and `--color-focus` point at `--color-primary`. Button variants: `primary` (navy fill), `pay` (gold fill, the pay action only), `secondary` (outline), `text`.
 

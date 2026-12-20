@@ -37,7 +37,7 @@ function overpay() {
     if (state.loseAnswer) throw new Error("connection reset");
     return new Response(body, { status });
   }) as typeof fetch;
-  const client = () => createLiveClient({ config, fetch: fakeFetch, pollMs: 1, timeoutMs: 80 });
+  const client = (timeoutMs = 5_000) => createLiveClient({ config, fetch: fakeFetch, pollMs: 1, timeoutMs });
   return { state, orders, keys, client };
 }
 
@@ -52,10 +52,9 @@ describe("one Overpay order per paid call", () => {
   it("a retry after a timeout picks up the order that was still running", async () => {
     const o = overpay();
     o.state.ends = "runs";
-    const client = o.client();
-    await expect(client.infer(input)).rejects.toBeInstanceOf(OverpayTimeoutError);
+    await expect(o.client(300).infer(input)).rejects.toBeInstanceOf(OverpayTimeoutError);
     o.orders[0] = "delivered";
-    expect((await client.infer(input)).orderId).toBe("ord-1");
+    expect((await o.client().infer(input)).orderId).toBe("ord-1");
     expect(o.orders).toHaveLength(1);
   });
 

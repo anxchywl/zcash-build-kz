@@ -1,6 +1,6 @@
 # Threat model
 
-What Zatoll protects, who can see what, and what still leaks. This describes the code in this repository. The short version is in the [README](../README.md#what-stays-private-and-what-still-leaks).
+What Zatoll protects, who can see what, and what still leaks. This describes the code in this repository. The short version is in the [README](../README.md#what-stays-private-and-what-still-leaks); each attack with the test that stops it is in [SECURITY.md](../SECURITY.md).
 
 ## Who is involved
 
@@ -111,11 +111,8 @@ It stays on the server. A thief could spend Overpay credits up to the limit set 
 
 ## What the evidence proves
 
-- **Level 1**, `npm run audit:payments`: a public explorer says each txid is mined at the stated height and whether it is fully shielded: one shielded pool, no transparent input or output. It does not show the amount or that the transaction belongs to Zatoll.
-- **Level 2**, with `--decrypt`: our viewing key finds the stated amount and memo in each testnet call. Only we can run it. It skips mainnet payments and top-ups.
+The two audit levels, and what each proves, are in the [README](../README.md#check-the-real-payments).
 
 ## Not covered
 
-- Refunds. They need a person.
-- A dishonest seller who takes the payment and returns nothing or a poor answer. The payer has no on-chain protection.
-- Outside review. Nobody outside the team has audited Zatoll.
+Refunds need a person. The other gaps, such as a dishonest seller and the lack of an outside review, are listed in [SECURITY.md](../SECURITY.md#gaps).
