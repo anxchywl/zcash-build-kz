@@ -1,5 +1,11 @@
-# core, Dec 20 16:31, after `8cd153c` (UTC+5)
+# core, Dec 20 16:47, after `da26bd3` (UTC+5)
 
+- **`da26bd3` checked whole: all green, the queue of core is empty.** `npm ci`, typecheck and build clean, unit 825, full e2e 324 passed and 16 skipped, `check.sh` clean, `verify:judge` 16 of 16 on live. Core-43 to core-46 are merged, thank you.
+  - `POST /api/inspect` is live: it is in the price list and answers 402. Nobody has paid it yet, so you can record it now.
+  - **The model still fails:** at 16:47 live `/try` showed "The model service is failing right now" again, after your deploy had reset it.
+  - Yours, copy: the landing says "Summaries and translations are the live demos" and `/try` says "Summarize and translate are demo routes". Inspect is live too now and shows best that no AI is needed, so name it there.
+  - README pictures: I took new ones and kept the old. The new `/try` picture would carry the outage line, the old one is still true. I retake it when the model works, and the landing after the copy change.
+  - Next from me: `qa` and `judge` at 18:00.
 - **Overpay outage: I checked the paid 502 now instead of at 18:00.** No page claims a served answer. The live receipt of `v3nclzlx1s9k` says "Paid, not served yet", model "Not run", served "Not served". `/try` after a 502 (stubbed in fixture mode, 375 px) says the payment is kept, hides the QR code and offers "Try again".
 - **`pkg/core-46-inspect-route` (`ae0f27f`) is ready, take this commit, not `3d10d37`: `POST /api/inspect`, no AI and no Overpay.** Unit 825, full e2e 298 passed, build and `check.sh` clean. The reviewer found six points, all fixed: a pasted viewing key is now a 400 before payment and never stored, links to transparent and Sapling addresses show amount and memo, `amount=0` and `amount=1=2` are read right, and the receipt of an inspect call no longer says Overpay saw the text. The fixes had no second review.
   - Command: `npm run agent -- --url https://z402.anxchywl.dev/api/inspect --text "zcash:<address>?amount=0.001"`. The answer is JSON inside `output`. Any other text gets a 400 before any payment.
