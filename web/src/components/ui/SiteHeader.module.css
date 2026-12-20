@@ -1,11 +1,19 @@
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.inner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--space-5);
+  gap: var(--space-5);
   max-width: var(--width-content);
+  height: 64px;
   margin: 0 auto;
-  padding: var(--space-2) var(--space-4);
+  padding: 0 var(--space-5);
 }
 
 .name,
@@ -18,6 +26,7 @@
 }
 
 .name {
+  margin-right: auto;
   color: var(--color-text);
   font-family: var(--font-mono);
   font-size: var(--text-lead);
@@ -26,7 +35,8 @@
 
 .nav {
   display: flex;
-  gap: var(--space-4);
+  align-self: stretch;
+  gap: var(--space-5);
 }
 
 .link {
@@ -38,35 +48,55 @@
   color: var(--color-text);
 }
 
-.link[aria-current="page"] {
-  color: var(--color-text);
-  text-decoration: underline;
-  text-decoration-color: var(--color-primary);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+/* inside, because the header touches the edge of the window */
+.name:focus-visible,
+.link:focus-visible {
+  outline-offset: -2px;
 }
 
-/* the three links need a phone's whole width */
+/* the line lies on the lower edge of the header */
+.link[aria-current="page"] {
+  color: var(--color-text);
+  box-shadow: inset 0 -2px var(--color-primary);
+}
+
+/* the three links need a phone's whole width, so they get a row of their own */
 @media (max-width: 767px) {
+  .header {
+    /* only the row with the links stays in sight, a phone has no height to spare */
+    top: -52px;
+  }
+
+  .header:has(:focus-visible) {
+    top: 0;
+  }
+
+  .inner {
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+    height: auto;
+    padding: 0 var(--space-4);
+  }
+
+  .name {
+    min-height: 52px;
+  }
+
   .nav {
+    order: 1;
     width: 100%;
+    gap: var(--space-4);
   }
 }
 
 /* three one-line links fit 320 px only with a tighter gap and edge */
 @media (max-width: 359px) {
-  .header {
+  .inner {
     padding-inline: var(--space-3);
   }
 
   .nav {
     gap: var(--space-3);
-  }
-}
-
-@media (min-width: 768px) {
-  .header {
-    padding: var(--space-3) var(--space-5);
   }
 }
 

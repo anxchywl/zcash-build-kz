@@ -1,0 +1,43 @@
+.button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  /* the icon, not its touch target, ends at the edge of the page column */
+  margin-right: -12px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.button:hover {
+  color: var(--color-text);
+}
+
+.moon,
+.sun {
+  grid-area: 1 / 1;
+  transition: opacity 200ms ease-out, rotate 200ms ease-out;
+}
+
+.sun,
+:global([data-theme="dark"]) .moon {
+  opacity: 0;
+  rotate: -90deg;
+}
+
+.moon,
+:global([data-theme="dark"]) .sun {
+  opacity: 1;
+  rotate: 0deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moon,
+  .sun {
+    transition: none;
+  }
+}
