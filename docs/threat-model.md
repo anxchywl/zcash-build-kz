@@ -111,7 +111,7 @@ It stays on the server. A thief could spend Overpay credits up to the limit set 
 
 ## What the evidence proves
 
-The two audit levels, and what each proves, are in the [README](../README.md#check-the-real-payments).
+The two audit levels, and what each proves, are in [testing.md](testing.md#check-the-real-payments).
 
 ## Not covered
 
