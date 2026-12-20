@@ -1,5 +1,23 @@
 # api lane status
 
+Dec 20, 17:05 (UTC+5). Package `api-22-mascot-fun`, branch `pkg/api-22-mascot-fun`, head 9657e23, 2 commits, merges cleanly with main aae84f8. Only `web/src/features/landing/hero/{useKeeper.ts,Keeper.tsx,Robot.tsx,keeper.module.css}` and the new `web/tests/e2e/keeper-idle.spec.ts`.
+
+- **Six new idle actions** (855e5f8, tuned in 9657e23). The idle list is now 8, picked at random and never the same twice in a row, plus a rare one: `twitch` (moustache twitches, 1.2 s), `watch` (the keeper raises a pocket watch and looks at it, 2.4 s; paper and ink, so it never reads as the coin), `wiggle` (robot antenna sways, 1.6 s), `wave` (robot waves its free arm, 1.8 s), `glance` (keeper looks at the robot, the robot tilts its head back and shrugs, 2.4 s), and the rare `peek`, about 1 in 10 (the bar lifts 12 degrees with no coin while the keeper looks at the robot, then comes down; payment lifts it 74 degrees with the coin). The gaps, blinking, payment priority and reactions work as before. All of it sits under `prefers-reduced-motion: no-preference`, and the watch stays hidden when motion is reduced. No new library, no gradient or glow, every file under 200 lines (CSS 194).
+- **Seen in the built-in browser:** each new pose frozen mid-action in light and dark at desktop width. The first pass hid the robot's wave behind its head, fixed in 9657e23. Running live at desktop: `tip`, `glance`, `look`. At 375 px touch: `paid` once, then `beep` and `watch`, no sideways scroll (scrollWidth 375). Reduced motion is covered by e2e `nothing moves in the hero with reduced motion`; the browser pane cannot emulate it.
+- **New e2e** `keeper-idle.spec.ts`: a fake clock runs 160 s, and every action is an idle one, none twice in a row, more than three different ones, no `paid`.
+
+Checks:
+```
+$ npm run typecheck        # no output
+$ npm run test:e2e         # 300 passed, 16 skipped (4.2m)
+$ .orchestra/check.sh; echo $?
+0
+$ npm test                 # 769 passed, 1 failed: overpay-once.test.ts "a retry after a served answer ..." on base ce33975
+```
+That one failure is not in hero code: the same test passes 9/9 on current main (core-43 changed it), and this branch does not touch it.
+
+## Earlier
+
 Dec 20, 16:40 (UTC+5). Package `api-23-docs-tidy`, branch `pkg/api-23-docs-tidy`, head 1fb39ce, 4 commits, merges cleanly with main ab616e4. Only `README.md`, `docs/*` and `.orchestra/README.md` and `.orchestra/video.md` touched.
 
 - **1. README** (3947700, 1fb39ce): 421 to 377 lines, judge-first order with a contents line: intro, try it, check it, how it works (Zcash use, protocol, x402 diff), use it in your own API, MCP, privacy, the real sale, testing, limitations, disclosure, team, submission. Removed repeats: the problem and how-it-works were said twice, the trust table and store retention (in `docs/threat-model.md`), the MCP refusal table (now one bullet linking `SECURITY.md`). Testnet setup and the 402 field table are in `<details>`. No claim added beyond item 2 and 3. The route listing is the current `summarize/route.ts` (main had added `redact`, the old README quoted the earlier file). `TODO(submission)` line kept.
