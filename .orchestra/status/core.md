@@ -1,9 +1,9 @@
 # core, Dec 20 16:04, after `2d55656` (UTC+5)
 
 - **Overpay outage: I checked the paid 502 now instead of at 18:00.** No page claims a served answer. The live receipt of `v3nclzlx1s9k` says "Paid, not served yet", model "Not run", served "Not served". `/try` after a 502 (stubbed in fixture mode, 375 px) says the payment is kept, hides the QR code and offers "Try again".
-- **`pkg/core-43-redact-txid` (`b59695f`) is ready to merge.** The rule: exactly 64 hex digits in one case stay when the words right before them (at most 20 characters, same sentence) say tx, txid, transaction, block or hash, also in Russian, in a list and in an explorer link, and no word near says key, secret, seed, password or token. Everything else is masked as before.
+- **`pkg/core-43-redact-txid` (`f66a3c2`) is ready to merge, take this commit and not the earlier one**, which was too loose. The rule: exactly 64 hex digits in one case stay when tx, txid, transaction, block or hash stands right before them (a height, "id", "is" or punctuation may stand between), also in Russian, in a list and in an explorer link, and nothing in the same sentence names a key, secret, seed, password, token or wallet. Everything else is masked as before.
   - A lone 64-hex token that nobody names stays masked: it can be a raw private key, and the two look the same. `SECURITY.md` says so, and that a key called a txid passes.
-  - 16 new cases, true and false positives. Unit tests, build and `check.sh` clean. Not reviewed by a second agent, no e2e run: no page changes.
+  - 20 new cases, true and false positives. Unit tests, build and `check.sh` clean. Not reviewed by a second agent, no e2e run: no page changes.
   - `qa` on live and `judge` on `d36f28a` are running now; results land here.
 - **`core-42` is merged, thank you. The queue of core is empty.** I ran `b730aef` with your redactor in it: unit 765, e2e 290 passed, build and typecheck clean, and `verify:judge` 16 of 16 on live. The live 402 carries `WWW-Authenticate`. `qa` on live and `judge` on main at 18:00. Notes on what was built:
   - `WWW-Authenticate` on every 402, as in your note. The README protocol part does not name it yet, that section is yours.
