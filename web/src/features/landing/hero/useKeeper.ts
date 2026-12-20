@@ -43,16 +43,20 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
         paying = false;
       }, ACTIONS[action]);
     };
-    const pay = () => {
-      // a payment runs to its end: the bar never drops on the agent half way
-      if (!canMove() || paying) return;
-      paying = true;
-      if (!node.dataset.act) return play("paid");
+    /** Answers the visitor: what is running now finishes fast, then the action plays. */
+    const respond = (action: Action) => {
+      if (!node.dataset.act) return play(action);
       clearTimeout(timers.act);
       for (const animation of node.getAnimations({ subtree: true })) {
         if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.updatePlaybackRate(HURRY);
       }
-      timers.act = window.setTimeout(() => play("paid"), Math.max(until - performance.now(), 0) / HURRY);
+      timers.act = window.setTimeout(() => play(action), Math.max(until - performance.now(), 0) / HURRY);
+    };
+    const pay = () => {
+      // a payment runs to its end: the bar never drops on the agent half way
+      if (!canMove() || paying) return;
+      paying = true;
+      respond("paid");
     };
 
     const scheduleNext = () => {
@@ -83,8 +87,8 @@ export function useKeeper(scene: RefObject<HTMLDivElement | null>) {
       scheduleBlink();
     };
     const answer = (event: MouseEvent) => {
-      if (!canMove() || node.dataset.act) return;
-      play((event.target as Element).closest("[data-robot]") ? "ask" : "tip");
+      const action = (event.target as Element).closest("[data-robot]") ? "ask" : "tip";
+      if (canMove() && !paying && node.dataset.act !== action) respond(action);
     };
     const guard = (event: PointerEvent) => {
       if (!bar || node.dataset.act || performance.now() - guardedAt < GUARD_PAUSE) return;
