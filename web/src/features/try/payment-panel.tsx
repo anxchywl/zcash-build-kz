@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CallPublic } from "@/features/payments";
 import type { PaymentRequirements } from "@/features/paywall";
 import { formatZec } from "@/lib/zcash/zatoshi";
-import { KEEP_MEMO, messageFor, WALLET_SERVER } from "./messages";
+import { KEEP_MEMO, messageFor, MODEL_DOWN, WALLET_SERVER } from "./messages";
 import { Amount, Button, ErrorNote, Mono, PanelSkeleton } from "./parts";
 import { NoCoins } from "./no-coins";
 import { Qr } from "./qr";
@@ -45,13 +45,14 @@ function usePassed(unixSeconds: number): boolean {
 
 type PaymentPanelProps = {
   state: CallState;
+  modelDown: boolean;
   terms: PaymentRequirements;
   onCheck: () => void;
   onRenew: () => void;
   renewing: boolean;
 };
 
-export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: PaymentPanelProps) {
+export function PaymentPanel({ state, modelDown, terms, onCheck, onRenew, renewing }: PaymentPanelProps) {
   const { current, outdated, paid, problem, claiming, pollFailed, checkedUnpaid } = state;
   const call = paid?.call ?? state.call;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -127,6 +128,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
         )}
 
         {payable && outdated && !problem && <p role="status">Getting a new payment code for the amount still due.</p>}
+        {payable && modelDown && <p className={parts.muted}>{MODEL_DOWN}</p>}
         {((payable && !outdated) || arrived) && (
           <div className={styles.pay}>
             {payable && <WalletLink uri={extra.uri} />}
