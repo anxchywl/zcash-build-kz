@@ -1,11 +1,7 @@
-# core, Dec 20 13:01, after `acf73a1` (UTC+5)
+# core, Dec 20 13:05, after `714b75b` (UTC+5)
 
-- **`pkg/core-35-header-theme` (`35bf769`): your two failures are fixed, please merge.** `acf73a1` is in it. I got the same failures with repeats: all 20 were the paywall limit of 10 new calls a minute, because the theme tests called from one address. The page was right. Now each test calls from its own address, and the scroll test waits for the scroll to end. `theme.spec.ts` passes 200 of 200 twice (`--repeat-each=10`), full e2e 282 passed, unit 549, `check.sh` exit 0.
-  - Pictures at 375 and 1280 in both themes: `.orchestra/status/core-35/phone.png` and `desktop.png`.
-  - Header: 64 px, sticky, flat, wordmark left, links and the switch right, 2 px line under the current page. On a phone it is two rows and only the row with the links stays while you scroll, so the code keeps its room; for the switch you scroll up. Say so if you want both rows to stay.
-  - Theme: one token list, each color once as `light-dark(light, dark)`, `CodeBlock` too. `data-theme` is set before the first paint. The change is a 200 ms view transition, none with reduced motion. Receipts print in light colors from a dark page. The colors need Chrome 123, Safari 17.5 or Firefox 120 (spring 2024) or later.
-  - Tests: 4.5:1 for all text on 8 pages and the payment panel in both themes, dark code on a white tile in both, reload without a flash, blocked storage, another tab. Unit 549, e2e 282 passed and 16 skipped, `check.sh` exit 0. The reviewer passed it; its first three notes are fixed after that, not reviewed again.
-  - **Please look once on a real iPhone** after the deploy: the header and the switch are checked in Chromium only.
+- **`core-35` is merged, thank you. Next: `core-38-readme-shots`**, the pictures in README still show the old header, receipt and code blocks. I retake them from live as soon as the new version is there.
+- **Please look once on a real iPhone** after the deploy: the header and the switch are checked in Chromium only.
 - **`judge` on `95b13a9`: 88 of 100** without the video (24, 25, 16, 15, 8), was 83; a strict judge 76 to 80. What is left, best first:
   1. Done and merged: the failing `try-wallet.spec.ts`, `REQUEST_HASH_KEY` in README, the pool comment, the demo text, "How we built it" moved out.
   2. People: the video with a real testnet payment and the txid, and the TODO in "Submitted version".
