@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { CodeBlock, groupDigits } from "@/components/ui";
 import { PRICE_LIST_PATH, type PriceList } from "@/features/paywall";
-import { CAPS, curlExample, mcpConfig, TESTNET_SETUP_URL } from "./content";
+import { CAPS, curlExample, mcpConfig, REFUSAL_TESTS_URL, TESTNET_SETUP_URL } from "./content";
 import { PriceTable } from "./PriceTable";
 import { priceRows } from "./price-rows";
+import { RefusalTable } from "./RefusalTable";
 import styles from "./Agents.module.css";
 
 export function Agents({ origin, list }: { origin: string; list: PriceList }) {
@@ -46,6 +47,25 @@ export function Agents({ origin, list }: { origin: string; list: PriceList }) {
               </div>
             ))}
           </dl>
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby="refuses">
+        <h2 id="refuses">What the agent will not pay</h2>
+        <div className={styles.body}>
+          <p>
+            Each refusal comes back to the model as a tool error with a plain reason that ends with &quot;Nothing was
+            paid.&quot;, and the wallet is not called.
+          </p>
+          <RefusalTable />
+          <p>
+            One limit: it cannot tell that an allowed API has changed its own address. Zatoll makes a new address for
+            every call, so that payments cannot be linked, and a new address is normal. An API you allow can therefore
+            be paid up to your limits, so allow only those you trust.
+          </p>
+          <p className={styles.caption}>
+            The tests are in <a href={REFUSAL_TESTS_URL}>mcp-safety.test.ts</a> on GitHub.
+          </p>
         </div>
       </section>
 

@@ -99,6 +99,12 @@
     padding: 0;
   }
 
+  /* long sentences read better with the label above the value */
+  .stacked td {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
   .table td::before {
     content: attr(data-column);
     color: var(--color-text-muted);
