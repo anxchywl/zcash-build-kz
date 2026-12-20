@@ -4,6 +4,7 @@ import { parseEvidence } from "@/features/audit";
 import evidence from "../../../../docs/evidence.json";
 import { evidenceRows } from "./evidence-rows";
 import { JudgeCheck } from "./judge-check";
+import { PrivacyTrust } from "./privacy-trust";
 import { RefusalChecks } from "./refusal-checks";
 import { refusalProbes } from "./refusal-probes";
 import styles from "./pages.module.css";
@@ -74,6 +75,7 @@ export function Evidence() {
         </p>
         <RefusalChecks setup={refusalProbes(paidCallId)} />
       </section>
+      <PrivacyTrust />
     </main>
   );
 }

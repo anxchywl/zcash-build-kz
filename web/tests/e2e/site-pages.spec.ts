@@ -44,7 +44,7 @@ test("evidence lists every published payment with an explorer link, and receipts
   }
   const testCalls = evidence.entries.filter((e) => e.kind === "call" && e.network === "test");
   await expect(page.getByRole("link", { name: "Open receipt" })).toHaveCount(testCalls.length);
-  await expect(page.getByText("npm run audit:payments")).toBeVisible();
+  await expect(page.getByText("npm run audit:payments", { exact: true })).toBeVisible();
 });
 
 test("pricing shows the same list as the JSON and links to it", async ({ page, request }) => {
@@ -69,4 +69,14 @@ test("evidence gives the one command a judge runs, a real sample and the securit
   await expect(section.getByRole("group", { name: "Sample output of verify:judge" })).toContainText("16 of 16 checks passed");
   await expect(section.getByRole("link", { name: "SECURITY.md" })).toHaveAttribute("href", /\/blob\/main\/SECURITY\.md$/);
   await expect(section.getByRole("link", { name: "83 official Zcash test vectors" })).toHaveAttribute("href", /web\/fixtures\/vectors\/README\.md$/);
+});
+
+test("evidence shows privacy and trust: what leaks, who is trusted, masking and the auditor's viewing key", async ({ page }) => {
+  await page.goto("/evidence");
+  const section = page.getByRole("region", { name: "Privacy and trust" });
+  await expect(section.getByRole("table", { name: "What stays private and what still leaks" }).getByRole("row")).toHaveCount(7);
+  await expect(section.getByRole("table", { name: "Who must be trusted, and for what" }).getByRole("row")).toHaveCount(6);
+  await expect(section).toContainText("seed phrases");
+  await expect(section).toContainText("the answer says how many were masked");
+  await expect(section).toContainText("npm run audit:payments -- --decrypt");
 });
