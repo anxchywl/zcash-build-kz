@@ -1,6 +1,6 @@
 .layer {
   position: absolute;
-  inset: 0 calc(-1 * var(--space-4));
+  inset: 0;
   z-index: -1;
   pointer-events: none;
 }
@@ -15,11 +15,6 @@
   opacity: 0.2;
 }
 
-/* until the script has moved them clear of the text */
-.layer:not([data-placed]) .shape {
-  opacity: 0;
-}
-
 .shape text {
   fill: currentColor;
   stroke: none;
@@ -31,11 +26,3 @@
 .accent { color: var(--color-accent); }
 .ink { color: var(--color-text); }
 .primary { color: var(--color-primary); }
-
-/* one column: the shapes would sit under the text */
-@media (max-width: 1023px) {
-  .wide {
-    /* not display: none, the script needs its place when the window grows */
-    visibility: hidden;
-  }
-}

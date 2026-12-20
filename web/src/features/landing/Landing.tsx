@@ -12,8 +12,8 @@ import styles from "./Landing.module.css";
 export function Landing() {
   return (
     <main className={styles.main}>
+      <Drifters />
       <div className={styles.hero} data-hero>
-        <Drifters />
         <div className={styles.intro}>
           <h1>Let AI agents pay for your API, one call at a time</h1>
           <p className={styles.lead}>An HTTP 402 paywall. Agents pay each call in shielded ZEC, with no account, key or card.</p>
