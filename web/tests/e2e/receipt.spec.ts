@@ -30,10 +30,10 @@ test("served call shows proof, timeline and what leaks, under the fixture banner
   await expect(page.getByText("openai/gpt-5-mini")).toBeVisible();
   await expect(page.getByText("$0.0008")).toBeVisible();
   await expect(page.getByRole("list", { name: "Call timeline" }).getByRole("listitem")).toHaveText([
-    "402 issued",
-    "seen 4 s",
-    "served 6 s",
-    "confirmed 52 s",
+    "402 issued, done",
+    /^Payment seen, done in 4 seconds4 s$/,
+    /^Answer served, done in 6 seconds6 s$/,
+    /^Confirmed on chain, done in 52 seconds52 s$/,
   ]);
   const table = page.getByRole("table");
   for (const detail of ["Sender", "Amount", "Memo", "Link between calls"]) {
