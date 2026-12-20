@@ -11,7 +11,7 @@ test("evidence sends real requests the paywall refuses and shows each answer", a
   const cases: [string, string, RegExp][] = [
     ["reuse", "Reuse a paid call for another text", /^HTTP (409: This call was issued for a different request body|404: Unknown call id)\./],
     ["unknown", "Claim a call that does not exist", /^HTTP 404: Unknown call id\. Send the request without X-PAYMENT/],
-    ["network", "Pay with coins of the other network", /^HTTP 400: X-PAYMENT is for zcash-mainnet, this server runs on another network\.$/],
+    ["network", "Pay with coins of the other network", /^HTTP 400: X-PAYMENT is for zcash-mainnet, this server runs on another network\. It runs on zcash-testnet\.$/],
   ];
   for (const [id, label, answer] of cases) {
     const item = section.locator(`[data-probe="${id}"]`);
