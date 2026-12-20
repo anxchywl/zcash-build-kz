@@ -118,6 +118,8 @@ What the route answers:
 | `accepts[0].extra.feeHintZat`, `.minConfirmations`, `.expiresAt` | the network fee to add, the confirmations needed before the answer, and the end of the call in unix seconds |
 | `accepts[0].extra.status`, `.missingZat`, `.statusUrl` | what the server has seen so far, what is missing after an underpayment, and a path to poll without paying |
 
+The same 402 also carries the header `WWW-Authenticate: Zcash-ZIP321 uri="<payment link>", call="<callId>"`, so a client that reads only headers still gets the link.
+
 3. **The request after the payment** has the same body and one more header, `X-PAYMENT`. It is base64url of this JSON: `{"x402Version":1,"scheme":"zcash-shielded","network":"zcash-testnet","payload":{"callId":"..."}}`.
 4. **The answer** is `200` with `output`, `model`, `call` and `receiptUrl`, and the header `Zatoll-Receipt` with the same path, `/calls/<callId>`, on the API's own origin. Every repeat that still gets the answer carries it too.
 
@@ -172,7 +174,7 @@ zecd reports some shielded notes in a pool named `ironwood`, next to `orchard`; 
 | Amount and memo of each payment | the API operator, through the viewing key | a stolen viewing key shows every incoming payment, and the outgoing ones if that wallet spends. It cannot spend |
 | Who called the API | the API server sees the IP address and the time | the server can tie an IP address to a payment by timing |
 | The public receipt | anyone with its link | the amount and the times, but not the address, memo, txid or block height. The times still narrow the payment down to a few transactions |
-| The text you send | the API server, Overpay and the model provider | it is not end-to-end private. We store only a keyed hash (HMAC) of it and delete the output 24 hours after serving |
+| The text you send | the API server, Overpay and the model provider | it is not end-to-end private. Before it leaves our server, obvious secrets in it (private keys, API tokens, card numbers, IBANs, email addresses, seed phrases) are replaced with a tag such as `[card]`, and the answer says how many. We store only a keyed hash (HMAC) of the original text and delete the output 24 hours after serving |
 | The wallets' network traffic | the light server (`testnet.zec.rocks`) | it sees the daemon's IP address and when it syncs or sends |
 
 **Who must be trusted, and for what.**
@@ -351,6 +353,8 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 ```
+
+The ZIP-321 and address code is also tested against 83 official Zcash test vectors, listed with their source in [web/fixtures/vectors/](web/fixtures/vectors/README.md). [SECURITY.md](SECURITY.md) maps each attack we know of to the test that stops it, and lists the ones no test covers.
 
 `npm test` ends with all tests passed. `npm run typecheck` prints no errors. `npm run build` ends with the route table. `npm run test:e2e` runs the screens at desktop width and 375 px, in fixture mode, on port 3100.
 
