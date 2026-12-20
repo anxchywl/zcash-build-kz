@@ -47,10 +47,6 @@
   min-height: var(--target);
 }
 
-.icon {
-  flex: none;
-}
-
 .srOnly {
   position: absolute;
   width: 1px;
