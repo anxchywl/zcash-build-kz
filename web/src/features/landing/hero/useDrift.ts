@@ -59,7 +59,9 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
         s.left = parseFloat(style.left);
         s.top = parseFloat(style.top);
         s.size = parseFloat(style.width);
-        s.homeX = s.left;
+        const { minX, maxX, minY, maxY } = bounds(s.size);
+        // inside the page first, also for a shape that ends up hidden: it would make the page scroll sideways
+        s.homeX = clamp(s.left, minX, maxX);
         s.homeY = s.top;
         for (let i = 0; i < texts.length; i++) {
           const way = wayOut(s.homeX, s.homeY, s.size, texts);
@@ -67,11 +69,11 @@ export function useDrift(layer: RefObject<HTMLDivElement | null>) {
           s.homeX += way.dx;
           s.homeY += way.dy;
         }
-        const { minX, maxX, minY, maxY } = bounds(s.size);
         const fits = s.homeX >= minX && s.homeX <= maxX && s.homeY >= minY && s.homeY <= maxY;
         const free = fits && !wayOut(s.homeX, s.homeY, s.size, texts);
         s.el.style.opacity = free ? "" : "0";
         s.shown = free && style.visibility !== "hidden";
+        if (!free) s.homeX = clamp(s.homeX, minX, maxX);
         Object.assign(s, { x: s.homeX, y: s.homeY, vx: 0, vy: 0 });
         place(s);
       }
