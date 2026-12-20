@@ -16,7 +16,7 @@ npm run test:e2e
 
 ## Check the real payments
 
-`docs/evidence.json` lists payments our team made itself: six paid testnet calls, three of them through our MCP server by a test client, not a language model, and [one sale on mainnet](../README.md#the-real-sale) with the top-up it funded. A real model answered every call, through Overpay. [docs/evidence.md](evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
+`docs/evidence.json` lists payments our team made itself: seven paid testnet calls, three of them through our MCP server by a test client, not a language model, and [one sale on mainnet](../README.md#the-real-sale) with the top-up it funded. A real model answered every call, through Overpay. [docs/evidence.md](evidence.md) is the same list for reading. To check it, with network access but no key or daemon, from `web/`:
 
 ```bash
 npm run audit:payments

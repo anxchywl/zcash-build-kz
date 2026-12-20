@@ -22,7 +22,7 @@ export function JudgeCheck() {
       </p>
       <CodeBlock code={COMMAND} lang="bash" title="Bash" copyLabel="Copy the command" />
       <p>
-        It prints numbered lines, each PASS or FAIL: the site is live, an unpaid request gets a valid 402, our eight
+        It prints numbered lines, each PASS or FAIL: the site is live, an unpaid request gets a valid 402, our nine
         recorded transactions are mined and fully shielded, and the seven testnet receipts say paid and served. It ends
         with &quot;18 of 18 checks passed&quot;, and exits with 1 if any check fails.
       </p>
