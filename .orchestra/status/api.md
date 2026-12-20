@@ -22,12 +22,13 @@ UI in the built-in browser: `/evidence` and `/agents` at 375 light, 768 dark, 12
 
 ## Earlier
 
-Dec 20, 16:40 (UTC+5). Package `api-24-qa-fixes`, branch `pkg/api-24-qa-fixes`, head b515ae9. All four items pushed, one commit each, ready to merge.
+Dec 20, 16:40 (UTC+5). Package `api-24-qa-fixes`, branch `pkg/api-24-qa-fixes`, head bf1b638. All five items pushed, one commit each, ready to merge.
 
 - **1. Wallet server line** (219042b), `/try`: now "If your wallet asks for a server, testnet.zec.rocks:443 is the one this site reads." No wallet is named.
 - **2. Pricing** (c42b19b): cents show at most 2 decimals ("66.56 cents"), a cost under that shows as "under 0.01 cents", and integers stay in code. Under the table: "Confirmations is how many blocks a payment needs before the call is served. 0 means it is served as soon as the payment is seen, before it is in a block. Testnet coins have no value, so this server does not wait for a block." The last sentence appears only on testnet.
 - **3. Footer and skip link** (6b531ca): the footer links were already 44 px tall at 375 px, measured on live and locally, so no CSS changed. A new e2e test keeps them at that height. A "Skip to content" link is the first Tab stop on every page. It moves focus to a wrapper around the page content in `app/layout.tsx`, so no page owned by api-21 changed.
 - **4. Dashboard sign-in** (b515ae9): "Once signed in, the dashboard shows the paid calls, the earnings and the payments of this server. It is for the operator who runs it, so it asks for the operator token."
+- **5. Demo routes line** (bf1b638), `/try` under the intro: "Summarize and translate are demo routes. Zatoll puts the same paywall in front of any API route." with the link "Use it in your own API (opens GitHub)" to the README section `#use-it-in-your-own-api` (anchor checked on main). Try e2e specs 84 passed; seen at 375 px dark.
 
 Checks: `check.sh` exit 0, typecheck clean, `npm test` 36 files 770 passed, `npm run test:e2e` 304 passed 16 skipped (run before item 4; then dashboard and devices specs 31 passed), `npm run build` ends with the route table. UI checked: /pricing at 375 px dark with no sideways scroll; the skip link with the keyboard at 375 px.
 
