@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeConfirmed, nextStep } from "@/features/receipt/describe";
+import { describeConfirmed, formatTime, nextStep } from "@/features/receipt/describe";
 import { CallPublicSchema } from "@/features/payments";
 import fixtures from "../../fixtures/api/calls-public.json";
 
@@ -35,5 +35,12 @@ describe("confirmed row of the receipt", () => {
   it("does not deny an earlier payment that a reorg dropped", () => {
     expect(row({ status: "requested" })).toBe("No payment on chain now");
     expect(row({ status: "expired" })).toBe("No payment on chain now");
+  });
+});
+
+describe("receipt dates", () => {
+  it("reads as day, month, year and a 24 hour UTC time", () => {
+    expect(formatTime(Date.UTC(2026, 11, 19, 16, 48, 13) / 1000)).toBe("19 Dec 2026, 16:48 UTC");
+    expect(formatTime(Date.UTC(2026, 0, 2, 0, 5) / 1000)).toBe("2 Jan 2026, 00:05 UTC");
   });
 });

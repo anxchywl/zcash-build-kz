@@ -1,7 +1,9 @@
 import styles from "./receipt.module.css";
 
+type OnChain = "Hidden" | "Public" | "Not on chain";
+
 // Wording follows SPEC.md, Threat model. Change both together.
-const ROWS = [
+const ROWS: { what: string; chain: OnChain; seenBy: string }[] = [
   { what: "Sender", chain: "Hidden", seenBy: "Only the payer" },
   { what: "Amount", chain: "Hidden", seenBy: "The API operator and anyone with this receipt. The price is public, so it can be guessed." },
   { what: "Memo", chain: "Hidden", seenBy: "The API operator" },
@@ -13,7 +15,7 @@ const ROWS = [
 
 export function DisclosureTable() {
   return (
-    <section aria-labelledby="disclosure">
+    <section aria-labelledby="disclosure" className={styles.disclosure}>
       <h2 id="disclosure" className={styles.heading}>
         What Zcash hides and what still leaks
       </h2>
@@ -29,8 +31,10 @@ export function DisclosureTable() {
           {ROWS.map(({ what, chain, seenBy }) => (
             <tr key={what}>
               <th scope="row">{what}</th>
-              <td>{chain}</td>
-              <td>{seenBy}</td>
+              <td>
+                <span className={`${styles.chainLabel} ${chain === "Hidden" ? styles.ok : styles.muted}`}>{chain}</span>
+              </td>
+              <td data-label="Who can still see it">{seenBy}</td>
             </tr>
           ))}
         </tbody>
