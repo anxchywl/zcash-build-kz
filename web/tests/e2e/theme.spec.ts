@@ -6,6 +6,12 @@ const background = (page: Page) => page.evaluate(() => getComputedStyle(document
 const LIGHT = "rgb(245, 247, 250)";
 const DARK = "rgb(11, 18, 32)";
 
+// The paywall allows 10 new calls a minute per address, so every test calls from its own.
+test.beforeEach(async ({ page }) => {
+  const byte = () => Math.floor(Math.random() * 256);
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `10.${byte()}.${byte()}.${byte()}` });
+});
+
 /** Keeps the theme the page has when its body appears, which is before anything is painted. */
 const watchFirstTheme = (page: Page) =>
   page.addInitScript(() => {
@@ -167,7 +173,15 @@ test("the header does not cover the payment step the page scrolls to", async ({ 
   await page.getByRole("button", { name: "Get a summary" }).click();
   const heading = page.getByRole("heading", { name: "Pay for this summary" });
   await expect(heading).toBeInViewport({ ratio: 1 });
-  await expect.poll(async () => (await heading.boundingBox())!.y).toBeLessThan(90);
-  const header = (await page.getByRole("banner").boundingBox())!;
-  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
+  // both in one read, and again until the smooth scroll has ended
+  const gap = () =>
+    heading.evaluate((el) => el.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom);
+  let last = NaN;
+  await expect.poll(async () => {
+    const [before, now] = [last, await gap()];
+    last = now;
+    return before === now;
+  }, { intervals: [200] }).toBe(true);
+  expect(last).toBeGreaterThanOrEqual(0);
+  expect(last).toBeLessThan(40);
 });
