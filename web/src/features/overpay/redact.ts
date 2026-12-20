@@ -29,7 +29,18 @@ const ibanOk = (raw: string) => {
 
 const mixed = (s: string) => /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s);
 
-type Rule = { tag: string; pattern: RegExp; keep?: (match: string) => boolean };
+// A txid and a raw private key are both 64 hex digits, so only the words right before one can tell them apart.
+const HASH_NAME = /(?:\b(?:tx|txids?|txns?|hash(?:es)?|blocks?|blockhash)\b|transactions?|транзакци|хеш|хэш|блок)[^.!?\n]{0,20}$/i;
+const SECRET_NAME = /key|secret|seed|password|private|token|ключ|парол|секрет|сид|кілт|құпия/i;
+
+/** True for a transaction or block hash the text names as one, alone or in a list. Anything unclear is a secret. */
+const isNamedHash = (hex: string, before: string) => {
+  if (!/^(?:[0-9a-f]{64}|[0-9A-F]{64})$/.test(hex)) return false;
+  const near = before.slice(-400).replace(/\b[0-9a-fA-F]{64}\b[\s,;]*(?:and\s+|и\s+)?/g, "").slice(-40);
+  return HASH_NAME.test(near) && !SECRET_NAME.test(near);
+};
+
+type Rule = { tag: string; pattern: RegExp; keep?: (match: string, before: string) => boolean };
 
 const RULES: Rule[] = [
   { tag: "[private-key]", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g },
@@ -45,7 +56,7 @@ const RULES: Rule[] = [
   { tag: "[iban]", pattern: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g, keep: (m) => !ibanOk(m) },
   { tag: "[card]", pattern: /\b\d(?:[ -]?\d){12,18}\b/g, keep: (m) => !luhn(m.replace(/[ -]/g, "")) },
   { tag: "[email]", pattern: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
-  { tag: "[secret]", pattern: /\b[0-9a-fA-F]{32,}\b/g },
+  { tag: "[secret]", pattern: /\b[0-9a-fA-F]{32,}\b/g, keep: isNamedHash },
   { tag: "[secret]", pattern: /[A-Za-z0-9+/_-]{40,}={0,2}/g, keep: (m) => !mixed(m) },
 ];
 
@@ -53,8 +64,8 @@ export function redact(input: string): Redaction {
   let redacted = 0;
   let text = input;
   for (const { tag, pattern, keep } of RULES) {
-    text = text.replace(pattern, (match) => {
-      if (keep?.(match)) return match;
+    text = text.replace(pattern, (match: string, offset: number, whole: string) => {
+      if (keep?.(match, whole.slice(0, offset))) return match;
       redacted++;
       return tag;
     });
