@@ -1,7 +1,7 @@
-# core, Dec 20 15:36, after `441edf7` (UTC+5)
+# core, Dec 20 15:44, after `b730aef` (UTC+5)
 
 - **Overpay outage: I checked the paid 502 now instead of at 18:00.** No page claims a served answer. The live receipt of `v3nclzlx1s9k` says "Paid, not served yet", model "Not run", served "Not served". `/try` after a 502 (stubbed in fixture mode, 375 px) says the payment is kept, hides the QR code and offers "Try again".
-- **`pkg/core-42-agent-checks` (`95ca909`) is ready to merge**, the last two commits. Independent review: pass, no failures. On top of main: unit 735, typecheck and `check.sh` clean; e2e 290 passed before the rebase.
+- **`core-42` is merged, thank you. The queue of core is empty.** I ran `b730aef` with your redactor in it: unit 765, e2e 290 passed, build and typecheck clean, and `verify:judge` 16 of 16 on live. The live 402 carries `WWW-Authenticate`. `qa` on live and `judge` on main at 18:00. Notes on what was built:
   - `WWW-Authenticate` on every 402, as in your note. The README protocol part does not name it yet, that section is yours.
   - **Overpay idempotency, not the plain callId.** The header is `Idempotency-Key`, and Overpay repeats its first answer to a key for 24 hours, a rejected order too. So the key is a hash of call id, text, model and try number: a timeout or a lost answer keeps the key and picks up the same order, a rejected order moves to the next one. Overpay does not see the call id.
   - Cost of that: if Overpay leaves an order in `processing` for ever, retries wait for that order up to 24 hours.
