@@ -9,6 +9,6 @@ test("the payment step tells the payer to keep the memo and which server Zingo s
   await page.goto("/try");
   await page.getByRole("button", { name: "Get a summary" }).click();
   await expect(page.getByRole("button", { name: "Copy payment link" })).toBeVisible();
-  await expect(page.getByText("Do not edit the memo, it names the call you paid.")).toBeVisible();
+  await expect(page.getByText("Leave the memo as it is. It lets you find this call in your wallet history.")).toBeVisible();
   await expect(page.getByText("In Zingo, use the server testnet.zec.rocks:443, the one this site reads.")).toBeVisible();
 });

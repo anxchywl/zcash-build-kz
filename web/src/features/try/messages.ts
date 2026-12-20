@@ -38,8 +38,8 @@ export const DIFFERS_PAID: Message = {
 };
 
 /** Next to the payment code. The server matches a payment by its one-call address, so a payment with no
- *  memo still counts; the memo is what ties it to the call in the published evidence and its audit. */
-export const KEEP_MEMO = "Do not edit the memo, it names the call you paid.";
+ *  memo still counts; the memo only helps the payer. */
+export const KEEP_MEMO = "Leave the memo as it is. It lets you find this call in your wallet history.";
 
 /** Wallet help on testnet: a wallet on another server can see the payment later than this site. */
 export const ZINGO_SERVER = "In Zingo, use the server testnet.zec.rocks:443, the one this site reads.";
