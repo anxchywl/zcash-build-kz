@@ -48,13 +48,15 @@ async function run(over: Record<string, Reply | "down"> = {}) {
   return { code, text: lines.join("\n"), failed: lines.filter((line) => line.includes("FAIL")), asked };
 }
 
+const TOTAL = 2 + evidence.entries.length + evidence.entries.filter((e) => e.kind === "call" && e.network === "test").length;
+
 describe("verify:judge", () => {
   it("numbers every check, passes and asks for one price without paying", async () => {
     const { code, text, failed, asked } = await run();
     expect(failed).toEqual([]);
     expect(code).toBe(0);
     expect(text).toContain(" 1. PASS  the live site answers");
-    expect(text).toContain("16 of 16 checks passed");
+    expect(text).toContain(`${TOTAL} of ${TOTAL} checks passed`);
     expect(asked.filter((line) => line.startsWith("POST"))).toEqual([`POST ${SITE}/api/summarize`]);
   });
 
@@ -76,6 +78,6 @@ describe("verify:judge", () => {
     expect(code).toBe(1);
     expect(failed).toHaveLength(1);
     expect(failed[0]).toContain(reason);
-    expect(text).toContain("15 of 16 checks passed");
+    expect(text).toContain(`${TOTAL - 1} of ${TOTAL} checks passed`);
   });
 });

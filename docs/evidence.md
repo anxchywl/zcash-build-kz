@@ -10,7 +10,7 @@ From `web/`, with no key and no daemon:
 npm run audit:payments
 ```
 
-This is Level 1. It asks a public explorer, zecblock.com, about each txid. It shows that the txid is mined at the stated height, and how many transparent inputs and outputs and shielded actions the transaction has. All eight transactions on this page, six testnet calls, the mainnet sale and its top-up, have no transparent input or output, and each uses one shielded pool, so they are fully shielded. It does not show the amount or that the transaction belongs to Zatoll. For a top-up, the stated height came from the same explorer, so Level 1 is not an independent check of it.
+This is Level 1. It asks a public explorer, zecblock.com, about each txid. It shows that the txid is mined at the stated height, and how many transparent inputs and outputs and shielded actions the transaction has. All nine transactions on this page, seven testnet calls, the mainnet sale and its top-up, have no transparent input or output, and each uses one shielded pool, so they are fully shielded. It does not show the amount or that the transaction belongs to Zatoll. For a top-up, the stated height came from the same explorer, so Level 1 is not an independent check of it.
 
 Level 2 compares the amount and memo of each testnet call with what our viewing key decrypts. Only we can run it, because the key is never published. It skips mainnet payments and top-ups and says so.
 
@@ -33,7 +33,7 @@ The last call, `a5tdeap75g2c`, is a translation into Kazakh; the others are summ
 
 The first call was paid before the live server had its Overpay key, so the server answered 502 and kept the payment. The same call id was sent again later and got its summary with no second payment.
 
-The run in the video, on December 20, 2026: `npm run agent` paid call `v3nclzlx1s9k` with [`0f1db47996357df6732d9f55d1e34c5e41efb287624fb9c8c9b6f2b29616d6c3`](https://api.testnet.zecblock.com/v1/transactions/0f1db47996357df6732d9f55d1e34c5e41efb287624fb9c8c9b6f2b29616d6c3), height 4765236, 100000 zat, and the server saw it 1 s after the 402. At that hour Overpay rejected every order, for every model we tried, so the call is paid but not served, and it is not in the table or in `evidence.json`, which hold served calls only. The server keeps the payment, and the same call id can still be served later with no second payment.
+The run in the video, on December 20, 2026: `npm run agent` paid call `v3nclzlx1s9k` with [`0f1db47996357df6732d9f55d1e34c5e41efb287624fb9c8c9b6f2b29616d6c3`](https://api.testnet.zecblock.com/v1/transactions/0f1db47996357df6732d9f55d1e34c5e41efb287624fb9c8c9b6f2b29616d6c3), height 4765236, 100000 zat, and the server saw it 1 s after the 402. At that hour Overpay rejected every order, for every model we tried, so the call was paid but not served. The server kept the payment. At 20:36 UTC+5, after Overpay fixed its outage, the same call id was served with no second payment, so it is now in `evidence.json` and on /evidence.
 
 "Seen after" counts from the moment the 402 was issued to the moment the server first saw the payment, so it includes the time the payer took to pay.
 
