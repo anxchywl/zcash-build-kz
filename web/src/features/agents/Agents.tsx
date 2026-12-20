@@ -29,8 +29,8 @@ export function Agents({ origin, list }: { origin: string; list: PriceList }) {
           <CodeBlock code={mcpConfig(origin)} lang="json" title="JSON" copyLabel="Copy MCP config" />
           <p>It gives the agent two tools: one reads the price list and never pays, one calls a paid route and pays.</p>
           <p>
-            The agent pays from its own zecd wallet, funded with TAZ on testnet; <a href={TESTNET_SETUP_URL} className={styles.link}>Testnet setup</a> in
-            the README shows how to make one, and{" "}
+            The agent pays from its own zecd wallet, funded with TAZ on testnet; the testnet steps under{" "}
+            <a href={TESTNET_SETUP_URL} className={styles.link}>Try it</a> in the README show how to make one, and{" "}
             <Link href="/setup" className={styles.link}>Run it or pay it</Link> has the short version.
           </p>
         </div>
