@@ -37,9 +37,10 @@ export function breakEven(calls: Call[], route: string, network: Call["network"]
   return { kind: "known", orders: costs.length, costMicroCents: cost, breakEvenCentsPerZec, marginMicroCents: earnedMicroCents - cost };
 }
 
-/** For display only: millionths of a cent as cents, up to 4 decimals. */
+/** For display only: millionths of a cent as cents, at most 2 decimals; a cost under that is not shown as 0. */
 export function formatCents(microCents: number): string {
-  return `${Number((microCents / MICRO).toFixed(4))} cents`;
+  if (microCents > 0 && microCents < MICRO / 100) return "under 0.01 cents";
+  return `${Number((microCents / MICRO).toFixed(2))} cents`;
 }
 
 /** For display only: cents as USD with 2 decimals. */

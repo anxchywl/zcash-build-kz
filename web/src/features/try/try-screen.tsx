@@ -4,7 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ActiveCall } from "./active-call";
 import { postSummarize, type Problem } from "./api";
-import { messageFor, MODEL_DOWN } from "./messages";
+import { REPO_URL } from "@/components/ui";
+import { DEMO_ROUTES, messageFor, MODEL_DOWN } from "./messages";
 import { NoCoins } from "./no-coins";
 import { ErrorNote, PanelSkeleton } from "./parts";
 import { SourceLine, useHealth, type ChainSource } from "./source-line";
@@ -109,6 +110,12 @@ export function TryScreen() {
         <SourceLine source={health.source} />
         <h1>Pay for one summary</h1>
         <p>Paste a text, pay for it {coinName(health.source)} from your phone, and read the summary here. No account, no card.</p>
+        <p className={parts.muted}>
+          {DEMO_ROUTES}{" "}
+          <a className={styles.inlineLink} href={`${REPO_URL}#use-it-in-your-own-api`} target="_blank" rel="noopener">
+            Use it in your own API (opens GitHub)
+          </a>
+        </p>
       </header>
       <Suspense fallback={<PanelSkeleton label="Loading the page" />}>
         <Steps {...health} />

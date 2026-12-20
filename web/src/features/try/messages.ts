@@ -42,7 +42,10 @@ export const DIFFERS_PAID: Message = {
 export const KEEP_MEMO = "Leave the memo as it is. It lets you find this call in your wallet history.";
 
 /** Wallet help on testnet: a wallet on another server can see the payment later than this site. */
-export const ZINGO_SERVER = "In Zingo, use the server testnet.zec.rocks:443, the one this site reads.";
+export const WALLET_SERVER = "If your wallet asks for a server, testnet.zec.rocks:443 is the one this site reads.";
+
+/** Near the top of /try: the two routes are examples, the paywall wraps any route. */
+export const DEMO_ROUTES = "Summarize and translate are demo routes. Zatoll puts the same paywall in front of any API route.";
 
 /** Shown before paying, so nobody expects an answer at once. */
 export const MODEL_DOWN =

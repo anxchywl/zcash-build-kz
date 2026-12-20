@@ -52,6 +52,9 @@ describe("display helpers", () => {
   it("shows cents and USD without float noise", () => {
     expect(formatCents(80_000)).toBe("0.08 cents");
     expect(formatCents(66_500_000)).toBe("66.5 cents");
+    expect(formatCents(66_533_600)).toBe("66.53 cents");
+    expect(formatCents(1_200)).toBe("under 0.01 cents");
+    expect(formatCents(0)).toBe("0 cents");
     expect(formatUsd(100)).toBe("1.00 USD");
   });
 });

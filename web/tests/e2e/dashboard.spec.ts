@@ -185,6 +185,7 @@ test("sign in with the keyboard, wrong token, rate limit, then sign out", async 
   const token = page.getByLabel("Operator token");
   await expect(page.getByRole("main").getByRole("link", { name: "Try a paid call" })).toHaveAttribute("href", "/try");
   await expect(token).toHaveAttribute("type", "password");
+  await expect(page.getByText(/the dashboard shows the paid calls, the earnings and the payments of this server\. It is for the operator/)).toBeVisible();
   await expect(rows(page)).toHaveCount(0);
   await token.press("Enter");
   await expect(page.getByText("Enter the operator token")).toBeVisible();

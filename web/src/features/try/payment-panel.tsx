@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CallPublic } from "@/features/payments";
 import type { PaymentRequirements } from "@/features/paywall";
 import { formatZec } from "@/lib/zcash/zatoshi";
-import { KEEP_MEMO, messageFor, ZINGO_SERVER } from "./messages";
+import { KEEP_MEMO, messageFor, WALLET_SERVER } from "./messages";
 import { Amount, Button, ErrorNote, Mono, PanelSkeleton } from "./parts";
 import { NoCoins } from "./no-coins";
 import { Qr } from "./qr";
@@ -137,7 +137,7 @@ export function PaymentPanel({ state, terms, onCheck, onRenew, renewing }: Payme
           <>
             <Mono key={extra.uri} value={extra.uri} copyLabel="Copy payment link" />
             <p>{KEEP_MEMO}</p>
-            {network === "test" && <p className={parts.muted}>{ZINGO_SERVER}</p>}
+            {network === "test" && <p className={parts.muted}>{WALLET_SERVER}</p>}
             <p className={parts.muted}>
               Pay from a shielded balance. A payment straight from a transparent address works, but makes its sender and
               amount public.
