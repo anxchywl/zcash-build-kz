@@ -26,6 +26,8 @@ export const CallResultSchema = z.object({
   output: z.string(),
   /** Overpay order that produced the output, for docs/evidence; operator view only */
   overpayOrderId: z.string().min(1).optional(),
+  /** how many secrets were masked before the text went to the model; never what they were */
+  redacted: z.number().int().nonnegative().optional(),
 });
 export type CallResult = z.infer<typeof CallResultSchema>;
 
