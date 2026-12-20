@@ -15,7 +15,7 @@ test("the payment step tells the payer to keep the memo and which server this si
 
 test("the try page says the two routes are demos and links to the guide for any API", async ({ page }) => {
   await page.goto("/try");
-  await expect(page.getByText("Summarize and translate are demo routes. Zatoll puts the same paywall in front of any API route.")).toBeVisible();
+  await expect(page.getByText("Summarize and translate are demo routes, and inspect is one with no AI. Zatoll puts the same paywall in front of any API route.")).toBeVisible();
   const link = page.getByRole("link", { name: "Use it in your own API (opens GitHub)" });
   await expect(link).toHaveAttribute("href", "https://github.com/anxchywl/zcash-build-kz#use-it-in-your-own-api");
   await expect(link).toHaveAttribute("target", "_blank");

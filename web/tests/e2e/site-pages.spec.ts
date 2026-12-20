@@ -103,7 +103,7 @@ test("the landing says any API route works, the AI routes are demos, and links t
   await page.goto("/");
   const main = page.getByRole("main");
   await expect(main).toContainText("Works with any API route");
-  await expect(main).toContainText("Summaries and translations are the live demos.");
+  await expect(main).toContainText("The live demos are inspect, which reads a Zcash address with no AI, and summarize and translate.");
   await expect(main.getByRole("link", { name: "Use it in your own API" })).toHaveAttribute("href", /#use-it-in-your-own-api$/);
   await expect(main).toContainText("the price of the demo summary route");
 });

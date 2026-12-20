@@ -4,7 +4,7 @@ import { groupDigits as grouped } from "@/components/ui/format";
 
 /** Zatoll is a paywall for any route; the two AI routes on the live site are only its demos. */
 export const ANY_ROUTE =
-  "Works with any API route, for example a search, a data feed, a file conversion, a scraper, or an image or model endpoint. Summaries and translations are the live demos.";
+  "Works with any API route, for example a search, a data feed, a file conversion, a scraper, or an image or model endpoint. The live demos are inspect, which reads a Zcash address with no AI, and summarize and translate.";
 
 export const OWN_API_URL = "https://github.com/anxchywl/zcash-build-kz#use-it-in-your-own-api";
 
