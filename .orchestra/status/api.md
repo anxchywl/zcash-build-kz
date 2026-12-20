@@ -1,5 +1,28 @@
 # api lane status
 
+Dec 20, 22:00 (UTC+5). Package `api-25-readme-split`, branch `pkg/api-25-readme-split` from origin/main be4b870, head e25e8ee, 2 commits. Text moved, not rewritten; no new claims.
+
+- **README**: 387 to 202 lines, 5672 to 3083 words. Contents line updated, plus one line linking every page in `docs/`. "Limitations", "Existing work and AI assistance", "Team" and "Submitted version and demo" unchanged.
+- **New pages**: `docs/protocol.md` 64 lines (Protocol and How Zatoll differs from x402, whole, with the comparison table and the payer-visible note, plus the `ironwood` paragraph), `docs/mcp.md` 39 (MCP in full), `docs/testing.md` 42 (Testing and Check the real payments in full, and the list of pages to open in fixture mode), `docs/integrate.md` 65 (Use it in your own API in full, plus the top-up how-to from The real sale), `docs/testnet.md` 30 (the testnet setup steps that were in a `<details>` in Try it).
+- **README keeps**: Use it in your own API with the 13-line `inspect/route.ts` as the example (no AI, shortest working route) and a link; MCP in 2 paragraphs and a link; Testing with the commands in one line, and a `Check the real payments` heading with one line and a link; Try it with the live site, the fixture commands and the pages in one line.
+- **Anchors kept**: #try-it, #use-it-in-your-own-api, #check-the-real-payments, #what-stays-private-and-what-still-leaks, #the-real-sale. `docs/threat-model.md:114` now points to `testing.md#check-the-real-payments`.
+- **Why not 150 lines**: the four unchanged sections are 44 lines; the intro with both tables, How Zatoll uses Zcash, privacy and the real sale stay because the brief kept them or they carry the Zcash score. Moving one more of those is your call.
+- **For the ui lane, not my files**: `web/src/features/site-pages/Setup.tsx:44` says the testnet steps are "in the README under Try it, on your own machine, on testnet". The link still lands on #try-it, which links `docs/testnet.md`; the copy could point to `docs/testnet.md` directly.
+
+Checks:
+```
+$ python3 links.py   # files and #anchors in README.md, SECURITY.md, .orchestra/README.md, docs/*.md
+92 relative links in 10 files, 0 broken
+$ .orchestra/check.sh; echo $?
+0
+$ npm test
+ Test Files  37 passed (37)
+      Tests  825 passed (825)
+```
+A script confirmed every line of the old README (over 30 characters) is in the new README or a docs page, except the page list in Try it, now one line in README and in full in `docs/testing.md`.
+
+## Earlier
+
 Dec 20, 18:00 (UTC+5). `api-21-site-proof` follow-ups, branch `pkg/api-21-site-proof`, head 8e90657, 7 more commits after 434a504, all pushed, merges cleanly with main 8cd153c.
 
 - **QA 1** (in the first fix commit): `/evidence` intro: "These are our own payments, published on purpose so anyone can check them on the chain. A normal receipt never shows the txid."
@@ -11,8 +34,6 @@ Dec 20, 18:00 (UTC+5). `api-21-site-proof` follow-ups, branch `pkg/api-21-site-p
 - **Found on the way**: main's README no longer has `#testnet-setup`, so `/agents` and `/setup` linked to nothing. Both now point to `#try-it`, where the testnet steps are.
 
 Checks: `check.sh` exit 0, typecheck clean, `npm test` 770 passed, `E2E_PORT=3121 npm run test:e2e` 312 passed 16 skipped. UI: landing at 375 dark and 1280 light, `/evidence` at 375 dark, no sideways scroll; table order Testnet x5, Mainnet sale, Overpay top-up, Testnet.
-
-## Earlier
 
 Dec 20, 17:35 (UTC+5). **Dark palette** for `api-22-mascot-fun`: commit b3aa84f on `pkg/api-22-mascot-fun`, on top of the two mascot commits; merges cleanly with main aae84f8. Light theme unchanged (checked: hero fills, stroke and page bg read the old values).
 
