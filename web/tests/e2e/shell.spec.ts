@@ -168,6 +168,12 @@ test("a mouse that passes the bar on its way to the robot still gets its 402", a
   await page.mouse.down();
   await page.mouse.up();
   await expect(keeper).toHaveAttribute("data-act", "ask");
+
+  // the payment that follows starts every animation again at normal speed
+  await page.locator("[data-pay]").dispatchEvent("pointerenter");
+  await expect(keeper).toHaveAttribute("data-act", "paid");
+  const rates = await keeper.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.playbackRate));
+  expect(new Set(rates)).toEqual(new Set([1]));
 });
 
 test("long code scrolls inside its panel on a phone", async ({ page }) => {

@@ -256,6 +256,17 @@ test("a link selected by hand is copied whole", async ({ page }) => {
   expect(copied).toBe(accepts[0].extra.uri);
 });
 
+test("the links for a visitor without coins are 44 px targets", async ({ page }) => {
+  await page.route("**/api/health", (route) =>
+    route.fulfill({ json: { ok: true, chain: { network: "test", source: "zecd", tipHeight: 1, ready: true } } }),
+  );
+  await page.goto("/try");
+  for (const name of ["faucet", "see a paid receipt"]) {
+    const box = await main(page).getByRole("link", { name }).boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test("live testnet offers the faucet and a paid receipt", async ({ page }) => {
   await page.route("**/api/health", (route) =>
     route.fulfill({ json: { ok: true, chain: { network: "test", source: "zecd", tipHeight: 1, ready: true } } }),

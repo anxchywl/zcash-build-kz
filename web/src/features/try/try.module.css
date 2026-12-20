@@ -145,7 +145,7 @@
 
 /* inline padding makes the touch target taller and leaves the line spacing alone */
 .noCoins a {
-  padding-block: var(--space-3);
+  padding-block: var(--space-4);
 }
 
 @media (min-width: 768px) {
