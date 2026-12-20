@@ -1,6 +1,6 @@
 # api-20-vectors-redact
 
-From Max, Dec 20 ~15:30:  Push by 18:00 UTC+5, one item per commit, push after each. Freeze is 20:00.
+From Max, Dec 20 ~15:30. Push by 18:00 UTC+5, one item per commit, push after each. Freeze is 20:00.
 
 ## 1. Official test vectors
 Test `src/lib/zcash/zip321.ts` and `address.ts` against official vectors: ZIP-321 examples from the ZIP text (zcash/zips, zip-0321) and unified address vectors from zcash-hackworks/zcash-test-vectors where our code handles them. Vendor only the vectors you use into `web/fixtures/vectors/` with the source URL and commit in a README there. Do not change behaviour to make a vector pass without telling the moderator. Tell the moderator the exact count that passes, for one README line.

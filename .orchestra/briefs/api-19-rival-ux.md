@@ -1,6 +1,6 @@
 # api-19-site-ux
 
-From Max, Dec 20 ~15:30:  Push by 18:00 UTC+5, one item per commit, push after each so the moderator can merge early. Freeze is 20:00.
+From Max, Dec 20 ~15:30. Push by 18:00 UTC+5, one item per commit, push after each so the moderator can merge early. Freeze is 20:00.
 
 ## 1. "Try to cheat" on `/evidence`
 A short section on `/evidence`, "What the server refuses", with three or four buttons. Each sends a real request to this server, pays nothing, and shows the real HTTP status and message it got back:
